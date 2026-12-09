@@ -18,6 +18,32 @@
     </table>
   </div>
 
+  {% if cambios and cambios.length %}
+    <div class="card bitacora-cambios">
+      <h2 style="margin-top:0">📝 Bitácora de cambios</h2>
+      <p class="muted">Lo nuevo, lo arreglado y lo que se hizo más rápido en el CRM, del más reciente al más viejo. Se actualiza sola con cada actualización del sistema.</p>
+      {% for m in cambios %}
+        <details class="disclosure" {{ 'open' if loop.first }}>
+          <summary class="disclosure__summary">{{ m.mes }} <span class="muted">· {{ m.total }} cambio{{ 's' if m.total != 1 }}</span></summary>
+          <div class="disclosure__body">
+            {% for d in m.dias %}
+              <h3 class="bitacora-cambios__dia">{{ d.etiqueta }}</h3>
+              <ul class="bitacora-cambios__lista">
+                {% for c in d.cambios %}
+                  <li>
+                    {% if c.tipo == 'nuevo' %}<span class="badge badge--ok">🆕 Nuevo</span>{% elif c.tipo == 'arreglo' %}<span class="badge badge--warning">🔧 Arreglo</span>{% else %}<span class="badge badge--info">⚡ Más rápido</span>{% endif %}
+                    {% if c.area %}<span class="badge">{{ c.area }}</span>{% endif %}
+                    {{ c.texto }}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   {% if config.notas %}
     <div class="card">
       <h2 style="margin-top:0">Notas</h2>
@@ -46,7 +72,7 @@
           <label class="field"><span>Última actualización</span>
             <input type="text" name="ultimaActualizacion" value="{{ config.ultimaActualizacion }}" placeholder="Ej. Septiembre 2026" />
           </label>
-          <label class="field"><span>Notas / bitácora de cambios</span>
+          <label class="field"><span>Notas <span class="muted">(a mano; la bitácora de cambios se llena sola)</span></span>
             <textarea name="notas" rows="6" placeholder="Cambios recientes, notas internas, información adicional…">{{ config.notas }}</textarea>
           </label>
           <button class="btn" type="submit">Guardar</button>

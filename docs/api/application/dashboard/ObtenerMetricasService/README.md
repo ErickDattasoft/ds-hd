@@ -13,6 +13,7 @@
 ## Interfaces
 
 - [MetricasLicencias](interfaces/MetricasLicencias.md)
+- [ResumenEventoDashboard](interfaces/ResumenEventoDashboard.md)
 - [Metricas](interfaces/Metricas.md)
 
 ## Variables

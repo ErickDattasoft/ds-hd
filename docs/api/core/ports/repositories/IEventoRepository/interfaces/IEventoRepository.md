@@ -44,9 +44,10 @@ Persistencia de eventos/webinars (`eventos/{id}`).
 
 ### proximos()
 
-> **proximos**(`desde`, `hasta`): `Promise`\<[`Evento`](../../../../entities/Evento/classes/Evento.md)[]\>
+> **proximos**(`desde`, `hasta`, `estados?`): `Promise`\<[`Evento`](../../../../entities/Evento/classes/Evento.md)[]\>
 
-Eventos publicados cuya fecha cae dentro de la ventana [desde, hasta].
+Eventos cuya fecha cae dentro de la ventana [desde, hasta]; por defecto solo publicados
+ (el Dashboard pasa también borradores, para ver lo que se está preparando).
 
 #### Parameters
 
@@ -57,6 +58,10 @@ Eventos publicados cuya fecha cae dentro de la ventana [desde, hasta].
 ##### hasta
 
 `Date`
+
+##### estados?
+
+[`EstadoEvento`](../../../../entities/Evento/type-aliases/EstadoEvento.md)[]
 
 #### Returns
 

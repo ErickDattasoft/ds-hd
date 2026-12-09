@@ -2339,3 +2339,9 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .factura-box__sin { margin: 0; }
 .factura-box__nota { margin: .3rem 0 0; white-space: pre-line; font-size: .9rem; }
 .factura-box__form { max-width: none; margin: 0; gap: var(--space-2); }
+
+/* 📝 Bitácora de cambios (Acerca de) */
+.bitacora-cambios__dia { font-size: var(--text-sm); margin: var(--space-3) 0 var(--space-1); color: var(--color-text-muted); }
+.bitacora-cambios__lista { list-style: none; margin: 0; padding: 0; }
+.bitacora-cambios__lista li { padding: 0.35rem 0; border-bottom: 1px solid var(--color-border); line-height: 1.45; }
+.bitacora-cambios__lista .badge { margin-right: 0.25rem; }

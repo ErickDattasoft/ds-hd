@@ -33,5 +33,6 @@
 - [slugify](functions/slugify.md)
 - [normalizarRutaKB](functions/normalizarRutaKB.md)
 - [claveRutaKB](functions/claveRutaKB.md)
+- [relevanciaKB](functions/relevanciaKB.md)
 - [coincideTexto](functions/coincideTexto.md)
 - [fragmentoKB](functions/fragmentoKB.md)

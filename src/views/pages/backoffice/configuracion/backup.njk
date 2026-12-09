@@ -7,14 +7,21 @@
     <div class="page-head__actions">{{ cfgnav.nav('backup') }}</div>
   </div>
   <p class="muted">
-    Descarga un respaldo completo en JSON: empresas, contactos, tickets con su conversación,
-    cotizaciones, oportunidades, versiones de sistemas e historial de avisos enviados, base de
-    conocimiento (con las pizarras), eventos con sus invitados, links personales y confirmaciones,
-    registros del link abierto, tareas y seguimiento, filtros guardados, bitácora, usuarios (sin
-    contraseñas — esas viven en Firebase Auth, no aquí) y toda la configuración (sin llaves de
-    API ni secretos: al restaurar se conservan las que ya tenga el sistema). Las imágenes de los
-    tickets se ofrecen aparte, en un .zip, al descargar el respaldo.
+    Un respaldo completo son <strong>dos archivos</strong>:
   </p>
+  <ul class="muted">
+    <li><strong>📄 JSON</strong> (con «Descargar backup completo»): empresas, contactos, tickets
+      con su conversación y facturación (folio), cotizaciones, oportunidades, versiones de sistemas
+      e historial de avisos, estado de las versiones CONTPAQi, base de conocimiento (con las
+      pizarras), eventos con sus invitados, links personales y confirmaciones, registros del link
+      abierto, tareas y seguimiento, 🗒️ Mis notas, filtros guardados, bitácora, usuarios (sin
+      contraseñas: esas viven en Firebase Auth), el buzón de solicitudes y las solicitudes de acceso
+      pendientes, y toda la configuración (sin llaves de API ni secretos: al restaurar se conservan
+      las que ya tenga el sistema).</li>
+    <li><strong>📎 ZIP</strong> (se ofrece justo después del JSON): los archivos de los tickets —
+      imágenes, PDF, XML, Excel… cada uno con el folio de su ticket en el nombre— y las imágenes
+      de 🗒️ Mis notas. Puedes marcar solo los tickets nuevos.</li>
+  </ul>
   {% if estadoBackup.ultimoBackup %}
     <p class="muted">Último backup: <strong>{{ estadoBackup.ultimoBackup | fechahora }}</strong>{% if estadoBackup.ultimoBackupPor %} — {{ estadoBackup.ultimoBackupPor }}{% endif %}</p>
   {% endif %}

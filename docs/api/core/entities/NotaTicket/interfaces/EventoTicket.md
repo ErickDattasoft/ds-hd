@@ -19,7 +19,7 @@ visible en el detalle.
 
 ### tipo
 
-> **tipo**: `"correo"` \| `"facturacion"` \| `"agenda"` \| `"creacion"` \| `"cambio_estado"` \| `"asignacion"` \| `"nota"` \| `"sla_incumplido"` \| `"encuesta"`
+> **tipo**: `"correo"` \| `"nota"` \| `"facturacion"` \| `"agenda"` \| `"creacion"` \| `"cambio_estado"` \| `"asignacion"` \| `"sla_incumplido"` \| `"encuesta"`
 
 ***
 

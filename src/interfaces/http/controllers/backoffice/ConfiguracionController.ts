@@ -1,4 +1,6 @@
 import type { BitacoraService } from '../../../../application/shared/BitacoraService.js';
+import { CAMBIOS_CRM } from '../../../../infrastructure/content/cambiosGenerados.js';
+import { cambiosPorMes } from '../../../../infrastructure/content/cambiosTipos.js';
 import type { LimpiezaAdjuntosService } from '../../../../application/configuracion/LimpiezaAdjuntosService.js';
 import type { ImagenesRespaldoService } from '../../../../application/configuracion/ImagenesRespaldoService.js';
 import type { Request, Response } from 'express';
@@ -70,6 +72,9 @@ function sello(ahora = new Date()): string {
   );
   return `${p.year}-${p.month}-${p.day}_${p.hour}-${p.minute}`;
 }
+
+/** «📝 Bitácora de cambios» de Acerca de, ya agrupada (se calcula una vez al arrancar). */
+const BITACORA_CAMBIOS = cambiosPorMes(CAMBIOS_CRM);
 
 export class ConfiguracionController {
   constructor(
@@ -188,6 +193,7 @@ export class ConfiguracionController {
     res.render('pages/backoffice/acerca-de', {
       titulo: 'Acerca de',
       info: INFO_APP,
+      cambios: BITACORA_CAMBIOS,
       config,
       puedeEditar: req.user!.permisos.includes('configuracion:catalogos'),
       errores: {},
@@ -208,6 +214,7 @@ export class ConfiguracionController {
       res.render('pages/backoffice/acerca-de', {
         titulo: 'Acerca de',
         info: INFO_APP,
+        cambios: BITACORA_CAMBIOS,
         config: await this.acercaDe.obtener(),
         puedeEditar: true,
         errores: {},
@@ -248,11 +255,15 @@ export class ConfiguracionController {
   };
 
   backupImagenesZip = async (req: Request, res: Response): Promise<void> => {
-    const folios = String(req.query.tickets ?? '')
-      .split(',')
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0);
-    const zip = await this.imagenesRespaldo.zip(req.user!, folios);
+    // Sin `tickets` en la URL = todos; con `tickets` = solo esos folios (puede quedar vacío).
+    const folios =
+      req.query.tickets === undefined
+        ? undefined
+        : String(req.query.tickets)
+            .split(',')
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0);
+    const zip = await this.imagenesRespaldo.zip(req.user!, folios, req.query.notas === '1');
     const fecha = sello();
     res.setHeader('Content-Disposition', `attachment; filename="ds-hd-imagenes-tickets-${fecha}.zip"`);
     res.type('application/zip').send(zip);

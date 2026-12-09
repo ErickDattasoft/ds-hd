@@ -12,7 +12,7 @@ Caso de uso: métricas del dashboard, acotadas al alcance del actor.
 
 ### Constructor
 
-> **new ObtenerMetricasService**(`ticketQueries`, `cotizaciones`, `eventos`, `tareas`, `bitacora`, `clock`, `empresas`, `versiones`, `ticketsPublicos`, `contactos?`, `avisar?`): `ObtenerMetricasService`
+> **new ObtenerMetricasService**(`ticketQueries`, `cotizaciones`, `eventos`, `tareas`, `bitacora`, `clock`, `empresas`, `versiones`, `ticketsPublicos`, `contactos?`, `avisar?`, `inscripciones?`): `ObtenerMetricasService`
 
 #### Parameters
 
@@ -59,6 +59,12 @@ Caso de uso: métricas del dashboard, acotadas al alcance del actor.
 ##### avisar?
 
 [`AvisarEmpresasService`](../../../empresas/AvisarEmpresasService/classes/AvisarEmpresasService.md)
+
+##### inscripciones?
+
+[`IInscripcionRepository`](../../../../core/ports/repositories/IEventoRepository/interfaces/IInscripcionRepository.md)
+
+Registros del link abierto de cada evento (sin él, la tarjeta solo cuenta invitaciones).
 
 #### Returns
 

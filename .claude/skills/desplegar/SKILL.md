@@ -40,6 +40,11 @@ npm run lint 2>&1 | grep -E " error | warning " | head -20
   (`feat(area): …`, `fix(area): …`), describiendo lo que ve el usuario. Si el usuario dio
   mensaje en `$ARGUMENTS`, úsalo. Termina el mensaje con la línea de atribución que indique el
   recordatorio del sistema.
+- **Bitácora de cambios** (Acerca de): regenérala para que incluya este commit y agrégala al
+  mismo commit — `npm run docs:cambios && git add src/infrastructure/content/cambiosGenerados.ts && git commit -q --amend --no-edit`.
+  El mensaje del commit es lo que leerá el usuario ahí: que describa lo que él ve, en español.
+- Si cambió cómo se usa algo, actualiza el manual (`docs/manual/_sources/*.md`) y corre
+  `npm run docs:manuals` antes del commit.
 - `git push -q`
 
 ## 4. Desplegar

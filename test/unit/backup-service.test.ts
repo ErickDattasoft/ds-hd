@@ -311,6 +311,40 @@ describe('BackupService', () => {
     expect(log[0]!.resumen).toContain('1 tickets');
   });
 
+  it('trae el estado de versiones CONTPAQi y los pendientes; al restaurar, el folio de cotizaciones sigue y no baja', async () => {
+    const contador = new InMemoryContadorRepository();
+    await contador.fijar('cotizaciones-2025', 80);
+    const cfg = new InMemoryConfiguracionRepository();
+    await cfg.guardarVersionesContpaqi({ revisado: '2026-12-01T10:00:00.000Z', ultimas: {}, error: '', intentado: '2026-12-01T10:00:00.000Z' });
+    const store = new InMemoryTicketStore();
+    const svc = new BackupService(
+      new InMemoryEmpresaRepository(), new InMemoryContactoRepository(), new InMemoryTicketRepository(store),
+      new InMemoryTicketQueries(store), new InMemoryCotizacionRepository(), new InMemoryVersionRepository(),
+      new InMemoryKnowledgeRepository(), new InMemoryUsuarioRepository(), cfg, contador,
+      new FixedClock(new Date('2026-09-01T12:00:00Z')),
+    );
+    const respaldo = JSON.parse(JSON.stringify(await svc.exportar()));
+    expect(respaldo.configuracion.versionesContpaqi.revisado).toBe('2026-12-01T10:00:00.000Z');
+    expect(respaldo.ticketsPublicosPendientes).toEqual([]);
+    expect(respaldo.solicitudesAccesoPendientes).toEqual([]);
+
+    const cfg2 = new InMemoryConfiguracionRepository();
+    const svc2 = new BackupService(
+      new InMemoryEmpresaRepository(), new InMemoryContactoRepository(), new InMemoryTicketRepository(store),
+      new InMemoryTicketQueries(store), new InMemoryCotizacionRepository(), new InMemoryVersionRepository(),
+      new InMemoryKnowledgeRepository(), new InMemoryUsuarioRepository(), cfg2, contador,
+      new FixedClock(new Date('2026-09-01T12:00:00Z')),
+    );
+    await svc2.restaurar(actor(), {
+      ...respaldo,
+      cotizaciones: [{ folio: 'COT-2026-0042' }, { folio: 'COT-2026-0007' }, { folio: 'COT-2025-0010' }],
+    });
+    // Las fechas de este estado se quedan como texto (no se vuelven Date).
+    expect((await cfg2.obtenerVersionesContpaqi()).revisado).toBe('2026-12-01T10:00:00.000Z');
+    expect(await contador.actual('cotizaciones-2026')).toBe(42);
+    expect(await contador.actual('cotizaciones-2025')).toBe(80); // nunca baja
+  });
+
   it('una tanda sin datos ni configuración sigue sin aceptarse', async () => {
     await expect(service.restaurar(actor(), { version: 1, _parcial: true })).rejects.toThrow(ValidationError);
   });

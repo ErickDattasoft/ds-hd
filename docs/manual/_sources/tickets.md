@@ -21,6 +21,33 @@ El módulo de tickets (`/app/tickets`) es el corazón del sistema de soporte.
 
 ![Tablero kanban](../screenshots/tickets-tablero.png)
 
+## 🔎 Buscar y filtrar
+
+El cuadro de búsqueda de la lista (el de borde morado) busca en el asunto, el número, la
+empresa, el contacto y el agente. Busca **por palabras**, sin importar mayúsculas, acentos ni
+signos y en cualquier orden: «tere cazola mid» encuentra «TERE CAZOLA - MID». Todas las palabras
+deben aparecer (cada una puede estar en un campo distinto).
+
+No hace falta darle a *Filtrar*: la lista se actualiza sola medio segundo después de que dejas
+de escribir, sin mover la página ni quitarte el cursor, así que puedes seguir escribiendo. Los
+demás filtros (estado, prioridad, tipo, agente, facturación) se aplican al instante. Marca
+**incluir cerrados** para ver también los cerrados.
+
+## 📊 Exportar a Excel
+
+**Exportar Excel** descarga los tickets que estás viendo, con los filtros que tengas puestos:
+número, asunto, distribuidor, empresa, contacto, tipo, sistema, estado, prioridad, canal,
+agente, facturación, **folio de factura**, fecha de creación y, al final (porque puede ser
+largo), la **descripción** en texto. La descripción sale sin la firma (desde «Saludos, favor de
+confirmar…», nombre, CID, celular) y con sus renglones separados por « | ».
+
+## ← Volver
+
+En el detalle de un ticket, **← Volver** (a la izquierda del título) te regresa a donde
+estabas: la lista con tus filtros y búsqueda, el tablero, *Mis asignados*, la empresa o el
+Dashboard. Contestar, cambiar el estado o editar el ticket no cuenta como «de dónde venías».
+Desde *Editar*, Volver regresa al ticket.
+
 ## Ciclo de vida de un ticket
 
 Estados, en orden: **Abierto → En proceso → Pendiente → Resuelto → Cerrado**. El tiempo

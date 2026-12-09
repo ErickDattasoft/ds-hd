@@ -62,6 +62,30 @@ Todos los tickets (fuera de la papelera) y su conteo por estado, para las tarjet
 
 Abiertos desde hace 5 días o más, los más viejos primero (máx. 6).
 
+#### viejosTotal
+
+> **viejosTotal**: `number`
+
+Cuántos abiertos llevan 5 días o más (la lista solo enseña 6).
+
+#### mios
+
+> **mios**: `object`
+
+«👤 Mis tickets»: abiertos asignados a quien ve el tablero (sale de la misma lectura, sin costo extra).
+
+##### mios.total
+
+> **total**: `number`
+
+##### mios.vencidos
+
+> **vencidos**: `number`
+
+##### mios.lista
+
+> **lista**: `object`[]
+
 ***
 
 ### contactosTotal
@@ -130,19 +154,7 @@ Tickets del buzón público a la espera de aceptar/rechazar (`0` si el actor no 
 
 ### proximosEventos
 
-> **proximosEventos**: `object`[]
-
-#### id
-
-> **id**: `string`
-
-#### titulo
-
-> **titulo**: `string`
-
-#### fechaHora
-
-> **fechaHora**: `Date`
+> **proximosEventos**: [`ResumenEventoDashboard`](ResumenEventoDashboard.md)[]
 
 ***
 

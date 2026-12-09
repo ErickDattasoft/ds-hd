@@ -19,7 +19,7 @@ opción segura.
 
 ### Constructor
 
-> **new BackupService**(`empresas`, `contactos`, `ticketRepo`, `ticketQueries`, `cotizaciones`, `versiones`, `kb`, `usuarios`, `configuracion`, `contador`, `clock`, `oportunidades?`, `webhooks?`, `bitacora?`): `BackupService`
+> **new BackupService**(`empresas`, `contactos`, `ticketRepo`, `ticketQueries`, `cotizaciones`, `versiones`, `kb`, `usuarios`, `configuracion`, `contador`, `clock`, `oportunidades?`, `webhooks?`, `bitacora?`, `extra?`): `BackupService`
 
 #### Parameters
 
@@ -78,6 +78,10 @@ opción segura.
 ##### bitacora?
 
 [`BitacoraService`](../../../shared/BitacoraService/classes/BitacoraService.md)
+
+##### extra?
+
+[`ReposExtraBackup`](../interfaces/ReposExtraBackup.md)
 
 #### Returns
 

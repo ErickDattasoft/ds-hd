@@ -12,7 +12,7 @@ Eventos/webinars: gestión (staff), registro público, lista negra.
 
 ### Constructor
 
-> **new EventoService**(`eventos`, `inscripciones`, `listaNegra`, `empresas`, `captcha`, `email`, `excel`, `ids`, `clock`, `logger`, `bitacora`, `baseUrl`, `exigirCaptcha?`): `EventoService`
+> **new EventoService**(`eventos`, `inscripciones`, `listaNegra`, `empresas`, `captcha`, `email`, `excel`, `ids`, `clock`, `logger`, `bitacora`, `baseUrl`, `exigirCaptcha?`, `contactos?`, `usuarios?`, `remitente?`): `EventoService`
 
 #### Parameters
 
@@ -70,11 +70,48 @@ Eventos/webinars: gestión (staff), registro público, lista negra.
 
 En producción, sin Turnstile configurado el registro público se rechaza.
 
+##### contactos?
+
+[`IContactoRepository`](../../../../core/ports/repositories/IContactoRepository/interfaces/IContactoRepository.md)
+
+Para tomar el contacto principal (correo/celular) al invitar una empresa de la cartera.
+
+##### usuarios?
+
+[`IUsuarioRepository`](../../../../core/ports/repositories/IUsuarioRepository/interfaces/IUsuarioRepository.md)
+
+Para avisar de los registros a quien creó el evento cuando no hay otro correo anotado.
+
+##### remitente?
+
+() => `Promise`\<`string` \| `null`\>
+
+De qué correo sale el CRM (remitente de Configuración → Correo entrante o el del servidor).
+
 #### Returns
 
 `EventoService`
 
 ## Methods
+
+### totalQueVan()
+
+> **totalQueVan**(`evento`): `Promise`\<`number`\>
+
+👥 Total que van: invitados con nombre que confirmaron (con sus acompañantes) + quienes dijeron
+«Sí» en el link abierto. Lo mismo que muestra la página del evento.
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
 
 ### listar()
 
@@ -145,6 +182,99 @@ En producción, sin Turnstile configurado el registro público se rechaza.
 #### Returns
 
 `Promise`\<[`Evento`](../../../../core/entities/Evento/classes/Evento.md)\>
+
+***
+
+### crearEjemplos()
+
+> **crearEjemplos**(`actor`): `Promise`\<\{ `creados`: `number`; `enviadas`: `number`; \}\>
+
+«🧪 Crear eventos de ejemplo»: uno por estilo (webinar, cena elegante, aniversario, posada y
+felicitación de cumpleaños), publicados, con quien los crea como invitado (2 pases) y su
+invitación ya enviada a su correo, para probar todo con correos reales. No salen en la lista
+pública. Si ya había ejemplos, se borran y se crean de nuevo.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+#### Returns
+
+`Promise`\<\{ `creados`: `number`; `enviadas`: `number`; \}\>
+
+***
+
+### invitarAEjemplos()
+
+> **invitarAEjemplos**(`actor`, `datos`): `Promise`\<\{ `eventos`: `number`; `enviadas`: `number`; \}\>
+
+Agrega a una persona como invitada en TODOS los eventos de ejemplo y le manda cada
+invitación, para que otros del equipo vean las pruebas. Si ya estaba (mismo correo), no se
+duplica ni se le reenvía.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### datos
+
+###### nombre?
+
+`string`
+
+###### correo
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `eventos`: `number`; `enviadas`: `number`; \}\>
+
+***
+
+### eliminarEjemplos()
+
+> **eliminarEjemplos**(`actor`): `Promise`\<`number`\>
+
+Borra todos los eventos de ejemplo (🧪) con sus inscripciones.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
+### enviarPrueba()
+
+> **enviarPrueba**(`actor`, `eventoId`): `Promise`\<`string`\>
+
+«✉️ Enviarme una prueba»: manda a quien da clic el mismo correo que recibirán los invitados
+(asunto «[Prueba]»), con el botón a la vista previa. Funciona en borrador y no lo agrega a la
+lista de invitados.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+#### Returns
+
+`Promise`\<`string`\>
 
 ***
 
@@ -424,17 +554,45 @@ participó y a cuántos asistió (respuesta `asistira`). Sirve para no reinvitar
 
 ##### datos
 
-###### empresaNombre
-
-`string`
-
-###### invitadoPor?
-
-`string`
+`object` & `Partial`\<`Pick`\<[`DatosRsvp`](../../../../core/entities/Evento/interfaces/DatosRsvp.md), `"correo"` \| `"telefono"` \| `"paraNombre"`\>\>
 
 #### Returns
 
 `Promise`\<[`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md)\>
+
+***
+
+### agregarEmpresasInvitadas()
+
+> **agregarEmpresasInvitadas**(`actor`, `eventoId`, `datos`): `Promise`\<\{ `agregadas`: `number`; `yaEstaban`: `number`; `sobrantes`: `number`; \}\>
+
+Agrega de golpe varias empresas de la cartera (casillas en el detalle del evento), cada una
+con su contacto principal. Las que ya están invitadas o no existen se saltan. Máximo
+ENVIOS\_POR\_LOTE por llamada (lecturas por petición del Worker): el JS manda lotes.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### datos
+
+###### nombres
+
+`string`[]
+
+###### pases?
+
+`number`
+
+#### Returns
+
+`Promise`\<\{ `agregadas`: `number`; `yaEstaban`: `number`; `sobrantes`: `number`; \}\>
 
 ***
 
@@ -458,7 +616,7 @@ participó y a cuántos asistió (respuesta `asistira`). Sirve para no reinvitar
 
 ##### cambios
 
-`Partial`\<`Pick`\<[`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md), `"invitadoPor"` \| `"contactado"` \| `"respuesta"` \| `"notas"`\>\>
+`Partial`\<`Pick`\<[`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md), `"invitadoPor"` \| `"notas"` \| `"pases"` \| `"personas"` \| `"contactado"` \| `"respuesta"`\>\> & `Partial`\<`Pick`\<[`DatosRsvp`](../../../../core/entities/Evento/interfaces/DatosRsvp.md), `"correo"` \| `"telefono"` \| `"paraNombre"`\>\>
 
 #### Returns
 
@@ -514,9 +672,168 @@ participó y a cuántos asistió (respuesta `asistira`). Sirve para no reinvitar
 
 `string`
 
+###### pases?
+
+`number`
+
+###### correo?
+
+`string`
+
+###### telefono?
+
+`string`
+
 #### Returns
 
 `Promise`\<[`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md)\>
+
+***
+
+### cargarListaExternos()
+
+> **cargarListaExternos**(`actor`, `eventoId`, `datos`): `Promise`\<\{ `agregados`: `number`; `repetidos`: `number`; `errores`: `string`[]; \}\>
+
+«📄 Cargar lista» de Otros invitados: una invitación personalizada por renglón (CSV o pegado
+de Excel). Se salta a quien ya está invitado (mismo correo o celular) y se informa lo que no
+se pudo leer. Un solo guardado para toda la lista.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### datos
+
+###### texto
+
+`string`
+
+###### pases?
+
+`number`
+
+###### fuente?
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `agregados`: `number`; `repetidos`: `number`; `errores`: `string`[]; \}\>
+
+***
+
+### plantillaListaInvitados()
+
+> **plantillaListaInvitados**(): `Promise`\<`Buffer`\<`ArrayBufferLike`\>\>
+
+Plantilla vacía para «📄 Lista de Excel»: las columnas que entiende [leerListaInvitados](../../listaInvitados/functions/leerListaInvitados.md).
+
+#### Returns
+
+`Promise`\<`Buffer`\<`ArrayBufferLike`\>\>
+
+***
+
+### excelListaATexto()
+
+> **excelListaATexto**(`buffer`): `Promise`\<`string`\>
+
+Un Excel (.xlsx) de invitados → el mismo texto que si se hubiera pegado (tabuladores), para
+mostrarlo en el cuadro antes de agregar. Sin renglones, avisa.
+
+#### Parameters
+
+##### buffer
+
+`Buffer`
+
+#### Returns
+
+`Promise`\<`string`\>
+
+***
+
+### correoRemitente()
+
+> **correoRemitente**(): `Promise`\<`string` \| `null`\>
+
+De qué correo salen los correos del CRM: ahí llegan las respuestas si el evento no pone otro.
+
+#### Returns
+
+`Promise`\<`string` \| `null`\>
+
+***
+
+### cambiarEnvio()
+
+> **cambiarEnvio**(`actor`, `eventoId`, `datos`): `Promise`\<`void`\>
+
+«📤 Se envía desde»: WhatsApp y correo de quien manda las invitaciones de este evento.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### datos
+
+###### whatsapp
+
+`string`
+
+###### correo
+
+`string`
+
+###### avisar?
+
+`string`
+
+###### contactoNombre?
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### marcarEnviadaWsp()
+
+> **marcarEnviadaWsp**(`actor`, `eventoId`, `invId`): `Promise`\<`void`\>
+
+💬 Se abrió el WhatsApp de un invitado con su invitación: queda marcado como enviado.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### invId
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
 
 ***
 
@@ -540,7 +857,7 @@ participó y a cuántos asistió (respuesta `asistira`). Sirve para no reinvitar
 
 ##### cambios
 
-`Partial`\<`Pick`\<[`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md), `"nombre"` \| `"fuente"` \| `"contactado"` \| `"respuesta"` \| `"notas"`\>\>
+`Partial`\<`Pick`\<[`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md), `"nombre"` \| `"notas"` \| `"pases"` \| `"personas"` \| `"contactado"` \| `"respuesta"` \| `"fuente"`\>\> & `Partial`\<`Pick`\<[`DatosRsvp`](../../../../core/entities/Evento/interfaces/DatosRsvp.md), `"correo"` \| `"telefono"` \| `"paraNombre"`\>\>
 
 #### Returns
 
@@ -569,6 +886,411 @@ participó y a cuántos asistió (respuesta `asistira`). Sirve para no reinvitar
 #### Returns
 
 `Promise`\<`void`\>
+
+***
+
+### urlAbsoluta()
+
+> **urlAbsoluta**(`ruta`): `string`
+
+URL completa de una ruta del sitio (para la vista previa en redes, que pide links absolutos).
+
+#### Parameters
+
+##### ruta
+
+`string`
+
+#### Returns
+
+`string`
+
+***
+
+### linkInvitacion()
+
+> **linkInvitacion**(`evento`, `inv`): `string`
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+##### inv
+
+`Pick`\<[`DatosRsvp`](../../../../core/entities/Evento/interfaces/DatosRsvp.md), `"token"`\>
+
+#### Returns
+
+`string`
+
+***
+
+### mensajeWhatsAppInvitacion()
+
+> **mensajeWhatsAppInvitacion**(`evento`, `inv`, `nombre`): `string`
+
+Texto para mandar la invitación por WhatsApp (corto, con el link personal).
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+##### inv
+
+[`DatosRsvp`](../../../../core/entities/Evento/interfaces/DatosRsvp.md) & `object`
+
+##### nombre
+
+`string`
+
+#### Returns
+
+`string`
+
+***
+
+### enviarInvitacion()
+
+> **enviarInvitacion**(`actor`, `eventoId`, `invId`): `Promise`\<`void`\>
+
+Manda por correo la invitación de UN invitado (empresa o externo).
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### invId
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### enviarInvitacionesPendientes()
+
+> **enviarInvitacionesPendientes**(`actor`, `eventoId`): `Promise`\<\{ `enviadas`: `number`; `fallidas`: `number`; `sinCorreo`: `number`; `faltan`: `number`; \}\>
+
+Manda la invitación a todos los que tienen correo y aún no se les ha mandado.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `enviadas`: `number`; `fallidas`: `number`; `sinCorreo`: `number`; `faltan`: `number`; \}\>
+
+***
+
+### linkAbierto()
+
+> **linkAbierto**(`evento`): `string`
+
+El link abierto del evento (sin nombre: cada quien pone sus datos).
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+#### Returns
+
+`string`
+
+***
+
+### mensajeWhatsAppLinkAbierto()
+
+> **mensajeWhatsAppLinkAbierto**(`evento`, `nombre`): `string`
+
+Texto para mandar el link abierto por WhatsApp.
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+##### nombre
+
+`string`
+
+#### Returns
+
+`string`
+
+***
+
+### cargarListaDifusion()
+
+> **cargarListaDifusion**(`actor`, `eventoId`, `texto`): `Promise`\<\{ `agregados`: `number`; `repetidos`: `number`; `errores`: `string`[]; \}\>
+
+Carga una lista (Excel/CSV/pegado) a la lista del link abierto. Se salta a quien ya está
+(mismo correo o WhatsApp). Un solo guardado.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### texto
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `agregados`: `number`; `repetidos`: `number`; `errores`: `string`[]; \}\>
+
+***
+
+### agregarADifusion()
+
+> **agregarADifusion**(`actor`, `eventoId`, `datos`): `Promise`\<`void`\>
+
+Agrega a UNA persona (capturada a mano) a la lista del link abierto.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### datos
+
+###### nombre
+
+`string`
+
+###### correo
+
+`string`
+
+###### telefono
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### quitarDeDifusion()
+
+> **quitarDeDifusion**(`actor`, `eventoId`, `id`): `Promise`\<`void`\>
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### id
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### vaciarDifusion()
+
+> **vaciarDifusion**(`actor`, `eventoId`): `Promise`\<`void`\>
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### marcarDifusionWsp()
+
+> **marcarDifusionWsp**(`actor`, `eventoId`, `id`): `Promise`\<`void`\>
+
+💬 Se abrió el WhatsApp de alguien de la lista con el link abierto.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### id
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### enviarDifusionCorreo()
+
+> **enviarDifusionCorreo**(`actor`, `eventoId`, `id`): `Promise`\<`void`\>
+
+✉️ Manda el link abierto por correo a UNA persona de la lista.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+##### id
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### enviarDifusionPendientes()
+
+> **enviarDifusionPendientes**(`actor`, `eventoId`): `Promise`\<\{ `enviadas`: `number`; `fallidas`: `number`; `faltan`: `number`; \}\>
+
+✉️ Manda el link abierto a quien tiene correo y aún no se le manda (ENVIOS\_POR\_LOTE por clic).
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### eventoId
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `enviadas`: `number`; `fallidas`: `number`; `faltan`: `number`; \}\>
+
+***
+
+### asegurarLinksInvitados()
+
+> **asegurarLinksInvitados**(`evento`): `Promise`\<`void`\>
+
+Las invitaciones de antes de esta función no tienen link: se les da al abrir el evento.
+
+#### Parameters
+
+##### evento
+
+[`Evento`](../../../../core/entities/Evento/classes/Evento.md)
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### abrirInvitacion()
+
+> **abrirInvitacion**(`eventoId`, `token`, `vistaStaff?`): `Promise`\<\{ `evento`: [`Evento`](../../../../core/entities/Evento/classes/Evento.md); `nombre`: `string`; `inv`: [`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md); \}\>
+
+Abre la invitación personal (sin sesión). Registra la primera apertura.
+
+#### Parameters
+
+##### eventoId
+
+`string`
+
+##### token
+
+`string`
+
+##### vistaStaff?
+
+`boolean` = `false`
+
+El equipo revisando la invitación: no cuenta como «abierta». (En borrador también funciona: sirve para probar.)
+
+#### Returns
+
+`Promise`\<\{ `evento`: [`Evento`](../../../../core/entities/Evento/classes/Evento.md); `nombre`: `string`; `inv`: [`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md); \}\>
+
+***
+
+### responderInvitacion()
+
+> **responderInvitacion**(`eventoId`, `token`, `resp`): `Promise`\<\{ `evento`: [`Evento`](../../../../core/entities/Evento/classes/Evento.md); `nombre`: `string`; `inv`: [`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md); \}\>
+
+El invitado contesta desde su link personal.
+
+#### Parameters
+
+##### eventoId
+
+`string`
+
+##### token
+
+`string`
+
+##### resp
+
+[`RespuestaRsvp`](../../../../core/entities/Evento/interfaces/RespuestaRsvp.md)
+
+#### Returns
+
+`Promise`\<\{ `evento`: [`Evento`](../../../../core/entities/Evento/classes/Evento.md); `nombre`: `string`; `inv`: [`InvitacionEmpresa`](../../../../core/entities/Evento/interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../../../../core/entities/Evento/interfaces/InvitadoExterno.md); \}\>
 
 ***
 

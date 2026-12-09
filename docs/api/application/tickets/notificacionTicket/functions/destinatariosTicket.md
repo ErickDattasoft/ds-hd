@@ -6,7 +6,7 @@
 
 # Function: destinatariosTicket()
 
-> **destinatariosTicket**(`ticket`, `correosNotificacion`, `copiaInterna`): [`DestinatariosTicket`](../interfaces/DestinatariosTicket.md)
+> **destinatariosTicket**(`ticket`, `correosNotificacion`, `copiaInterna`, `listaRespuesta?`): [`DestinatariosTicket`](../interfaces/DestinatariosTicket.md)
 
 Decide los destinatarios de un correo de ticket: va al contacto (si tiene correo), con copia
 a los `correosNotificacion` de la configuración y a `copiaInterna` (agente asignado o quien
@@ -26,6 +26,12 @@ readonly `string`[]
 ### copiaInterna
 
 `string` \| `null`
+
+### listaRespuesta?
+
+readonly `string`[] = `correosNotificacion`
+
+De dónde sale la dirección de respuesta (por defecto, la misma lista de copias).
 
 ## Returns
 

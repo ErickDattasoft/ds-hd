@@ -59,3 +59,11 @@ Imágenes de la nota (ids de `tickets_adjuntos`): capturas de una respuesta por 
 > `optional` **correoDe?**: `string`
 
 Correo de quien la escribió, si llegó por correo (para distinguirla de las del CRM).
+
+***
+
+### editadaEn?
+
+> `optional` **editadaEn?**: `Date`
+
+Cuándo se editó por última vez (se muestra «editado»).

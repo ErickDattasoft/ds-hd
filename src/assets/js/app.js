@@ -207,10 +207,11 @@
     }
   }
 
-  // ── Respaldar: además del JSON, ofrecer las imágenes de los tickets ─────
-  // El JSON no las lleva (viven aparte, como adjuntos). Se deja que la descarga del JSON siga
-  // su curso y luego se muestra qué tickets tienen imágenes, con una casilla por ticket, para
-  // bajar en un .zip solo las que hagan falta (cada una con el folio de su ticket en el nombre).
+  // ── Respaldar: además del JSON, ofrecer los archivos de los tickets y de Mis notas ─
+  // El JSON no los lleva (viven aparte, como adjuntos: imágenes, PDF, XML…). Se deja que la
+  // descarga del JSON siga su curso y luego se muestra qué tickets tienen archivos, con una
+  // casilla por ticket (y otra para las imágenes de 🗒️ Mis notas), para bajar en un .zip solo
+  // lo que haga falta (cada archivo con el folio de su ticket en el nombre).
   // Este navegador recuerda cuáles ya se bajaron: esas salen desmarcadas para no repetirlas.
   var CLAVE_IMG_BAJADAS = 'respaldo-imagenes-bajadas';
   function leerBajadas() {
@@ -225,11 +226,11 @@
     dlg.className = 'card';
     dlg.style.maxWidth = '32rem';
     var h = document.createElement('h3');
-    h.textContent = '🖼️ Imágenes de tickets';
+    h.textContent = '📎 Archivos de tickets y Mis notas';
     var p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = d.total + (d.total === 1 ? ' imagen' : ' imágenes') + ' en ' + d.tickets.length +
-      (d.tickets.length === 1 ? ' ticket' : ' tickets') + '. No van dentro del JSON: marca las que quieras guardar (se bajan en un .zip, cada una con el número de su ticket).';
+    p.textContent = d.total + (d.total === 1 ? ' archivo' : ' archivos') + ' (imágenes, PDF, XML…) en ' + d.tickets.length +
+      (d.tickets.length === 1 ? ' ticket' : ' tickets') + '. No van dentro del JSON: marca lo que quieras guardar (se baja en un .zip, cada archivo con el número de su ticket).';
     var lista = document.createElement('div');
     lista.style.cssText = 'max-height:18rem;overflow:auto;margin:0.5rem 0';
     d.tickets.forEach(function (t) {
@@ -243,12 +244,28 @@
       // Ya bajadas con el mismo número de imágenes: desmarcadas. Si el ticket tiene nuevas, marcado.
       chk.checked = !ya || ya.n !== t.imagenes;
       var span = document.createElement('span');
-      span.textContent = 'Ticket #' + t.numero + ' — ' + t.imagenes + (t.imagenes === 1 ? ' imagen' : ' imágenes') +
+      span.textContent = 'Ticket #' + t.numero + ' — ' + t.imagenes + (t.imagenes === 1 ? ' archivo' : ' archivos') +
         (ya ? ' · ya bajadas el ' + ya.fecha + (ya.n !== t.imagenes ? ' (tiene nuevas)' : '') : '');
       lbl.appendChild(chk);
       lbl.appendChild(span);
       lista.appendChild(lbl);
     });
+    // 🗒️ Imágenes de Mis notas (de todo el equipo): una sola casilla, van en la carpeta notas/.
+    var chkNotas = null;
+    if (d.notas) {
+      var ln = document.createElement('label');
+      ln.className = 'field--check';
+      ln.style.display = 'flex';
+      chkNotas = document.createElement('input');
+      chkNotas.type = 'checkbox';
+      chkNotas.checked = !bajadas.notas || bajadas.notas.n !== d.notas;
+      var sn = document.createElement('span');
+      sn.textContent = '🗒️ Mis notas — ' + d.notas + (d.notas === 1 ? ' imagen' : ' imágenes') +
+        (bajadas.notas ? ' · ya bajadas el ' + bajadas.notas.fecha + (bajadas.notas.n !== d.notas ? ' (tiene nuevas)' : '') : '');
+      ln.appendChild(chkNotas);
+      ln.appendChild(sn);
+      lista.insertBefore(ln, lista.firstChild);
+    }
     var acciones = document.createElement('div');
     acciones.className = 'page-head__actions';
     function boton(texto, clase, fn) {
@@ -261,16 +278,20 @@
     }
     function casillas() { return [].slice.call(lista.querySelectorAll('input[type=checkbox]')); }
     boton('Descargar seleccionadas', '', function () {
-      var marcadas = casillas().filter(function (c) { return c.checked; });
-      if (!marcadas.length) { toast('Marca al menos un ticket'); return; }
+      var marcadas = casillas().filter(function (c) { return c.checked && c !== chkNotas; });
+      var conNotas = !!(chkNotas && chkNotas.checked);
+      if (!marcadas.length && !conNotas) { toast('Marca al menos un ticket'); return; }
       var hoy = new Date().toLocaleDateString('es-MX');
+      if (conNotas) bajadas.notas = { n: d.notas, fecha: hoy };
       marcadas.forEach(function (c) {
         var t = d.tickets.filter(function (x) { return String(x.numero) === c.value; })[0];
         bajadas[c.value] = { n: t ? t.imagenes : 0, fecha: hoy };
       });
       guardarBajadas(bajadas);
+      // Sin tickets marcados se manda «ninguno» (no es folio): el .zip trae solo las notas.
       window.location.href = '/app/configuracion/backup/imagenes.zip?tickets=' +
-        marcadas.map(function (c) { return c.value; }).join(',');
+        (marcadas.length ? marcadas.map(function (c) { return c.value; }).join(',') : 'ninguno') +
+        (conNotas ? '&notas=1' : '');
       dlg.close();
     });
     boton('Marcar todas', 'btn--ghost', function () { casillas().forEach(function (c) { c.checked = true; }); });
@@ -303,7 +324,7 @@
     fetch('/app/configuracion/backup/imagenes', { headers: { accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (d && d.total) setTimeout(function () { ventanaImagenes(d); }, 600);
+        if (d && (d.total || d.notas)) setTimeout(function () { ventanaImagenes(d); }, 600);
       })
       .catch(function () {});
   });

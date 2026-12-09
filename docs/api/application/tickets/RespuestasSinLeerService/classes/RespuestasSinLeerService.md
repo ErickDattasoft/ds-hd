@@ -62,9 +62,52 @@ y el aviso por correo sigue saliendo.
 
 ***
 
+### registrarDeCompanero()
+
+> **registrarDeCompanero**(`ticket`, `autor`, `cuerpo`, `tipoNota`, `at`): `Promise`\<`void`\>
+
+👥 Un compañero escribió (respuesta o nota interna) en un ticket asignado a OTRA persona: a
+esa persona le llega el aviso en su campana. Quien escribe en su propio ticket no se avisa.
+
+#### Parameters
+
+##### ticket
+
+[`Ticket`](../../../../core/entities/Ticket/classes/Ticket.md)
+
+##### autor
+
+###### uid
+
+`string`
+
+###### nombre
+
+`string`
+
+##### cuerpo
+
+`string`
+
+##### tipoNota
+
+`"publica"` \| `"interna"`
+
+##### at
+
+`Date`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
 ### marcarLeida()
 
 > **marcarLeida**(`ticketId`): `Promise`\<`void`\>
+
+Alguien del equipo ya le contestó al cliente: el aviso se quita para todos.
 
 #### Parameters
 
@@ -78,11 +121,51 @@ y el aviso por correo sigue saliendo.
 
 ***
 
+### marcarLeidaPor()
+
+> **marcarLeidaPor**(`ticketId`, `persona`): `Promise`\<`void`\>
+
+Esta persona abrió el ticket: deja de contarle a ella (los demás lo siguen viendo).
+
+#### Parameters
+
+##### ticketId
+
+`string`
+
+##### persona
+
+`Pick`\<[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md), `"uid"` \| `"nombre"`\>
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
 ### listarPara()
 
 > **listarPara**(`actor`): `Promise`\<[`RespuestaSinLeer`](../../../../core/entities/RespuestaSinLeer/interfaces/RespuestaSinLeer.md)[]\>
 
-Las que el actor puede abrir (mismo alcance que la lista de tickets), la más reciente primero.
+Las que el actor puede abrir y AÚN NO HA LEÍDO él, la más reciente primero.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+#### Returns
+
+`Promise`\<[`RespuestaSinLeer`](../../../../core/entities/RespuestaSinLeer/interfaces/RespuestaSinLeer.md)[]\>
+
+***
+
+### listarVisibles()
+
+> **listarVisibles**(`actor`): `Promise`\<[`RespuestaSinLeer`](../../../../core/entities/RespuestaSinLeer/interfaces/RespuestaSinLeer.md)[]\>
+
+Todas las que el actor puede abrir (leídas o no por él), para ver quién ya las leyó.
 
 #### Parameters
 
@@ -100,7 +183,7 @@ Las que el actor puede abrir (mismo alcance que la lista de tickets), la más re
 
 > **marcarTodasLeidas**(`actor`): `Promise`\<`number`\>
 
-Marca como leídas todas las que el actor ve.
+Marca como leídas (para el actor) todas las que ve.
 
 #### Parameters
 

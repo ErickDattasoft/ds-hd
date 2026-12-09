@@ -289,6 +289,14 @@ el repositorio al guardar la nota — nunca `save()`, para que un ticket cargado
 
 ***
 
+### preTicket?
+
+> `optional` **preTicket?**: `boolean`
+
+Pre-ticket de la «⚡ Captura rápida»: falta revisarlo; se quita al guardar con ✏️ Editar.
+
+***
+
 ### eliminadoPorAdmin?
 
 > `optional` **eliminadoPorAdmin?**: `boolean`

@@ -106,6 +106,18 @@ Busca una inscripción por id en cualquier evento (collection-group). Para el we
 
 ***
 
+### listTodas()
+
+> **listTodas**(): `Promise`\<[`Inscripcion`](../../../../entities/Inscripcion/interfaces/Inscripcion.md)[]\>
+
+Las inscripciones de TODOS los eventos en una sola consulta (collection-group, para el respaldo).
+
+#### Returns
+
+`Promise`\<[`Inscripcion`](../../../../entities/Inscripcion/interfaces/Inscripcion.md)[]\>
+
+***
+
 ### contar()
 
 > **contar**(`eventoId`): `Promise`\<`number`\>

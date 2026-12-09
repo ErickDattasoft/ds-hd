@@ -6,15 +6,17 @@
 
 # Class: ImagenesRespaldoService
 
-Las imágenes de los tickets (pegadas en la descripción o adjuntas) no van en el JSON del
-respaldo: viven aparte, en `tickets_adjuntos`. Al respaldar se avisa qué tickets tienen y se
-pueden bajar en un .zip, cada una nombrada con el folio de su ticket (`ticket-1059-1.png`).
+Los archivos de los tickets (imágenes pegadas o adjuntas, y también PDF, XML, Excel…) no van
+en el JSON del respaldo: viven aparte, en `tickets_adjuntos`. Al respaldar se avisa qué tickets
+tienen y se bajan en un .zip, cada uno con el folio de su ticket en el nombre
+(`ticket-1059-1.png`, `ticket-1059-2-factura.pdf`). (El campo `imagenes` del resumen cuenta
+todos los archivos del ticket; se llama así por compatibilidad con la página.)
 
 ## Constructors
 
 ### Constructor
 
-> **new ImagenesRespaldoService**(`adjuntos`, `tickets`): `ImagenesRespaldoService`
+> **new ImagenesRespaldoService**(`adjuntos`, `tickets`, `notaImagenes?`): `ImagenesRespaldoService`
 
 #### Parameters
 
@@ -25,6 +27,10 @@ pueden bajar en un .zip, cada una nombrada con el folio de su ticket (`ticket-10
 ##### tickets
 
 [`ITicketQueries`](../../../../core/ports/repositories/ITicketQueries/interfaces/ITicketQueries.md)
+
+##### notaImagenes?
+
+[`INotaImagenRepository`](../../../../core/ports/repositories/INotaImagenRepository/interfaces/INotaImagenRepository.md)
 
 #### Returns
 
@@ -50,9 +56,9 @@ pueden bajar en un .zip, cada una nombrada con el folio de su ticket (`ticket-10
 
 ### zip()
 
-> **zip**(`actor`, `soloFolios?`): `Promise`\<`Buffer`\<`ArrayBufferLike`\>\>
+> **zip**(`actor`, `soloFolios?`, `conNotas?`): `Promise`\<`Buffer`\<`ArrayBufferLike`\>\>
 
-Zip con las imágenes de los folios indicados (todos, si no se indica ninguno).
+Zip con los archivos de los folios indicados (todos, si no se pasa la lista) y, si se pide, las imágenes de Mis notas.
 
 #### Parameters
 
@@ -63,6 +69,10 @@ Zip con las imágenes de los folios indicados (todos, si no se indica ninguno).
 ##### soloFolios?
 
 readonly `number`[]
+
+##### conNotas?
+
+`boolean` = `false`
 
 #### Returns
 

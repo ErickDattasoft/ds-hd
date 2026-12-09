@@ -64,6 +64,18 @@ Filtros de un usuario, opcionalmente acotados a un módulo, más nuevos primero.
 
 ***
 
+### listarTodos()
+
+> **listarTodos**(): `Promise`\<[`FiltroGuardado`](../../../../entities/FiltroGuardado/interfaces/FiltroGuardado.md)[]\>
+
+Los filtros de todos los usuarios en una sola consulta (para el respaldo).
+
+#### Returns
+
+`Promise`\<[`FiltroGuardado`](../../../../entities/FiltroGuardado/interfaces/FiltroGuardado.md)[]\>
+
+***
+
 ### eliminar()
 
 > **eliminar**(`id`): `Promise`\<`void`\>

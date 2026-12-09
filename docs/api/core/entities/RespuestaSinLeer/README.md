@@ -12,4 +12,9 @@
 
 ## Variables
 
+- [DIAS\_RESPUESTA\_SIN\_LEER](variables/DIAS_RESPUESTA_SIN_LEER.md)
 - [MAX\_EXTRACTO\_RESPUESTA](variables/MAX_EXTRACTO_RESPUESTA.md)
+
+## Functions
+
+- [idAvisoRespuesta](functions/idAvisoRespuesta.md)

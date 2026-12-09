@@ -48,6 +48,14 @@ Datos del formulario público de registro a un evento/webinar.
 
 ***
 
+### personas?
+
+> `optional` **personas?**: `number`
+
+Cuántos van con este registro (solo si el evento permite más de 1).
+
+***
+
 ### usaSistema?
 
 > `optional` **usaSistema?**: `string`

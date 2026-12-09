@@ -116,12 +116,12 @@ export class FirestoreAdjuntoTicketRepository implements IAdjuntoTicketRepositor
     return snap.docs.reduce((total, d) => total + Number((d.data() as Doc).tamano ?? 0), 0);
   }
 
-  async listarImagenes(): Promise<AdjuntoTicket[]> {
+  async listarConContenido(): Promise<AdjuntoTicket[]> {
     const snap = await this.db.collection(COL).get();
     const todos = await Promise.all(
       snap.docs.map(async (d) => ({ ...meta(d.id, d.data() as Doc), data: await this.datos(d.id, d.data() as Doc) })),
     );
-    return todos.filter((a) => a.contentType.startsWith('image/') && a.data.startsWith('data:'));
+    return todos.filter((a) => a.data.startsWith('data:'));
   }
 
   async listarTodosMeta(): Promise<AdjuntoTicketMeta[]> {

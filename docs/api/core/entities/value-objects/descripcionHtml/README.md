@@ -10,4 +10,5 @@
 
 - [sanitizarDescripcionHtml](functions/sanitizarDescripcionHtml.md)
 - [descripcionATextoPlano](functions/descripcionATextoPlano.md)
+- [descripcionSinFirma](functions/descripcionSinFirma.md)
 - [textoOHtmlASeguro](functions/textoOHtmlASeguro.md)

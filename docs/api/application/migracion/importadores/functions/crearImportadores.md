@@ -136,7 +136,12 @@ mezcla renglones con y sin IVA se avisa por bitácora para revisarla a mano.
 
 > **importarVersiones**: (`c`, `datos`) => `Promise`\<`number`\>
 
-Versiones de sistemas (`versionesMercado` + `cartasTecnicas`, dos dicts sistema→valor)
+Versiones de sistemas (`versionesMercado` + `cartasTecnicas`, dos dicts sistema→valor).
+
+El viejo solo guarda el número de versión y, a veces, la carta técnica. Lo que ds-hd ya
+tiene (descargas, fecha de liberación, SP traídos de CONTPAQi, notas) se CONSERVA: antes se
+pisaba el registro completo y reimportar un respaldo borraba los enlaces (6-nov-2026).
+La versión del respaldo solo gana si es más nueva que la registrada.
 
 #### Parameters
 

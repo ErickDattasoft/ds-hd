@@ -12,7 +12,7 @@ Casos de uso: leer y actualizar los catálogos del módulo de tickets.
 
 ### Constructor
 
-> **new ConfiguracionTicketsService**(`repo`, `logger`, `usuarios?`): `ConfiguracionTicketsService`
+> **new ConfiguracionTicketsService**(`repo`, `logger`, `usuarios?`, `tickets?`): `ConfiguracionTicketsService`
 
 #### Parameters
 
@@ -27,6 +27,10 @@ Casos de uso: leer y actualizar los catálogos del módulo de tickets.
 ##### usuarios?
 
 [`IUsuarioRepository`](../../../../core/ports/repositories/IUsuarioRepository/interfaces/IUsuarioRepository.md)
+
+##### tickets?
+
+[`ITicketRepository`](../../../../core/ports/repositories/ITicketRepository/interfaces/ITicketRepository.md)
 
 #### Returns
 
@@ -46,6 +50,32 @@ Quiénes pueden ser el agente predeterminado (los mismos que se pueden asignar a
 
 ***
 
+### cambiarEstadoDeTickets()
+
+> **cambiarEstadoDeTickets**(`actor`, `de`, `a`): `Promise`\<`number`\>
+
+Pasa los tickets con un estado que ya no está en el catálogo (`de`, sin importar mayúsculas) al estado `a`.
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### de
+
+`string`
+
+##### a
+
+`string`
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
 ### obtener()
 
 > **obtener**(): `Promise`\<[`ConfiguracionTickets`](../../../../core/entities/ConfiguracionTickets/interfaces/ConfiguracionTickets.md)\>
@@ -58,7 +88,7 @@ Quiénes pueden ser el agente predeterminado (los mismos que se pueden asignar a
 
 ### actualizar()
 
-> **actualizar**(`input`): `Promise`\<`void`\>
+> **actualizar**(`input`): `Promise`\<\{ `ticketsRenombrados`: `number`; \}\>
 
 #### Parameters
 
@@ -130,6 +160,24 @@ Estados de facturación, uno por línea.
 
 Estados marcados para avisar al cliente.
 
+###### avisosCierre?
+
+[`AvisoCierre`](../../../../core/entities/ConfiguracionTickets/interfaces/AvisoCierre.md)[]
+
+Quién recibe los avisos de cerrado y de facturado; sin definir = se queda lo guardado.
+
+###### avisosCliente?
+
+[`AvisosCliente`](../../../../core/entities/ConfiguracionTickets/interfaces/AvisosCliente.md)
+
+👤 Qué correos automáticos le llegan al cliente (sin mandar = se quedan como estaban).
+
+###### renombresEstados?
+
+`Record`\<`string`, `string`\>
+
+Estados renombrados en su renglón (nombre anterior → nuevo): los tickets que lo tienen se pasan al nuevo.
+
 #### Returns
 
-`Promise`\<`void`\>
+`Promise`\<\{ `ticketsRenombrados`: `number`; \}\>

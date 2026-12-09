@@ -46,6 +46,9 @@ import { Usuario, type UsuarioProps } from '../../core/entities/Usuario.js';
 import { sanearAcercaDe } from '../../core/entities/AcercaDe.js';
 import { sanearConfigCotizaciones } from '../../core/entities/ConfiguracionCotizaciones.js';
 import { sanearConfigResumen } from '../../core/entities/ConfiguracionResumen.js';
+import type { ITicketPublicoRepository } from '../../core/ports/repositories/ITicketPublicoRepository.js';
+import type { ISolicitudAccesoRepository } from '../../core/ports/repositories/ISolicitudAccesoRepository.js';
+import { sanearEstadoVersionesContpaqi } from '../../core/entities/DescargasContpaqi.js';
 import { CONTADOR_TICKETS } from '../tickets/constantes.js';
 import type { EventoTicket, NotaTicket } from '../../core/entities/NotaTicket.js';
 import { ForbiddenError, ValidationError } from '../../core/errors/DomainError.js';
@@ -92,6 +95,10 @@ export interface ReposExtraBackup {
   bitacora: IBitacoraRepository;
   /** 🗒️ Notas personales (opcional: los tests viejos no lo pasan). */
   notas?: INotaPersonalRepository;
+  /** 📥 Buzón: solicitudes de ticket (correo/formulario) que esperan revisión. */
+  ticketsPublicos?: ITicketPublicoRepository;
+  /** Solicitudes de acceso al CRM que esperan aprobación. */
+  solicitudesAcceso?: ISolicitudAccesoRepository;
 }
 
 /** Tope de entradas de bitácora a respaldar (de las más recientes hacia atrás). */
@@ -299,10 +306,17 @@ export class BackupService {
     ]);
     const { eventos, inscripcionesEventos, listaNegraEventos } = await this.exportarEventos();
     const otros = await this.exportarOtros();
-    const [kbCfg, integraciones, correoEntrante] = await Promise.all([
+    const [kbCfg, integraciones, correoEntrante, versionesContpaqi] = await Promise.all([
       this.configuracion.obtenerKB(),
       this.configuracion.obtenerIntegraciones(),
       this.configuracion.obtenerCorreoEntrante(),
+      this.configuracion.obtenerVersionesContpaqi(),
+    ]);
+    // Pendientes de revisar (buzón de tickets y solicitudes de acceso): solo para consulta —
+    // al restaurar no se vuelven a crear (ya se habrán atendido o vuelven a llegar).
+    const [ticketsPublicosPendientes, solicitudesAccesoPendientes] = await Promise.all([
+      this.extra?.ticketsPublicos?.listPendientes() ?? Promise.resolve([]),
+      this.extra?.solicitudesAcceso?.listPendientes() ?? Promise.resolve([]),
     ]);
 
     return {
@@ -323,6 +337,8 @@ export class BackupService {
       inscripcionesEventos,
       listaNegraEventos,
       ...otros,
+      ticketsPublicosPendientes,
+      solicitudesAccesoPendientes,
       // Las cuentas se listan sin nada sensible de Auth (no hay contraseñas que respaldar
       // aquí — eso vive en Firebase Auth, fuera de Firestore).
       // Sin el secreto de la verificación en dos pasos: quien tenga el archivo no debe poder generar códigos.
@@ -339,6 +355,8 @@ export class BackupService {
         // Sin llaves de API ni secretos: al restaurar se conservan los que ya tenga el sistema.
         integraciones: integracionesSinClaves(integraciones),
         correoEntrante: correoEntranteSinClaves(correoEntrante),
+        // Hasta qué versión de cada sistema CONTPAQi ya se revisó (el contador «Versiones nuevas»).
+        versionesContpaqi,
       },
     };
   }
@@ -580,6 +598,15 @@ export class BackupService {
     if (maxNumero > 0 && maxNumero > (await this.contador.actual(CONTADOR_TICKETS))) {
       await this.contador.fijar(CONTADOR_TICKETS, maxNumero);
     }
+    // Folio de cotizaciones (COT-2026-0042): como el de tickets, sigue desde el mayor restaurado.
+    const maxCotPorAnio = new Map<string, number>();
+    for (const d of arr(datos.cotizaciones)) {
+      const m = /^COT-(\d{4})-(\d+)$/.exec(String(d.folio ?? ''));
+      if (m) maxCotPorAnio.set(m[1]!, Math.max(maxCotPorAnio.get(m[1]!) ?? 0, Number(m[2])));
+    }
+    for (const [anio, max] of maxCotPorAnio) {
+      if (max > (await this.contador.actual(`cotizaciones-${anio}`))) await this.contador.fijar(`cotizaciones-${anio}`, max);
+    }
     for (const d of arr(datos.cotizaciones)) {
       try {
         await this.cotizaciones.save(new Cotizacion(d as unknown as CotizacionProps));
@@ -640,6 +667,9 @@ export class BackupService {
     if (cfg.logo) await this.configuracion.guardarLogo(cfg.logo as never);
     if (cfg.resumen) await this.configuracion.guardarResumen(sanearConfigResumen(cfg.resumen));
     if (cfg.kb) await this.configuracion.guardarKB(cfg.kb as never);
+    // Del archivo crudo: este estado guarda sus fechas como texto (reviveFechas las haría Date).
+    const versionesCrudas = ((datosCrudos.configuracion ?? {}) as Record<string, unknown>).versionesContpaqi;
+    if (versionesCrudas) await this.configuracion.guardarVersionesContpaqi(sanearEstadoVersionesContpaqi(versionesCrudas));
     // Integraciones y correo entrante: el respaldo no trae claves; se conservan las actuales.
     if (cfg.integraciones) {
       const actual = await this.configuracion.obtenerIntegraciones();

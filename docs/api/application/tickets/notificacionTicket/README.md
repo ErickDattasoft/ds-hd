@@ -13,4 +13,6 @@
 ## Functions
 
 - [destinatariosTicket](functions/destinatariosTicket.md)
+- [folioFacturaHtml](functions/folioFacturaHtml.md)
+- [avisoResponderHtml](functions/avisoResponderHtml.md)
 - [resumenTicketHtml](functions/resumenTicketHtml.md)

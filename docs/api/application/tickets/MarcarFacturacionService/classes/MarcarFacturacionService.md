@@ -66,6 +66,24 @@ Caso de uso: cambiar el estado de facturación de un ticket (catálogo fijo).
 
 `string`
 
+###### folio?
+
+`string`
+
+🧾 Folio de la factura (vacío = quitarlo; sin mandar = no se toca).
+
+###### nota?
+
+`string`
+
+📝 Nota al cliente de la factura (vacío = quitarla; sin mandar = no se toca).
+
+###### avisarFolio?
+
+`boolean`
+
+✉️ Mandarle al cliente un correo corto con el folio (solo a él, sin copias al equipo).
+
 #### Returns
 
 `Promise`\<`void`\>

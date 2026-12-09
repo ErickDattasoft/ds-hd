@@ -110,3 +110,21 @@ avisan siempre (con la encuesta), así que aquí se marcan los intermedios ("En 
 > `optional` **respuestas?**: [`RespuestaGuardada`](RespuestaGuardada.md)[]
 
 Respuestas guardadas (macros) que se insertan al redactar.
+
+***
+
+### avisosCierre?
+
+> `optional` **avisosCierre?**: [`AvisoCierre`](AvisoCierre.md)[]
+
+Quién recibe los avisos de cierre y de facturado, persona por persona. Sin definir (nadie lo
+ha guardado aún) = la lista `correosNotificacion` recibe los dos, como antes.
+
+***
+
+### avisosCliente?
+
+> `optional` **avisosCliente?**: [`AvisosCliente`](AvisosCliente.md)
+
+👤 Qué correos AUTOMÁTICOS le llegan al cliente. Sin definir = todos (como antes). Las
+respuestas que se le escriben en «💬 Respuestas al cliente» siempre le llegan.

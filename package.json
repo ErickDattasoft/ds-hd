@@ -29,6 +29,7 @@
     "docs": "npm run docs:readme && npm run docs:manuals && npm run docs:api",
     "docs:readme": "tsx scripts/docs/generate-readme.ts",
     "docs:manuals": "tsx scripts/docs/generate-manuals.ts",
+    "docs:cambios": "tsx scripts/docs/generar-cambios.ts",
     "docs:api": "typedoc",
     "docs:screenshots": "tsx scripts/docs/capture-screenshots.ts",
     "docs:manuals:pdf": "md-to-pdf docs/manual/dist/MANUAL-STAFF.md && md-to-pdf docs/manual/dist/MANUAL-USUARIO-FINAL.md",

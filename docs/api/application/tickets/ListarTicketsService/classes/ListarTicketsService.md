@@ -30,6 +30,18 @@ Caso de uso: listar / tablero de tickets del back-office, respetando el alcance 
 
 ## Methods
 
+### configuracion()
+
+> **configuracion**(): `Promise`\<[`ConfiguracionTickets`](../../../../core/entities/ConfiguracionTickets/interfaces/ConfiguracionTickets.md)\>
+
+Solo la configuración de tickets (estados, tipos, sistemas…), sin leer ningún ticket.
+
+#### Returns
+
+`Promise`\<[`ConfiguracionTickets`](../../../../core/entities/ConfiguracionTickets/interfaces/ConfiguracionTickets.md)\>
+
+***
+
 ### listar()
 
 > **listar**(`actor`, `filtro`): `Promise`\<\{ `tickets`: [`Ticket`](../../../../core/entities/Ticket/classes/Ticket.md)[]; `total`: `number`; `config`: [`ConfiguracionTickets`](../../../../core/entities/ConfiguracionTickets/interfaces/ConfiguracionTickets.md); \}\>

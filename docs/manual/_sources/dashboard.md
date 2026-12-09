@@ -50,3 +50,15 @@ pestaña abierta consulta la campana 🔔 cada minuto.
 
 La cuenta la lleva el propio CRM y es **aproximada** (no incluye lo que se consulta desde la
 consola de Firebase). El dato exacto está en Firebase → Firestore → Uso.
+
+## 🧭 Moverse por el CRM
+
+- **Colores por apartado**: cada apartado tiene su color (Tickets morado, Empresas azul,
+  Contactos verde, Cotizaciones ámbar, Eventos rosa, Versiones turquesa…). Ese color marca el
+  apartado activo en el menú, la barra junto al título de la página y el cuadro de búsqueda,
+  para saber de un vistazo dónde estás.
+- **← Volver**: en toda página de detalle (un ticket, una empresa, un contacto, una cotización,
+  un evento, el historial de versiones, editar algo…) hay un botón **← Volver** a la izquierda del
+  título. Te regresa a la página de donde entraste, con sus filtros y búsqueda, como la flecha
+  del navegador pero sin contar las vueltas dentro del mismo registro (guardar, contestar,
+  editar). Cada pestaña lleva su propio camino.

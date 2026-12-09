@@ -120,11 +120,107 @@ Cuántas notas tiene el ticket (para que el chat abierto sepa si llegó algo, a 
 
 ***
 
+### editarNota()
+
+> **editarNota**(`ticketId`, `notaId`, `cuerpo`, `editadaEn`): `Promise`\<`void`\>
+
+Cambia el texto de una nota y marca cuándo se editó.
+
+#### Parameters
+
+##### ticketId
+
+`string`
+
+##### notaId
+
+`string`
+
+##### cuerpo
+
+`string`
+
+##### editadaEn
+
+`Date`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### eliminarNota()
+
+> **eliminarNota**(`ticketId`, `notaId`): `Promise`\<`void`\>
+
+Borra una nota; si ya no queda ningún mensaje público, el ticket deja de contar en el 💬.
+
+#### Parameters
+
+##### ticketId
+
+`string`
+
+##### notaId
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
 ### marcarConPlatica()
 
 > **marcarConPlatica**(): `Promise`\<`number`\>
 
 Relleno de una vez: marca `conPlatica` en los tickets que ya tenían mensajes públicos. Devuelve cuántos.
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
+### renombrarEstado()
+
+> **renombrarEstado**(`viejo`, `nuevo`): `Promise`\<`number`\>
+
+Cambia el estado `viejo` por `nuevo` en todos los tickets que lo tengan (renombrar en Configuración). Devuelve cuántos.
+
+#### Parameters
+
+##### viejo
+
+`string`
+
+##### nuevo
+
+`string`
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
+### renombrarEstadoSinMayusculas()
+
+> **renombrarEstadoSinMayusculas**(`viejo`, `nuevo`): `Promise`\<`number`\>
+
+Igual, pero `viejo` sin importar mayúsculas (busca también por `estadoSlug`).
+
+#### Parameters
+
+##### viejo
+
+`string`
+
+##### nuevo
+
+`string`
 
 #### Returns
 

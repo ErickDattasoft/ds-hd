@@ -38,6 +38,66 @@ Evento / webinar con registro público.
 
 ***
 
+### tipo
+
+> **tipo**: [`TipoEvento`](../type-aliases/TipoEvento.md)
+
+***
+
+### estilo
+
+> **estilo**: [`EstiloEvento`](../type-aliases/EstiloEvento.md)
+
+***
+
+### esPrueba
+
+> **esPrueba**: `boolean`
+
+***
+
+### urlComunicado
+
+> **urlComunicado**: `string` \| `null`
+
+***
+
+### lugarNombre
+
+> **lugarNombre**: `string` \| `null`
+
+***
+
+### lugarDireccion
+
+> **lugarDireccion**: `string` \| `null`
+
+***
+
+### lugarMapsUrl
+
+> **lugarMapsUrl**: `string` \| `null`
+
+***
+
+### vestimenta
+
+> **vestimenta**: `string` \| `null`
+
+***
+
+### itinerario
+
+> **itinerario**: [`RenglonItinerario`](../interfaces/RenglonItinerario.md)[]
+
+***
+
+### maxPersonasRegistro
+
+> **maxPersonasRegistro**: `number`
+
+***
+
 ### descripcion
 
 > **descripcion**: `string` \| `null`
@@ -92,6 +152,12 @@ Evento / webinar con registro público.
 
 ***
 
+### difusion
+
+> **difusion**: [`DestinatarioLink`](../interfaces/DestinatarioLink.md)[]
+
+***
+
 ### flayer
 
 > **flayer**: [`EventoFlayer`](../interfaces/EventoFlayer.md) \| `null`
@@ -113,6 +179,24 @@ Evento / webinar con registro público.
 ### contactoWhatsapp
 
 > **contactoWhatsapp**: `string` \| `null`
+
+***
+
+### envioWhatsapp
+
+> **envioWhatsapp**: `string` \| `null`
+
+***
+
+### envioCorreo
+
+> **envioCorreo**: `string` \| `null`
+
+***
+
+### avisarRegistros
+
+> **avisarRegistros**: `string`[]
 
 ***
 
@@ -216,7 +300,213 @@ Conteos combinados de empresas invitadas + invitados externos.
 
 [`ResumenInvitaciones`](../interfaces/ResumenInvitaciones.md)
 
+***
+
+### pideConfirmacion
+
+#### Get Signature
+
+> **get** **pideConfirmacion**(): `boolean`
+
+Las felicitaciones y los comunicados solo se leen; los demás tipos piden confirmar asistencia.
+
+##### Returns
+
+`boolean`
+
+***
+
+### esComunicado
+
+#### Get Signature
+
+> **get** **esComunicado**(): `boolean`
+
+Comunicado: sus links (personal y abierto) llevan directo al link de CONTPAQi.
+
+##### Returns
+
+`boolean`
+
 ## Methods
+
+### buscarPorToken()
+
+> **buscarPorToken**(`token`): \{ `clase`: `"empresa"` \| `"externo"`; `inv`: [`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md); `nombre`: `string`; \} \| `null`
+
+Busca la invitación (empresa o externo) dueña del token.
+
+#### Parameters
+
+##### token
+
+`string`
+
+#### Returns
+
+\{ `clase`: `"empresa"` \| `"externo"`; `inv`: [`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md); `nombre`: `string`; \} \| `null`
+
+***
+
+### buscarInvitado()
+
+> **buscarInvitado**(`id`): [`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md) \| `null`
+
+Busca una invitación (empresa o externo) por su id.
+
+#### Parameters
+
+##### id
+
+`string`
+
+#### Returns
+
+[`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md) \| `null`
+
+***
+
+### marcarEnviada()
+
+> **marcarEnviada**(`id`, `ahora`): `void`
+
+Registra que se le mandó la invitación por correo.
+
+#### Parameters
+
+##### id
+
+`string`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`void`
+
+***
+
+### marcarEnviadaWsp()
+
+> **marcarEnviadaWsp**(`id`, `ahora`): `void`
+
+Registra que se abrió su WhatsApp con la invitación (💬).
+
+#### Parameters
+
+##### id
+
+`string`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`void`
+
+***
+
+### cambiarEnvio()
+
+> **cambiarEnvio**(`datos`): `void`
+
+«📤 Se envía desde»: el WhatsApp y el correo de quien manda las invitaciones de este evento.
+
+#### Parameters
+
+##### datos
+
+###### whatsapp
+
+`string`
+
+###### correo
+
+`string`
+
+###### avisar?
+
+`string`
+
+###### contactoNombre?
+
+`string`
+
+#### Returns
+
+`void`
+
+***
+
+### asignarTokensFaltantes()
+
+> **asignarTokensFaltantes**(`generar`): `boolean`
+
+Da link a las invitaciones que aún no tienen (las de antes de esta función).
+
+#### Parameters
+
+##### generar
+
+() => `string`
+
+#### Returns
+
+`boolean`
+
+***
+
+### marcarAbierta()
+
+> **marcarAbierta**(`token`, `ahora`): `boolean`
+
+Marca que el invitado abrió su link. Solo la primera vez (devuelve si hubo cambio).
+
+#### Parameters
+
+##### token
+
+`string`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`boolean`
+
+***
+
+### responderInvitacion()
+
+> **responderInvitacion**(`token`, `resp`, `ahora`): [`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md)
+
+El invitado contesta desde su link: asiste (con cuántos, hasta sus pases) o no.
+
+#### Parameters
+
+##### token
+
+`string`
+
+##### resp
+
+[`RespuestaRsvp`](../interfaces/RespuestaRsvp.md)
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+[`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md) \| [`InvitadoExterno`](../interfaces/InvitadoExterno.md)
+
+***
 
 ### agregarEmpresaInvitada()
 
@@ -246,6 +536,26 @@ Conteos combinados de empresas invitadas + invitados externos.
 
 `string` \| `null`
 
+###### token?
+
+`string` \| `null`
+
+###### pases?
+
+`number`
+
+###### paraNombre?
+
+`string` \| `null`
+
+###### correo?
+
+`string` \| `null`
+
+###### telefono?
+
+`string` \| `null`
+
 #### Returns
 
 [`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md)
@@ -264,7 +574,7 @@ Conteos combinados de empresas invitadas + invitados externos.
 
 ##### cambios
 
-`Partial`\<`Pick`\<[`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md), `"invitadoPor"` \| `"contactado"` \| `"respuesta"` \| `"notas"`\>\>
+`Partial`\<`Pick`\<[`InvitacionEmpresa`](../interfaces/InvitacionEmpresa.md), `"invitadoPor"` \| `"notas"` \| `"pases"` \| `"personas"` \| `"contactado"` \| `"respuesta"`\>\> & `Partial`\<`Pick`\<[`DatosRsvp`](../interfaces/DatosRsvp.md), `"correo"` \| `"telefono"` \| `"paraNombre"`\>\>
 
 #### Returns
 
@@ -281,6 +591,128 @@ Conteos combinados de empresas invitadas + invitados externos.
 ##### id
 
 `string`
+
+#### Returns
+
+`void`
+
+***
+
+### agregarADifusion()
+
+> **agregarADifusion**(`entrada`): [`DestinatarioLink`](../interfaces/DestinatarioLink.md)
+
+Agrega a alguien a la lista del link abierto (necesita correo o WhatsApp).
+
+#### Parameters
+
+##### entrada
+
+###### id
+
+`string`
+
+###### nombre?
+
+`string`
+
+###### correo?
+
+`string` \| `null`
+
+###### telefono?
+
+`string` \| `null`
+
+#### Returns
+
+[`DestinatarioLink`](../interfaces/DestinatarioLink.md)
+
+***
+
+### buscarEnDifusion()
+
+> **buscarEnDifusion**(`id`): [`DestinatarioLink`](../interfaces/DestinatarioLink.md)
+
+Busca a alguien de la lista del link abierto.
+
+#### Parameters
+
+##### id
+
+`string`
+
+#### Returns
+
+[`DestinatarioLink`](../interfaces/DestinatarioLink.md)
+
+***
+
+### quitarDeDifusion()
+
+> **quitarDeDifusion**(`id`): `void`
+
+#### Parameters
+
+##### id
+
+`string`
+
+#### Returns
+
+`void`
+
+***
+
+### vaciarDifusion()
+
+> **vaciarDifusion**(): `void`
+
+Borra toda la lista del link abierto (los registrados no se tocan).
+
+#### Returns
+
+`void`
+
+***
+
+### marcarDifusionCorreo()
+
+> **marcarDifusionCorreo**(`id`, `ahora`): `void`
+
+✉️ Se le mandó el link abierto por correo.
+
+#### Parameters
+
+##### id
+
+`string`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`void`
+
+***
+
+### marcarDifusionWsp()
+
+> **marcarDifusionWsp**(`id`, `ahora`): `void`
+
+💬 Se abrió su WhatsApp con el link abierto.
+
+#### Parameters
+
+##### id
+
+`string`
+
+##### ahora
+
+`Date`
 
 #### Returns
 
@@ -308,6 +740,22 @@ Conteos combinados de empresas invitadas + invitados externos.
 
 `string` \| `null`
 
+###### token?
+
+`string` \| `null`
+
+###### pases?
+
+`number`
+
+###### correo?
+
+`string` \| `null`
+
+###### telefono?
+
+`string` \| `null`
+
 #### Returns
 
 [`InvitadoExterno`](../interfaces/InvitadoExterno.md)
@@ -326,7 +774,7 @@ Conteos combinados de empresas invitadas + invitados externos.
 
 ##### cambios
 
-`Partial`\<`Pick`\<[`InvitadoExterno`](../interfaces/InvitadoExterno.md), `"nombre"` \| `"fuente"` \| `"contactado"` \| `"respuesta"` \| `"notas"`\>\>
+`Partial`\<`Pick`\<[`InvitadoExterno`](../interfaces/InvitadoExterno.md), `"nombre"` \| `"notas"` \| `"pases"` \| `"personas"` \| `"contactado"` \| `"respuesta"` \| `"fuente"`\>\> & `Partial`\<`Pick`\<[`DatosRsvp`](../interfaces/DatosRsvp.md), `"correo"` \| `"telefono"` \| `"paraNombre"`\>\>
 
 #### Returns
 

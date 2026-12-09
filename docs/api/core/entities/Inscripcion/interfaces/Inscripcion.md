@@ -99,6 +99,15 @@ Respuesta libre del formulario público — "Sí"/"No"/"Tal vez". `null` para al
 
 ***
 
+### personas?
+
+> `optional` **personas?**: `number` \| `null`
+
+Cuántas personas van con este registro (contándolo a él); solo si el evento permite
+ más de 1 por registro. Ausente/`null` = 1.
+
+***
+
 ### usaSistema
 
 > **usaSistema**: `string` \| `null`

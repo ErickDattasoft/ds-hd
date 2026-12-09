@@ -47,6 +47,19 @@ cotización creada, empresa nueva, usuario nuevo y backup no realizado.
 
 - **Descargar backup completo (JSON)**; también desde el botón 🛡️ Respaldar de la barra
   superior. La página muestra la fecha del último backup y quién lo hizo.
+- Un respaldo completo son **dos archivos**:
+  - **📄 JSON**: empresas, contactos, tickets (con conversación, actividad y folio de factura),
+    cotizaciones, oportunidades, versiones e historial de avisos, estado de las versiones
+    CONTPAQi, base de conocimiento y pizarras, eventos con invitados y registros, tareas y
+    seguimiento, 🗒️ Mis notas, filtros guardados, bitácora, usuarios (sin contraseñas), las
+    solicitudes de ticket y de acceso pendientes, y toda la configuración (sin llaves ni secretos).
+  - **📎 ZIP**: justo después del JSON se abre una ventana con los tickets que tienen archivos
+    (imágenes, PDF, XML, Excel…) y las imágenes de 🗒️ Mis notas. Marca lo que quieras y se baja
+    en un ZIP, cada archivo con el folio de su ticket (`ticket-1105-1.png`,
+    `ticket-1105-2-factura.pdf`). Lo que ya bajaste en esta computadora sale desmarcado, salvo
+    que tenga archivos nuevos.
+- Al **restaurar**, los folios de tickets y de cotizaciones siguen desde el mayor que traiga el
+  archivo (nunca bajan, para no repetir folios).
 - Si pasan **7 días o más** sin backup (o nunca se ha hecho), aparece un aviso aquí y en el
   Dashboard, y el cron manda el evento *backup no realizado* una vez al día.
 - **🧹 Mantenimiento de adjuntos**: busca los adjuntos de tickets *Cerrados* hace más de N

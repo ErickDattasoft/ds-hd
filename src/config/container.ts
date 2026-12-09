@@ -1217,6 +1217,8 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
             filtros: c.filtroGuardadoRepo,
             bitacora: c.bitacoraRepo,
             notas: c.notaPersonalRepo,
+            ticketsPublicos: c.ticketPublicoRepo,
+            solicitudesAcceso: c.solicitudAccesoRepo,
           },
         ),
     ).singleton(),

@@ -13,6 +13,7 @@
 ## Interfaces
 
 - [ResumenRestauracion](interfaces/ResumenRestauracion.md)
+- [ReposExtraBackup](interfaces/ReposExtraBackup.md)
 
 ## Variables
 

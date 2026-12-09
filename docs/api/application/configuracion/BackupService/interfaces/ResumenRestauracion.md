@@ -52,6 +52,50 @@ Cuántos registros de cada colección se restauraron, y qué falló.
 
 ***
 
+### eventos
+
+> **eventos**: `number`
+
+***
+
+### inscritos
+
+> **inscritos**: `number`
+
+Registros del link abierto (inscripciones) de todos los eventos.
+
+***
+
+### avisos
+
+> **avisos**: `number`
+
+Historial de avisos de versiones/licencias enviados.
+
+***
+
+### tareas
+
+> **tareas**: `number`
+
+***
+
+### interacciones
+
+> **interacciones**: `number`
+
+Seguimiento de empresas (llamadas, reuniones, notas…).
+
+***
+
+### bitacora
+
+> **bitacora**: `number`
+
+Entradas de la bitácora (quién hizo qué y cuándo).
+
+***
+
 ### errores
 
 > **errores**: `string`[]

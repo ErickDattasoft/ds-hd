@@ -39,3 +39,15 @@ Persistencia de la pizarra personal de cada usuario (`pizarras_kb/{uid}`).
 #### Returns
 
 `Promise`\<`void`\>
+
+***
+
+### listarTodas()
+
+> **listarTodas**(): `Promise`\<[`PizarraKB`](../../../../entities/PizarraKB/interfaces/PizarraKB.md)[]\>
+
+Las pizarras de todos los usuarios en una sola consulta (para el respaldo).
+
+#### Returns
+
+`Promise`\<[`PizarraKB`](../../../../entities/PizarraKB/interfaces/PizarraKB.md)[]\>

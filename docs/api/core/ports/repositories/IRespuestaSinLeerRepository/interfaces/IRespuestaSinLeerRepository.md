@@ -55,3 +55,31 @@ Todas, sin orden garantizado.
 #### Returns
 
 `Promise`\<`boolean`\>
+
+***
+
+### marcarLeidaPor()
+
+> **marcarLeidaPor**(`ticketId`, `persona`): `Promise`\<`boolean`\>
+
+Anota que esta persona ya la leyó (solo escribe si había aviso y no lo tenía). `true` si escribió.
+
+#### Parameters
+
+##### ticketId
+
+`string`
+
+##### persona
+
+###### uid
+
+`string`
+
+###### nombre
+
+`string`
+
+#### Returns
+
+`Promise`\<`boolean`\>

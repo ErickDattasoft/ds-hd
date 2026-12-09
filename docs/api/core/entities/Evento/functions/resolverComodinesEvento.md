@@ -10,7 +10,8 @@
 
 Resuelve los comodines `[nombre] [evento] [fecha] [hora] [sistema] [link] [contacto_nombre]
 [contacto_whatsapp]` de un texto cualquiera (plantilla de confirmación o mensaje de
-seguimiento) contra los datos del evento y de un inscrito.
+seguimiento) contra los datos del evento y de un inscrito. El WhatsApp de contacto, si falta,
+es el de «📤 Se envía desde»; si tampoco hay, el renglón que lo pedía se quita.
 
 ## Parameters
 
@@ -20,7 +21,7 @@ seguimiento) contra los datos del evento y de un inscrito.
 
 ### evento
 
-`Pick`\<[`Evento`](../classes/Evento.md), `"titulo"` \| `"fechaHora"` \| `"sistema"` \| `"urlWebinar"` \| `"contactoNombre"` \| `"contactoWhatsapp"`\>
+`Pick`\<[`Evento`](../classes/Evento.md), `"contactoNombre"` \| `"sistema"` \| `"titulo"` \| `"fechaHora"` \| `"urlWebinar"` \| `"contactoWhatsapp"`\> & `Partial`\<`Pick`\<[`Evento`](../classes/Evento.md), `"lugarNombre"` \| `"lugarDireccion"` \| `"lugarMapsUrl"` \| `"envioWhatsapp"`\>\>
 
 ### inscrito
 

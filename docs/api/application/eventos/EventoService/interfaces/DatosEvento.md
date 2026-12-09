@@ -16,6 +16,56 @@ Datos editables de un evento (alta o edición, uso staff).
 
 ***
 
+### tipo?
+
+> `optional` **tipo?**: [`TipoEvento`](../../../../core/entities/Evento/type-aliases/TipoEvento.md)
+
+***
+
+### estilo?
+
+> `optional` **estilo?**: [`EstiloEvento`](../../../../core/entities/Evento/type-aliases/EstiloEvento.md)
+
+***
+
+### lugarNombre?
+
+> `optional` **lugarNombre?**: `string`
+
+***
+
+### lugarDireccion?
+
+> `optional` **lugarDireccion?**: `string`
+
+***
+
+### lugarMapsUrl?
+
+> `optional` **lugarMapsUrl?**: `string`
+
+***
+
+### vestimenta?
+
+> `optional` **vestimenta?**: `string`
+
+***
+
+### itinerario?
+
+> `optional` **itinerario?**: `string`
+
+Un renglón por actividad: «3:00 PM - Recepción».
+
+***
+
+### maxPersonasRegistro?
+
+> `optional` **maxPersonasRegistro?**: `number`
+
+***
+
 ### descripcion?
 
 > `optional` **descripcion?**: `string`
@@ -37,6 +87,14 @@ Datos editables de un evento (alta o edición, uso staff).
 ### urlWebinar?
 
 > `optional` **urlWebinar?**: `string`
+
+***
+
+### urlComunicado?
+
+> `optional` **urlComunicado?**: `string`
+
+Comunicado: el link que pasa CONTPAQi.
 
 ***
 

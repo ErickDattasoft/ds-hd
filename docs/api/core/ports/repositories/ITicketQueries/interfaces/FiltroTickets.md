@@ -151,6 +151,14 @@ Estado de facturación (`no_facturado`, `facturado`…).
 
 ***
 
+### preTicket?
+
+> `optional` **preTicket?**: `boolean`
+
+`true` = solo pre-tickets de la captura rápida, por revisar.
+
+***
+
 ### distribuidor?
 
 > `optional` **distribuidor?**: `string`

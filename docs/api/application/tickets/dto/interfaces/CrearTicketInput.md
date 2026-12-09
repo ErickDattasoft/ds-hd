@@ -183,3 +183,27 @@ Si se omite, se infiere del tipo (`tiposFacturables`) — solo el alta desde el 
 > `optional` **agenda?**: [`AgendaTicket`](../../../../core/entities/value-objects/AgendaTicket/interfaces/AgendaTicket.md) \| `null`
 
 Programación de atención opcional, solo desde el alta del back-office.
+
+***
+
+### fechaCreacion?
+
+> `optional` **fechaCreacion?**: `Date` \| `null`
+
+Fecha real del trabajo (captura rápida de notas atrasadas); si no, ahora.
+
+***
+
+### agente?
+
+> `optional` **agente?**: \{ `uid`: `string`; `nombre`: `string`; \} \| `null`
+
+Agente al que queda asignado desde el alta, sin correo «asignado a ti».
+
+***
+
+### preTicket?
+
+> `optional` **preTicket?**: `boolean`
+
+Nace como pre-ticket (captura rápida) hasta que alguien lo revise.

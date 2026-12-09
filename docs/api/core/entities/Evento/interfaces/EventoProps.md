@@ -22,6 +22,80 @@ Props para construir un [Evento](../classes/Evento.md).
 
 ***
 
+### tipo?
+
+> `optional` **tipo?**: [`TipoEvento`](../type-aliases/TipoEvento.md)
+
+***
+
+### estilo?
+
+> `optional` **estilo?**: [`EstiloEvento`](../type-aliases/EstiloEvento.md) \| `null`
+
+Diseño de la invitación; si falta, el de su tipo.
+
+***
+
+### esPrueba?
+
+> `optional` **esPrueba?**: `boolean`
+
+Evento de ejemplo (botón «🧪 Crear eventos de ejemplo»): no sale en la lista pública.
+
+***
+
+### urlComunicado?
+
+> `optional` **urlComunicado?**: `string` \| `null`
+
+Comunicado: el link que pasa CONTPAQi; la invitación (personal o abierta) lleva directo ahí.
+
+***
+
+### lugarNombre?
+
+> `optional` **lugarNombre?**: `string` \| `null`
+
+Presencial: dónde.
+
+***
+
+### lugarDireccion?
+
+> `optional` **lugarDireccion?**: `string` \| `null`
+
+***
+
+### lugarMapsUrl?
+
+> `optional` **lugarMapsUrl?**: `string` \| `null`
+
+Link de Google Maps («Cómo llegar»).
+
+***
+
+### vestimenta?
+
+> `optional` **vestimenta?**: `string` \| `null`
+
+Código de vestimenta o «qué llevar».
+
+***
+
+### itinerario?
+
+> `optional` **itinerario?**: [`RenglonItinerario`](RenglonItinerario.md)[]
+
+***
+
+### maxPersonasRegistro?
+
+> `optional` **maxPersonasRegistro?**: `number`
+
+Registro público (link sin nombre): cuántas personas puede anotar cada quien (1 = solo él).
+
+***
+
 ### descripcion?
 
 > `optional` **descripcion?**: `string` \| `null`
@@ -70,17 +144,26 @@ Máximo de inscripciones desde una misma IP; `null` = usar [LIMITE\_REGISTROS\_P
 
 ### invitaciones?
 
-> `optional` **invitaciones?**: [`InvitacionEmpresa`](InvitacionEmpresa.md)[]
+> `optional` **invitaciones?**: `ConRsvpOpcional`\<[`InvitacionEmpresa`](InvitacionEmpresa.md)\>[]
 
-Empresas de la cartera invitadas de forma dirigida.
+Empresas de la cartera invitadas de forma dirigida (los datos de RSVP son opcionales:
+ las de antes de esa función, o las importadas del CRM viejo, no los traen).
 
 ***
 
 ### invitadosExternos?
 
-> `optional` **invitadosExternos?**: [`InvitadoExterno`](InvitadoExterno.md)[]
+> `optional` **invitadosExternos?**: `ConRsvpOpcional`\<[`InvitadoExterno`](InvitadoExterno.md)\>[]
 
 Invitados externos (redes sociales, referidos).
+
+***
+
+### difusion?
+
+> `optional` **difusion?**: `Partial`\<[`DestinatarioLink`](DestinatarioLink.md)\>[]
+
+A quién se le manda el link abierto (pestaña «🌐 Link abierto»).
 
 ***
 
@@ -112,6 +195,32 @@ Contacto de referencia de ESTE evento (distinto del "invitado por" de cada invit
 ### contactoWhatsapp?
 
 > `optional` **contactoWhatsapp?**: `string` \| `null`
+
+***
+
+### envioWhatsapp?
+
+> `optional` **envioWhatsapp?**: `string` \| `null`
+
+«📤 Se envía desde»: el WhatsApp que debe estar abierto en la computadora al mandar invitaciones
+ (el CRM no puede elegir el número: es un recordatorio visible para quien manda).
+
+***
+
+### envioCorreo?
+
+> `optional` **envioCorreo?**: `string` \| `null`
+
+«📤 Se envía desde»: a este correo llegan las respuestas de las invitaciones por correo.
+
+***
+
+### avisarRegistros?
+
+> `optional` **avisarRegistros?**: `string`[]
+
+🔔 A quién avisar por correo cada vez que alguien se registra o contesta su invitación.
+ Vacío = al correo de envío (o a quien creó el evento).
 
 ***
 

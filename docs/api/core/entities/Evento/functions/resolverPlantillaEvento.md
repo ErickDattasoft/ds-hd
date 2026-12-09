@@ -16,7 +16,7 @@ Resuelve la plantilla de CONFIRMACIÓN del evento (o [PLANTILLA\_EVENTO\_DEFAULT
 
 ### evento
 
-`Pick`\<[`Evento`](../classes/Evento.md), `"titulo"` \| `"fechaHora"` \| `"sistema"` \| `"urlWebinar"` \| `"contactoNombre"` \| `"contactoWhatsapp"` \| `"plantilla"`\>
+`Pick`\<[`Evento`](../classes/Evento.md), `"contactoNombre"` \| `"sistema"` \| `"titulo"` \| `"fechaHora"` \| `"urlWebinar"` \| `"contactoWhatsapp"` \| `"plantilla"`\> & `Partial`\<`Pick`\<[`Evento`](../classes/Evento.md), `"tipo"` \| `"lugarNombre"` \| `"lugarDireccion"` \| `"lugarMapsUrl"` \| `"envioWhatsapp"`\>\>
 
 ### inscrito
 

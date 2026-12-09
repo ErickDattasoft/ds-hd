@@ -32,6 +32,12 @@ readonly [`EventoTicket`](../../../../core/entities/NotaTicket/interfaces/Evento
 
 `boolean`
 
+#### soloEquipo?
+
+`boolean`
+
+Solo al equipo: se creó sin «Enviar correo al cliente».
+
 #### adjuntos?
 
 readonly [`AdjuntoTicketMeta`](../../../../core/entities/AdjuntoTicket/type-aliases/AdjuntoTicketMeta.md)[]

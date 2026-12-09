@@ -104,6 +104,18 @@ pestaña abierta consulta la campana 🔔 cada minuto.
 La cuenta la lleva el propio CRM y es **aproximada** (no incluye lo que se consulta desde la
 consola de Firebase). El dato exacto está en Firebase → Firestore → Uso.
 
+## 🧭 Moverse por el CRM
+
+- **Colores por apartado**: cada apartado tiene su color (Tickets morado, Empresas azul,
+  Contactos verde, Cotizaciones ámbar, Eventos rosa, Versiones turquesa…). Ese color marca el
+  apartado activo en el menú, la barra junto al título de la página y el cuadro de búsqueda,
+  para saber de un vistazo dónde estás.
+- **← Volver**: en toda página de detalle (un ticket, una empresa, un contacto, una cotización,
+  un evento, el historial de versiones, editar algo…) hay un botón **← Volver** a la izquierda del
+  título. Te regresa a la página de donde entraste, con sus filtros y búsqueda, como la flecha
+  del navegador pero sin contar las vueltas dentro del mismo registro (guardar, contestar,
+  editar). Cada pestaña lleva su propio camino.
+
 ---
 
 ## Tickets y agentes técnicos
@@ -123,6 +135,33 @@ El módulo de tickets (`/app/tickets`) es el corazón del sistema de soporte.
 | Solicitudes de ticket | `/app/tickets/buzon` | solicitudes del formulario público o de un correo sin número de ticket, pendientes de convertir o descartar |
 
 *(captura pendiente: tickets-tablero.png — corre `npm run docs:screenshots` contra la app corriendo y con datos de `npm run seed:demo`)*
+
+## 🔎 Buscar y filtrar
+
+El cuadro de búsqueda de la lista (el de borde morado) busca en el asunto, el número, la
+empresa, el contacto y el agente. Busca **por palabras**, sin importar mayúsculas, acentos ni
+signos y en cualquier orden: «tere cazola mid» encuentra «TERE CAZOLA - MID». Todas las palabras
+deben aparecer (cada una puede estar en un campo distinto).
+
+No hace falta darle a *Filtrar*: la lista se actualiza sola medio segundo después de que dejas
+de escribir, sin mover la página ni quitarte el cursor, así que puedes seguir escribiendo. Los
+demás filtros (estado, prioridad, tipo, agente, facturación) se aplican al instante. Marca
+**incluir cerrados** para ver también los cerrados.
+
+## 📊 Exportar a Excel
+
+**Exportar Excel** descarga los tickets que estás viendo, con los filtros que tengas puestos:
+número, asunto, distribuidor, empresa, contacto, tipo, sistema, estado, prioridad, canal,
+agente, facturación, **folio de factura**, fecha de creación y, al final (porque puede ser
+largo), la **descripción** en texto. La descripción sale sin la firma (desde «Saludos, favor de
+confirmar…», nombre, CID, celular) y con sus renglones separados por « | ».
+
+## ← Volver
+
+En el detalle de un ticket, **← Volver** (a la izquierda del título) te regresa a donde
+estabas: la lista con tus filtros y búsqueda, el tablero, *Mis asignados*, la empresa o el
+Dashboard. Contestar, cambiar el estado o editar el ticket no cuenta como «de dónde venías».
+Desde *Editar*, Volver regresa al ticket.
 
 ## Ciclo de vida de un ticket
 
@@ -813,6 +852,19 @@ cotización creada, empresa nueva, usuario nuevo y backup no realizado.
 
 - **Descargar backup completo (JSON)**; también desde el botón 🛡️ Respaldar de la barra
   superior. La página muestra la fecha del último backup y quién lo hizo.
+- Un respaldo completo son **dos archivos**:
+  - **📄 JSON**: empresas, contactos, tickets (con conversación, actividad y folio de factura),
+    cotizaciones, oportunidades, versiones e historial de avisos, estado de las versiones
+    CONTPAQi, base de conocimiento y pizarras, eventos con invitados y registros, tareas y
+    seguimiento, 🗒️ Mis notas, filtros guardados, bitácora, usuarios (sin contraseñas), las
+    solicitudes de ticket y de acceso pendientes, y toda la configuración (sin llaves ni secretos).
+  - **📎 ZIP**: justo después del JSON se abre una ventana con los tickets que tienen archivos
+    (imágenes, PDF, XML, Excel…) y las imágenes de 🗒️ Mis notas. Marca lo que quieras y se baja
+    en un ZIP, cada archivo con el folio de su ticket (`ticket-1105-1.png`,
+    `ticket-1105-2-factura.pdf`). Lo que ya bajaste en esta computadora sale desmarcado, salvo
+    que tenga archivos nuevos.
+- Al **restaurar**, los folios de tickets y de cotizaciones siguen desde el mayor que traiga el
+  archivo (nunca bajan, para no repetir folios).
 - Si pasan **7 días o más** sin backup (o nunca se ha hecho), aparece un aviso aquí y en el
   Dashboard, y el cron manda el evento *backup no realizado* una vez al día.
 - **🧹 Mantenimiento de adjuntos**: busca los adjuntos de tickets *Cerrados* hace más de N

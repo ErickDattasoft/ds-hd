@@ -78,6 +78,89 @@ Máximo de capturas por respuesta.
 
 ## Methods
 
+### puedeModificarNota()
+
+> `static` **puedeModificarNota**(`actor`, `nota`): `boolean`
+
+¿Puede editar o borrar este mensaje? El autor (staff) lo suyo; un admin cualquiera
+(incluidos los migrados y los que llegaron por correo).
+
+#### Parameters
+
+##### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+##### nota
+
+`Pick`\<[`NotaTicket`](../../../../core/entities/NotaTicket/interfaces/NotaTicket.md), `"autorUid"`\>
+
+#### Returns
+
+`boolean`
+
+***
+
+### editar()
+
+> **editar**(`input`): `Promise`\<`void`\>
+
+Cambia el texto de un mensaje de la conversación (no vuelve a mandar correo).
+
+#### Parameters
+
+##### input
+
+###### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+###### ticketId
+
+`string`
+
+###### notaId
+
+`string`
+
+###### cuerpo
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### eliminar()
+
+> **eliminar**(`input`): `Promise`\<`void`\>
+
+Borra un mensaje de la conversación (con sus imágenes).
+
+#### Parameters
+
+##### input
+
+###### actor
+
+[`SessionUser`](../../../shared/SessionUser/interfaces/SessionUser.md)
+
+###### ticketId
+
+`string`
+
+###### notaId
+
+`string`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
 ### ejecutar()
 
 > **ejecutar**(`input`): `Promise`\<[`NotaTicket`](../../../../core/entities/NotaTicket/interfaces/NotaTicket.md)\>

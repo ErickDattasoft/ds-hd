@@ -1,12 +1,12 @@
 import { zipSync } from 'fflate';
 import type { IAdjuntoTicketRepository } from '../../core/ports/repositories/IAdjuntoTicketRepository.js';
 import type { ITicketQueries } from '../../core/ports/repositories/ITicketQueries.js';
-import type { AdjuntoTicket } from '../../core/entities/AdjuntoTicket.js';
+import { sanearNombreArchivo, type AdjuntoTicket } from '../../core/entities/AdjuntoTicket.js';
 import { ForbiddenError } from '../../core/errors/DomainError.js';
 import type { SessionUser } from '../shared/SessionUser.js';
 import type { INotaImagenRepository } from '../../core/ports/repositories/INotaImagenRepository.js';
 
-/** Tickets que tienen imágenes, para avisar al respaldar. */
+/** Tickets que tienen archivos adjuntos (imágenes, PDF, XML…), para avisar al respaldar. */
 export interface ResumenImagenes {
   total: number;
   /** 🖼 Imágenes pegadas en 🗒️ Mis notas (de todo el equipo); van en la carpeta `notas/` del .zip. */
@@ -22,9 +22,11 @@ const EXTENSION: Record<string, string> = {
 };
 
 /**
- * Las imágenes de los tickets (pegadas en la descripción o adjuntas) no van en el JSON del
- * respaldo: viven aparte, en `tickets_adjuntos`. Al respaldar se avisa qué tickets tienen y se
- * pueden bajar en un .zip, cada una nombrada con el folio de su ticket (`ticket-1059-1.png`).
+ * Los archivos de los tickets (imágenes pegadas o adjuntas, y también PDF, XML, Excel…) no van
+ * en el JSON del respaldo: viven aparte, en `tickets_adjuntos`. Al respaldar se avisa qué tickets
+ * tienen y se bajan en un .zip, cada uno con el folio de su ticket en el nombre
+ * (`ticket-1059-1.png`, `ticket-1059-2-factura.pdf`). (El campo `imagenes` del resumen cuenta
+ * todos los archivos del ticket; se llama así por compatibilidad con la página.)
  */
 export class ImagenesRespaldoService {
   constructor(
@@ -43,20 +45,24 @@ export class ImagenesRespaldoService {
     };
   }
 
-  /** Zip con las imágenes de los folios indicados (todos, si no se indica ninguno). */
-  async zip(actor: SessionUser, soloFolios?: readonly number[]): Promise<Buffer> {
+  /** Zip con los archivos de los folios indicados (todos, si no se pasa la lista) y, si se pide, las imágenes de Mis notas. */
+  async zip(actor: SessionUser, soloFolios?: readonly number[], conNotas = false): Promise<Buffer> {
     const archivos: Record<string, Uint8Array> = {};
-    const elegidos = soloFolios?.length ? new Set(soloFolios) : null;
+    // Sin lista = todo; con lista (aunque venga vacía, p. ej. solo se marcaron las notas) = solo esos.
+    const elegidos = soloFolios ? new Set(soloFolios) : null;
     for (const g of await this.agrupar(actor)) {
       if (elegidos && !elegidos.has(g.numero)) continue;
-      g.imagenes.forEach((img, i) => {
-        const base64 = img.data.slice(img.data.indexOf(',') + 1);
-        const ext = EXTENSION[img.contentType] ?? img.contentType.split('/')[1] ?? 'img';
-        archivos[`ticket-${g.numero}-${i + 1}.${ext}`] = new Uint8Array(Buffer.from(base64, 'base64'));
+      g.imagenes.forEach((adj, i) => {
+        const base64 = adj.data.slice(adj.data.indexOf(',') + 1);
+        // Imágenes: solo el folio y el orden. Otros archivos: además su nombre original.
+        const nombre = adj.contentType.startsWith('image/')
+          ? `ticket-${g.numero}-${i + 1}.${EXTENSION[adj.contentType] ?? adj.contentType.split('/')[1] ?? 'img'}`
+          : `ticket-${g.numero}-${i + 1}-${sanearNombreArchivo(adj.nombre).replace(/[^\w.-]+/g, '-') || 'archivo'}`;
+        archivos[nombre] = new Uint8Array(Buffer.from(base64, 'base64'));
       });
     }
-    // 🗒️ Imágenes de las notas (solo en el respaldo completo, no al elegir folios): `notas/<uid>/…`.
-    if (!elegidos && this.notaImagenes) {
+    // 🗒️ Imágenes de las notas (en el respaldo completo o si se marcaron): `notas/<uid>/…`.
+    if ((!elegidos || conNotas) && this.notaImagenes) {
       for (const img of await this.notaImagenes.listarTodas()) {
         const ext = EXTENSION[img.contentType] ?? 'img';
         const base = img.nombre.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'imagen';
@@ -65,16 +71,16 @@ export class ImagenesRespaldoService {
         );
       }
     }
-    // Las imágenes ya vienen comprimidas: se guardan tal cual (level 0), más rápido y del mismo tamaño.
-    return Buffer.from(zipSync(archivos, { level: 0 }));
+    // Casi todo ya viene comprimido (imágenes, PDF): nivel bajo, rápido; los XML sí se achican.
+    return Buffer.from(zipSync(archivos, { level: 1 }));
   }
 
-  /** Imágenes agrupadas por folio, en orden de folio y, dentro de cada ticket, de subida. */
+  /** Archivos agrupados por folio, en orden de folio y, dentro de cada ticket, de subida. */
   private async agrupar(actor: SessionUser): Promise<{ numero: number; imagenes: AdjuntoTicket[] }[]> {
     if (!actor.permisos.includes('configuracion:integraciones')) {
       throw new ForbiddenError('No puedes descargar respaldos');
     }
-    const imagenes = await this.adjuntos.listarImagenes();
+    const imagenes = await this.adjuntos.listarConContenido();
     if (!imagenes.length) return [];
     const folio = new Map((await this.tickets.listar({})).map((t) => [t.id, t.numero]));
     const grupos = new Map<number, AdjuntoTicket[]>();

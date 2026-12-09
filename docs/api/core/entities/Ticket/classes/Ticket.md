@@ -281,6 +281,14 @@ Solo lectura en la práctica: ver `TicketProps.conPlatica`.
 
 ***
 
+### preTicket
+
+> **preTicket**: `boolean`
+
+Ver `TicketProps.preTicket`.
+
+***
+
 ### eliminadoPorAdmin
 
 > **eliminadoPorAdmin**: `boolean`
@@ -501,6 +509,10 @@ Si se omite, se infiere de `requiereFacturacion` (no_facturado si requiere, si n
 
 `number`
 
+###### preTicket?
+
+`boolean`
+
 ###### ahora
 
 `Date`
@@ -552,6 +564,18 @@ readonly `string`[]
 ##### ahora
 
 `Date`
+
+#### Returns
+
+`void`
+
+***
+
+### confirmarPreTicket()
+
+> **confirmarPreTicket**(): `void`
+
+El pre-ticket ya se revisó: queda como ticket normal.
 
 #### Returns
 
@@ -713,6 +737,50 @@ Actualiza los campos de gestión interna del ticket (solicitado por / canalizado
 ##### estado
 
 `string`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`void`
+
+***
+
+### fijarFolioFactura()
+
+> **fijarFolioFactura**(`folio`, `ahora`): `void`
+
+🧾 Guarda (o borra, con vacío) el folio de la factura.
+
+#### Parameters
+
+##### folio
+
+`string` \| `null` \| `undefined`
+
+##### ahora
+
+`Date`
+
+#### Returns
+
+`void`
+
+***
+
+### fijarNotaFactura()
+
+> **fijarNotaFactura**(`nota`, `ahora`): `void`
+
+📝 Guarda (o borra, con vacío) la nota al cliente de la factura.
+
+#### Parameters
+
+##### nota
+
+`string` \| `null` \| `undefined`
 
 ##### ahora
 

@@ -43,3 +43,27 @@ Conteos de la invitación dirigida, para las tarjetas del panel del evento.
 ### pendientes
 
 > **pendientes**: `number`
+
+***
+
+### pases
+
+> **pases**: `number`
+
+Pases repartidos entre todas las invitaciones.
+
+***
+
+### personas
+
+> **personas**: `number`
+
+Personas que confirmaron que van (suma de lo que contestó cada quien).
+
+***
+
+### abiertas
+
+> **abiertas**: `number`
+
+Invitaciones cuyo link ya se abrió.
