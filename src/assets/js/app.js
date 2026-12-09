@@ -9,6 +9,18 @@
   window.__dsHdAppCargada = true;
   var root = document.documentElement;
 
+  // ── Descargas desde un formulario con hx-boost ─────────────────────────────
+  // htmx decide el boost por el <form>, no por el botón: un `hx-boost="false"` en el botón
+  // no basta y el archivo (Excel) se metía en la página como texto. Un botón con
+  // `data-descargar="/ruta"` arma la URL con los campos de su formulario y navega directo.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-descargar]');
+    if (!btn || !btn.form) return;
+    e.preventDefault();
+    var params = new URLSearchParams(new FormData(btn.form)).toString();
+    window.location.href = btn.getAttribute('data-descargar') + (params ? '?' + params : '');
+  });
+
   // ── Tema (claro / oscuro / sistema) ───────────────────────────────────────
   function setTheme(mode) {
     if (mode === 'light' || mode === 'dark') {

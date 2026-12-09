@@ -200,6 +200,18 @@ describe('flujo de tickets', () => {
     expect(lista.text).not.toContain('Para otro');
   });
 
+  it('«Exportar Excel» descarga el archivo (no lo mete en la página por hx-boost)', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const sup = await login(t.app, SUP.email, SUP.password);
+    const lista = await sup.agent.get('/app/tickets');
+    // El botón no envía el formulario con boost: arma la URL y navega directo.
+    expect(lista.text).toContain('data-descargar="/app/tickets/exportar"');
+    expect(lista.text).not.toContain('formaction="/app/tickets/exportar"');
+    const xlsx = await sup.agent.get('/app/tickets/exportar?f=1&texto=cazola&abiertos=0');
+    expect(xlsx.status).toBe(200);
+    expect(xlsx.headers['content-disposition']).toContain('attachment');
+  });
+
   it('el buzón público: crear desde el formulario y aceptar como ticket real', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     // formulario público (sin sesión)
