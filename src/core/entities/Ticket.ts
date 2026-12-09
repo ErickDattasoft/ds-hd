@@ -629,12 +629,18 @@ export class Ticket {
   }
 }
 
-/** Búsqueda libre del listado: asunto, #, empresa, contacto y agente. */
+/**
+ * Búsqueda libre del listado: asunto, #, empresa, contacto y agente. Por palabras, sin
+ * mayúsculas, acentos ni signos: «tere cazola mid» encuentra «TERE CAZOLA - MID» (cada palabra
+ * debe estar en algún campo, en cualquier orden). Sin palabras (solo signos) no filtra.
+ */
 export function coincideTexto(t: Pick<Ticket, 'asunto' | 'numero' | 'empresaNombre' | 'contactoNombre' | 'agenteAsignadoNombre'>, texto: string): boolean {
-  const q = texto.toLowerCase();
-  return [t.asunto, String(t.numero), t.empresaNombre, t.contactoNombre, t.agenteAsignadoNombre].some((v) =>
-    (v ?? '').toLowerCase().includes(q),
+  const palabras = palabrasNombre(texto);
+  if (!palabras.length) return true;
+  const campos = [t.asunto, String(t.numero), t.empresaNombre, t.contactoNombre, t.agenteAsignadoNombre].map((v) =>
+    palabrasNombre(v).join(' '),
   );
+  return palabras.every((p) => campos.some((c) => c.includes(p)));
 }
 
 /** Palabras de un nombre para compararlo: minúsculas, sin acentos ni signos. */

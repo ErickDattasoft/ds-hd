@@ -635,6 +635,15 @@ tr.fila--sla-vencido > td { background: color-mix(in srgb, var(--danger) 6%, tra
 .card + .card,
 .card { margin-block: var(--space-4); }
 .card > h2 { margin-bottom: var(--space-3); font-size: var(--text-base); }
+/* Título con «← Volver» a su izquierda (detalle de ticket). */
+.page-head__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.page-head__titulo h1 { margin: 0; }
+
 .page-head {
   display: flex;
   align-items: center;

@@ -3738,6 +3738,8 @@
       if (f.hasAttribute('hx-boost')) return;
       var esFiltroGet = f.classList.contains('filterbar') && f.method.toLowerCase() === 'get';
       f.setAttribute('hx-boost', esFiltroGet ? 'true' : 'false');
+      // Filtrar no debe mandar la página hasta arriba (la navegación normal sí lo hace).
+      if (esFiltroGet && !f.hasAttribute('hx-swap')) f.setAttribute('hx-swap', 'innerHTML show:none');
     });
     var enlaces = nodo.tagName === 'A' ? [nodo] : nodo.querySelectorAll('a[href]');
     Array.prototype.forEach.call(enlaces, function (a) {
@@ -3783,6 +3785,27 @@
     if (!el.matches || !esControlDeFiltro(el)) return;
     if (el.type === 'search' || el.type === 'text') return; // el texto se maneja abajo
     enviarFiltro(el.form);
+  });
+  // Al llegar los resultados se cambia toda la página: el cuadro de búsqueda nuevo traería el
+  // texto recortado (sin el espacio del final) y sin cursor, y lo que se tecleara en ese momento
+  // (un «-», otra palabra) se perdía. Se guarda lo que hay escrito y dónde iba el cursor justo
+  // antes del cambio y se devuelve al cuadro nuevo, para seguir escribiendo sin interrupción.
+  var escribiendoFiltro = null;
+  document.addEventListener('htmx:beforeSwap', function () {
+    var el = document.activeElement;
+    escribiendoFiltro = null;
+    if (!el || !el.matches || !esControlDeFiltro(el) || (el.type !== 'search' && el.type !== 'text')) return;
+    escribiendoFiltro = { nombre: el.name, valor: el.value, inicio: el.selectionStart, fin: el.selectionEnd };
+  });
+  document.addEventListener('htmx:afterSettle', function () {
+    var guardado = escribiendoFiltro;
+    escribiendoFiltro = null;
+    if (!guardado) return;
+    var el = document.querySelector('form.filterbar [name="' + guardado.nombre + '"]');
+    if (!el) return;
+    el.value = guardado.valor;
+    el.focus({ preventScroll: true });
+    try { el.setSelectionRange(guardado.inicio, guardado.fin); } catch { /* type=search sin selección */ }
   });
   document.addEventListener('input', function (e) {
     var el = e.target;
@@ -4422,6 +4445,32 @@
     document.querySelectorAll('[data-form-evento]').forEach(aplicarTipoEvento);
     evTabs();
   }
+  // ── «← Volver» del ticket: a la página de donde se entró ───────────────────
+  // Cada página del back-office que NO es de un ticket (lista con filtros, tablero, mis asignados,
+  // agenda, una empresa, el dashboard…) se recuerda en la pestaña. Dentro del ticket (detalle,
+  // editar, imprimir — marcadas con data-pagina-ticket) no se pisa, así que contestar, cambiar el
+  // estado o editar no pierde a dónde regresar. Sin recuerdo, el botón deja su href (/app/tickets).
+  var VOLVER_KEY = 'ds-hd:volver-ticket';
+  function recordarVolver() {
+    try {
+      var volver = document.querySelector('[data-volver-ticket]');
+      if (volver) {
+        var guardada = sessionStorage.getItem(VOLVER_KEY);
+        if (guardada) volver.setAttribute('href', guardada);
+        return;
+      }
+      if (document.querySelector('[data-pagina-ticket]')) return;
+      if (location.pathname.indexOf('/app') !== 0) return;
+      sessionStorage.setItem(VOLVER_KEY, location.pathname + location.search);
+    } catch {
+      /* sin sessionStorage (modo privado estricto): el botón se queda con su href */
+    }
+  }
+  document.addEventListener('DOMContentLoaded', recordarVolver);
+  document.addEventListener('htmx:afterSettle', function (e) {
+    if (e.target === document.body || e.target === document.documentElement) recordarVolver();
+  });
+
   document.addEventListener('DOMContentLoaded', iniciarPagina);
   window.addEventListener('resize', medirTopbar);
   document.addEventListener('htmx:afterSettle', function (e) {

@@ -2,6 +2,7 @@
 {% import "components/tickets.njk" as tk %}
 {% block title %}{{ titulo or 'Nuevo ticket' }}{% endblock %}
 {% block content %}
+  <span data-pagina-ticket hidden></span>
   {% set editando = modo == 'editar' %}
   <div class="page-head">
     {% if editando %}

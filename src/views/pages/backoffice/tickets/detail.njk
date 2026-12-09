@@ -50,7 +50,10 @@
             {% endif %}
 {% endmacro %}
   <div class="page-head">
-    <h1>#{{ ticket.numero }} — {{ ticket.asunto }}</h1>
+    <div class="page-head__titulo">
+      <a class="btn btn--sm btn--ghost" href="/app/tickets" data-volver-ticket title="Regresa a la página de donde entraste (lista con tus filtros, tablero, empresa…)">← Volver</a>
+      <h1>#{{ ticket.numero }} — {{ ticket.asunto }}</h1>
+    </div>
     <div class="page-head__actions">
       {% if permisos.editar and not ticket.eliminadoPorAdmin %}<a class="btn btn--sm" href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a>{% endif %}
       <a class="btn btn--sm btn--ghost" href="/app/tickets/{{ ticket.id }}/imprimir?auto=1" target="_blank" rel="noopener">🖨️ Imprimir</a>
@@ -62,7 +65,6 @@
         <a class="btn btn--sm btn--ghost" href="/app/cotizaciones/nueva?empresa={{ ticket.empresaId or '' }}&ticket={{ ticket.id }}&ticketNumero={{ ticket.numero }}&contacto={{ (ticket.contactoNombre or '') | urlencode }}&correo={{ (ticket.contactoCorreo or '') | urlencode }}&conceptos=[{{ '{' }}&quot;descripcion&quot;:&quot;{{ ticket.asunto }}&quot;,&quot;cantidad&quot;:1,&quot;precioUnitario&quot;:0{{ '}' }}]">🧾 Cotizar</a>
       {% endif %}
       {% if permisos.eliminar and not ticket.eliminadoPorAdmin %}<button type="submit" form="archivar-ticket" class="btn btn--sm btn--ghost" title="{{ 'Restaurar ticket' if ticket.archivado else 'Enviar a la papelera' }}">{{ '♻️ Restaurar' if ticket.archivado else '🗑️ Papelera' }}</button>{% endif %}
-      <a class="btn btn--sm btn--ghost" href="/app/tickets">← Volver</a>
     </div>
   </div>
   {% if ticket.preTicket %}<p class="alert">📝 <strong>Pre-ticket</strong> de la ⚡ Captura rápida. Revísalo con <a href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a> (tipo, sistema, contacto…) y al guardar queda como ticket normal.</p>{% endif %}

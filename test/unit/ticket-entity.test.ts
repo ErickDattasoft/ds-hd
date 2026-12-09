@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Ticket } from '../../src/core/entities/Ticket.js';
+import { Ticket, coincideTexto } from '../../src/core/entities/Ticket.js';
 import { ESTADOS_POR_DEFECTO } from '../../src/core/entities/value-objects/EstadoTicket.js';
 import { ValidationError } from '../../src/core/errors/DomainError.js';
 
@@ -117,5 +117,27 @@ describe('asignación', () => {
     t.asignar('a1', 'Ana', new Date());
     expect(t.agenteAsignadoNombre).toBe('Ana');
     expect(() => t.asignar('a1', 'Ana', new Date())).toThrow(/ya está asignado/);
+  });
+});
+
+describe('coincideTexto — búsqueda del listado de tickets', () => {
+  const t = { asunto: 'Nóminas Carta Finiquito', numero: 1114, empresaNombre: 'TERE CAZOLA - MID', contactoNombre: 'Juno Mendoza', agenteAsignadoNombre: 'ERICK' };
+
+  it('encuentra la empresa con o sin el guion, en cualquier orden y sin acentos', () => {
+    expect(coincideTexto(t, 'tere cazola mid')).toBe(true);
+    expect(coincideTexto(t, 'tere cazola - mid')).toBe(true);
+    expect(coincideTexto(t, 'TERE CAZOLA-MID')).toBe(true);
+    expect(coincideTexto(t, 'mid cazola')).toBe(true);
+    expect(coincideTexto(t, 'nominas finiquito')).toBe(true);
+  });
+
+  it('cada palabra puede estar en un campo distinto, pero todas deben estar', () => {
+    expect(coincideTexto(t, 'cazola finiquito juno')).toBe(true);
+    expect(coincideTexto(t, '#1114')).toBe(true);
+    expect(coincideTexto(t, 'cazola qroo')).toBe(false);
+  });
+
+  it('solo signos no filtra nada', () => {
+    expect(coincideTexto(t, ' - ')).toBe(true);
   });
 });
