@@ -176,6 +176,34 @@ export function descripcionATextoPlano(html: string): string {
   return decodificarEntidadesBasicas(sinTags).replace(/\s+/g, ' ').trim();
 }
 
+/** Renglón donde empieza la despedida/firma de quien escribió el ticket. */
+const INICIO_FIRMA_RE = /^(saludos|atentamente|cordialmente|quedo (a sus [oó]rdenes|al pendiente)|sin m[aá]s por el momento)\b/i;
+/** Renglones de contacto que quedan al final de una firma (aunque no empiece con «Saludos»). */
+const RENGLON_CONTACTO_RE = /^(cid|cel|cel\.|celular|tel|tel\.|tel[eé]fono|whats ?app|soporte contpaqi|soporte t[eé]cnico)\b/i;
+
+/**
+ * Descripción en texto plano, renglón por renglón y sin la firma — para el Excel de tickets.
+ * La firma se corta desde la despedida («Saludos, favor de confirmar…») y también se quitan los
+ * renglones de contacto que queden al final (CID, Cel., «Soporte ContPAQi»…).
+ */
+export function descripcionSinFirma(html: string): string {
+  if (!html) return '';
+  const conSaltos = html
+    .replace(/<img\b[^>]*>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(p|div|li|ul|ol|h[1-6]|hr|tr)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ');
+  const renglones = decodificarEntidadesBasicas(conSaltos)
+    .split('\n')
+    .map((r) => r.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .filter(Boolean);
+  const corte = renglones.findIndex((r, i) => i > 0 && INICIO_FIRMA_RE.test(r));
+  const cuerpo = corte === -1 ? renglones : renglones.slice(0, corte);
+  while (cuerpo.length > 1 && RENGLON_CONTACTO_RE.test(cuerpo[cuerpo.length - 1]!)) cuerpo.pop();
+  return cuerpo.join('\n');
+}
+
 const TIENE_ETIQUETAS_RE = /<\/?(p|br|div|span|b|strong|i|em|u|ul|ol|li|img|font|a|h[1-6])\b[^>]*>/i;
 
 /**

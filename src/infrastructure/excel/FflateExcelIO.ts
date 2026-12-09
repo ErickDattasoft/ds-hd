@@ -39,7 +39,7 @@ export class FflateExcelIO implements IExcelIO {
       const sheetXml =
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        `<sheetData>${encabezados}${cuerpo.join('')}</sheetData></worksheet>`;
+        `${colsXml(h.columnas)}<sheetData>${encabezados}${cuerpo.join('')}</sheetData></worksheet>`;
       archivos[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml);
     });
     return Buffer.from(zipSync(archivos, { level: 6 }));
@@ -169,6 +169,14 @@ function filaXml(fila: number, valores: string[], encabezado: boolean): string {
     })
     .join('');
   return `<row r="${fila}">${celdas}</row>`;
+}
+
+/** Anchos de columna (`width` en caracteres) — sin ellos Excel deja todas angostas. */
+function colsXml(columnas: { width?: number }[]): string {
+  const cols = columnas
+    .map((c, i) => (c.width ? `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>` : ''))
+    .join('');
+  return cols ? `<cols>${cols}</cols>` : '';
 }
 
 function colLetra(n: number): string {

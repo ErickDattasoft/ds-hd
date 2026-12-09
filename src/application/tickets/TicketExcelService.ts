@@ -1,6 +1,7 @@
 import type { FiltroTickets, ITicketQueries } from '../../core/ports/repositories/ITicketQueries.js';
 import type { ColumnaExcel, IExcelIO } from '../../core/ports/services/IExcelIO.js';
 import { etiquetaFacturacion } from '../../core/entities/value-objects/EstadoFacturacion.js';
+import { descripcionSinFirma } from '../../core/entities/value-objects/descripcionHtml.js';
 
 export const COLUMNAS_TICKETS: ColumnaExcel[] = [
   { header: 'Número', key: 'numero' },
@@ -17,6 +18,8 @@ export const COLUMNAS_TICKETS: ColumnaExcel[] = [
   { header: 'Facturación', key: 'facturado', width: 16 },
   { header: 'Folio de factura', key: 'folioFactura', width: 16 },
   { header: 'Creado', key: 'creado', width: 14 },
+  // Al final: puede ser texto largo.
+  { header: 'Descripción', key: 'descripcion', width: 80 },
 ];
 
 /** Export de Tickets a Excel (`.xlsx`) — solo lectura, no hay import (paridad con el CRM viejo). */
@@ -49,6 +52,7 @@ export class TicketExcelService {
       facturado: etiquetaFacturacion(t.facturacion.estado),
       folioFactura: t.facturacion.folio ?? '',
       creado: t.createdAt.toISOString().slice(0, 10),
+      descripcion: descripcionSinFirma(t.descripcion),
     }));
   }
 }

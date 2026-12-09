@@ -146,7 +146,7 @@ describe('TicketExcelService', () => {
         id: 't1',
         numero: 900,
         asunto: 'Excel export',
-        descripcion: 'descripción de prueba',
+        descripcion: '<p>descripción de prueba</p><p>Saludos, favor de confirmar de recibido.</p><p>Erick</p>',
         tipo: 'General',
         prioridad: 'Alta',
         estadoInicial: 'Abierto',
@@ -161,5 +161,8 @@ describe('TicketExcelService', () => {
     const filas = await io.leer(buffer);
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ Número: '900', Asunto: 'Excel export', Estado: 'Abierto', Prioridad: 'Alta' });
+    // La descripción va al final y sin la firma.
+    expect(Object.keys(filas[0]!).at(-1)).toBe('Descripción');
+    expect(filas[0]!['Descripción']).toBe('descripción de prueba');
   });
 });

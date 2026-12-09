@@ -8,6 +8,13 @@ const COLUMNAS = [
 ];
 
 describe('FflateExcelIO', () => {
+  it('escribe el ancho de las columnas que lo traen', async () => {
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const buffer = await new FflateExcelIO().escribir('Datos', [{ header: 'A', key: 'a' }, { header: 'B', key: 'b', width: 80 }], [{ a: '1', b: '2' }]);
+    const hoja = strFromU8(unzipSync(new Uint8Array(buffer))['xl/worksheets/sheet1.xml']!);
+    expect(hoja).toContain('<cols><col min="2" max="2" width="80" customWidth="1"/></cols><sheetData>');
+  });
+
   it('escribe y relee sus propios archivos (roundtrip)', async () => {
     const io = new FflateExcelIO();
     const buffer = await io.escribir('Datos', COLUMNAS, [
