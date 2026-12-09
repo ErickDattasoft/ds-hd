@@ -4,7 +4,7 @@
   {% include "partials/nav.njk" %}
   <div class="app-main">
     {% include "partials/topbar.njk" %}
-    <main id="contenido" class="app-content">
+    <main id="contenido" class="app-content" data-seccion="{{ ((currentPath or '').split('/')[2]) or 'dashboard' }}">
       {% block content %}{% endblock %}
     </main>
   </div>

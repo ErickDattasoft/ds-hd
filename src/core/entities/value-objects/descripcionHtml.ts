@@ -182,7 +182,8 @@ const INICIO_FIRMA_RE = /^(saludos|atentamente|cordialmente|quedo (a sus [oó]rd
 const RENGLON_CONTACTO_RE = /^(cid|cel|cel\.|celular|tel|tel\.|tel[eé]fono|whats ?app|soporte contpaqi|soporte t[eé]cnico)\b/i;
 
 /**
- * Descripción en texto plano, renglón por renglón y sin la firma — para el Excel de tickets.
+ * Descripción en texto plano, con los renglones separados por « | » y sin la firma — para el
+ * Excel de tickets.
  * La firma se corta desde la despedida («Saludos, favor de confirmar…») y también se quitan los
  * renglones de contacto que queden al final (CID, Cel., «Soporte ContPAQi»…).
  */
@@ -194,14 +195,18 @@ export function descripcionSinFirma(html: string): string {
     .replace(/<\/?(p|div|li|ul|ol|h[1-6]|hr|tr)\b[^>]*>/gi, '\n')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ');
-  const renglones = decodificarEntidadesBasicas(conSaltos)
+  // Lo migrado del CRM viejo a veces trae las entidades escapadas dos veces («&amp;nbsp;»).
+  const renglones = decodificarEntidadesBasicas(decodificarEntidadesBasicas(conSaltos).replace(/&nbsp;/g, ' '))
+    .replace(/&nbsp;/g, ' ')
     .split('\n')
     .map((r) => r.replace(/[ \t\u00a0]+/g, ' ').trim())
     .filter(Boolean);
   const corte = renglones.findIndex((r, i) => i > 0 && INICIO_FIRMA_RE.test(r));
   const cuerpo = corte === -1 ? renglones : renglones.slice(0, corte);
   while (cuerpo.length > 1 && RENGLON_CONTACTO_RE.test(cuerpo[cuerpo.length - 1]!)) cuerpo.pop();
-  return cuerpo.join('\n');
+  // En un solo renglón: Excel no muestra los saltos si la celda no ajusta el texto y quedaban
+  // las palabras pegadas («13/11/2026NOMINAS»).
+  return cuerpo.join(' | ');
 }
 
 const TIENE_ETIQUETAS_RE = /<\/?(p|br|div|span|b|strong|i|em|u|ul|ol|li|img|font|a|h[1-6])\b[^>]*>/i;
