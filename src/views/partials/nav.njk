@@ -26,7 +26,7 @@
         {# Cascada: el nombre abre la página; la flechita despliega o recoge los subapartados
            (se recuerda en este navegador, ver `initNavCascada` en app.js). #}
         <li class="sidebar__padre">
-          <a class="sidebar__link {{ cls }}" href="{{ item.href }}" title="{{ item.etiqueta }}"{% if cls %} aria-current="page"{% endif %}>
+          <a class="sidebar__link {{ cls }}" data-seccion="{{ item.href.split('/')[2] or 'dashboard' }}" href="{{ item.href }}" title="{{ item.etiqueta }}"{% if cls %} aria-current="page"{% endif %}>
             <span class="sidebar__icon" aria-hidden="true">{{ item.icono }}</span><span class="sidebar__text">{{ item.etiqueta }}</span>
           </a>
           <button type="button" class="sidebar__flecha" data-nav-cascada="{{ item.href }}" aria-expanded="false"
@@ -35,7 +35,7 @@
             {% for h in item.hijos %}
               {% set hcls = _activo(h.href) | trim %}
               <li>
-                <a class="sidebar__link sidebar__link--sub {{ hcls }}" href="{{ h.href }}" title="{{ h.etiqueta }}"{% if hcls %} aria-current="page"{% endif %}>
+                <a class="sidebar__link sidebar__link--sub {{ hcls }}" data-seccion="{{ h.href.split('/')[2] or 'dashboard' }}" href="{{ h.href }}" title="{{ h.etiqueta }}"{% if hcls %} aria-current="page"{% endif %}>
                   <span class="sidebar__icon" aria-hidden="true">{{ h.icono }}</span><span class="sidebar__text">{{ h.etiqueta }}</span>
                 </a>
               </li>
@@ -44,7 +44,7 @@
         </li>
         {% else %}
         <li>
-          <a class="sidebar__link {{ cls }}" href="{{ item.href }}" title="{{ item.etiqueta }}"{% if cls %} aria-current="page"{% endif %}>
+          <a class="sidebar__link {{ cls }}" data-seccion="{{ item.href.split('/')[2] or 'dashboard' }}" href="{{ item.href }}" title="{{ item.etiqueta }}"{% if cls %} aria-current="page"{% endif %}>
             <span class="sidebar__icon" aria-hidden="true">{{ item.icono }}</span><span class="sidebar__text">{{ item.etiqueta }}</span>
             {% if item.contadorTotalKey and item.contadorTotal != null %}<span class="badge sidebar__badge sidebar__badge--total {{ item.contadorTotalClase or '' }}"{% if item.contadorTotalHref %} data-ir="{{ item.contadorTotalHref }}" role="link" style="cursor: pointer"{% endif %} title="{{ (item.contadorTotalTitulo or '{n}') | replace('{n}', item.contadorTotal) }}">{{ item.contadorTotalIcono }}{{ item.contadorTotal }}</span>{% endif %}
             {% if item.contador or (item.contadorIcono and item.contador != null) %}<span class="badge sidebar__badge {{ item.contadorClase or '' }}"{% if item.contadorHref %} data-ir="{{ item.contadorHref }}" role="link" style="cursor: pointer"{% endif %} title="{{ (item.contadorTitulo or '{n}') | replace('{n}', item.contador) }}">{{ item.contadorIcono }}{{ item.contador }}</span>{% endif %}

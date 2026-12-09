@@ -653,18 +653,50 @@ tr.fila--sla-vencido > td { background: color-mix(in srgb, var(--danger) 6%, tra
   margin-bottom: var(--space-4);
 }
 .page-head__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-/* Color de cada sección (lo usa la barra de búsqueda/filtros para distinguirla de un vistazo). */
-.app-content { --seccion: #3b82f6; }
-.app-content[data-seccion='tickets'] { --seccion: #7c3aed; }
-.app-content[data-seccion='empresas'] { --seccion: #0284c7; }
-.app-content[data-seccion='contactos'] { --seccion: #059669; }
-.app-content[data-seccion='cotizaciones'] { --seccion: #d97706; }
-.app-content[data-seccion='eventos'] { --seccion: #db2777; }
-.app-content[data-seccion='versiones'] { --seccion: #0d9488; }
-.app-content[data-seccion='kb'] { --seccion: #4f46e5; }
-.app-content[data-seccion='seguimiento'] { --seccion: #16a34a; }
-.app-content[data-seccion='usuarios'] { --seccion: #475569; }
-.app-content[data-seccion='bitacora'] { --seccion: #9333ea; }
+/* Color de cada sección: lo usan el menú (cada enlace el suyo), el título de la página y la
+   barra de búsqueda/filtros, para saber de un vistazo dónde estás. `data-seccion` lo ponen el
+   layout (<main>, según la ruta) y el menú (cada enlace, según su href). */
+.app-content, .sidebar__link { --seccion: #3b82f6; }
+[data-seccion='tickets'] { --seccion: #7c3aed; }
+[data-seccion='empresas'] { --seccion: #0284c7; }
+[data-seccion='contactos'] { --seccion: #059669; }
+[data-seccion='cotizaciones'] { --seccion: #d97706; }
+[data-seccion='ventas'] { --seccion: #ea580c; }
+[data-seccion='eventos'] { --seccion: #db2777; }
+[data-seccion='versiones'] { --seccion: #0d9488; }
+[data-seccion='kb'] { --seccion: #4f46e5; }
+[data-seccion='tareas'], [data-seccion='seguimiento'] { --seccion: #16a34a; }
+[data-seccion='calendario'] { --seccion: #dc2626; }
+[data-seccion='notas'] { --seccion: #ca8a04; }
+[data-seccion='reportes'] { --seccion: #2563eb; }
+[data-seccion='usuarios'] { --seccion: #65a30d; }
+[data-seccion='solicitudes-acceso'] { --seccion: #0891b2; }
+[data-seccion='bitacora'] { --seccion: #9333ea; }
+[data-seccion='configuracion'] { --seccion: #e11d48; }
+[data-seccion='papelera'] { --seccion: #78716c; }
+/* Texto en el color de la sección: en oscuro se aclara para que se lea bien. */
+.app-content, .sidebar__link { --seccion-texto: var(--seccion); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .app-content,
+  :root:not([data-theme='light']) .sidebar__link { --seccion-texto: color-mix(in srgb, var(--seccion) 62%, white); }
+}
+:root[data-theme='dark'] .app-content,
+:root[data-theme='dark'] .sidebar__link { --seccion-texto: color-mix(in srgb, var(--seccion) 62%, white); }
+
+/* Menú: el apartado activo con su color y una barra a la izquierda; al pasar el mouse, un tinte. */
+.sidebar__link[data-seccion]:hover { background: color-mix(in srgb, var(--seccion) 10%, var(--color-surface-2)); }
+.sidebar__link[data-seccion].is-active {
+  background: color-mix(in srgb, var(--seccion) 16%, transparent);
+  color: var(--seccion-texto);
+  box-shadow: inset 4px 0 0 var(--seccion);
+  font-weight: 700;
+}
+
+/* Título de la página con la barra del color de su sección. */
+.app-content .page-head h1 {
+  border-left: 6px solid var(--seccion);
+  padding-left: 0.6rem;
+}
 
 .filterbar {
   --seccion-fondo: color-mix(in srgb, var(--seccion, #3b82f6) 9%, var(--color-surface));
