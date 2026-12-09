@@ -212,17 +212,13 @@ describe('flujo de tickets', () => {
     expect(xlsx.headers['content-disposition']).toContain('attachment');
   });
 
-  it('«← Volver» del ticket regresa a donde se entró; editar e imprimir no pisan ese regreso', async () => {
+  it('«← Volver» del ticket: botón a la izquierda del título (app.js le pone el destino)', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const sup = await login(t.app, SUP.email, SUP.password);
     const alta = await sup.agent.post('/app/tickets').type('form')
       .send({ _csrf: sup.csrf, asunto: 'Para volver', descripcion: 'descripción larga', tipo: 'General', prioridad: 'Baja' });
-    const url = alta.headers.location as string;
-    const detalle = await sup.agent.get(url);
-    // El botón trae /app/tickets por si no hay página recordada; app.js lo cambia por la de origen.
-    expect(detalle.text).toContain('href="/app/tickets" data-volver-ticket');
-    expect((await sup.agent.get(`${url}/editar`)).text).toContain('data-pagina-ticket');
-    expect((await sup.agent.get(`${url}/imprimir`)).text).toContain('data-pagina-ticket');
+    const detalle = await sup.agent.get(alta.headers.location as string);
+    expect(detalle.text).toMatch(/page-head__titulo">\s*<a [^>]*data-volver/);
   });
 
   it('el buzón público: crear desde el formulario y aceptar como ticket real', async () => {

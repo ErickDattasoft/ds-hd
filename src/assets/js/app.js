@@ -4445,30 +4445,106 @@
     document.querySelectorAll('[data-form-evento]').forEach(aplicarTipoEvento);
     evTabs();
   }
-  // ── «← Volver» del ticket: a la página de donde se entró ───────────────────
-  // Cada página del back-office que NO es de un ticket (lista con filtros, tablero, mis asignados,
-  // agenda, una empresa, el dashboard…) se recuerda en la pestaña. Dentro del ticket (detalle,
-  // editar, imprimir — marcadas con data-pagina-ticket) no se pisa, así que contestar, cambiar el
-  // estado o editar no pierde a dónde regresar. Sin recuerdo, el botón deja su href (/app/tickets).
-  var VOLVER_KEY = 'ds-hd:volver-ticket';
-  function recordarVolver() {
+  // ── «← Volver» en todas las páginas de detalle (a la izquierda del título) ────
+  // La pestaña lleva su propio historial de páginas del back-office (sessionStorage). «Volver»
+  // regresa a la página anterior que no sea esta misma ni una subpágina suya: contestar un ticket
+  // o editarlo y guardar no cuentan como «de dónde vine». Al volver se recorta el historial hasta
+  // ese punto, para que el siguiente «Volver» siga hacia atrás y no rebote entre dos páginas.
+  // Sale en toda página con dos o más niveles (/app/empresas/abc, /app/versiones/historial…); si
+  // ya tenía un «Volver a…» en su cabecera, ese mismo se pasa a la izquierda (no quedan dos).
+  var HIST_KEY = 'ds-hd:historial';
+  var VOLVIENDO_KEY = 'ds-hd:volviendo';
+  var HIST_MAX = 40;
+  function leerHistorial() {
     try {
-      var volver = document.querySelector('[data-volver-ticket]');
-      if (volver) {
-        var guardada = sessionStorage.getItem(VOLVER_KEY);
-        if (guardada) volver.setAttribute('href', guardada);
-        return;
-      }
-      if (document.querySelector('[data-pagina-ticket]')) return;
-      if (location.pathname.indexOf('/app') !== 0) return;
-      sessionStorage.setItem(VOLVER_KEY, location.pathname + location.search);
+      var h = JSON.parse(sessionStorage.getItem(HIST_KEY) || '[]');
+      return Array.isArray(h) ? h : [];
     } catch {
-      /* sin sessionStorage (modo privado estricto): el botón se queda con su href */
+      return [];
     }
   }
-  document.addEventListener('DOMContentLoaded', recordarVolver);
+  function guardarHistorial(h) {
+    try {
+      sessionStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-HIST_MAX)));
+    } catch {
+      /* sin sessionStorage: «Volver» usa la página de arriba (padre) */
+    }
+  }
+  /**
+   * ¿`ruta` es la página actual o una de sus subpáginas? Desde un ticket, su «editar» o una
+   * respuesta guardada no cuentan como «de dónde vine»; desde «editar», el ticket sí.
+   */
+  function esMismaOHija(ruta, actual) {
+    var r = ruta.split('?')[0];
+    var a = actual.split('?')[0];
+    return r === a || r.indexOf(a + '/') === 0;
+  }
+  function destinoVolver(historial, actual) {
+    for (var i = historial.length - 1; i >= 0; i--) {
+      if (!esMismaOHija(historial[i], actual)) return { url: historial[i], indice: i };
+    }
+    // Sin historial (se abrió el enlace directo): la página de arriba.
+    var partes = location.pathname.split('/');
+    return { url: partes.slice(0, partes.length - 1).join('/') || '/app', indice: -1 };
+  }
+  function prepararVolver() {
+    if (location.pathname.indexOf('/app') !== 0) return;
+    var actual = location.pathname + location.search;
+    var historial = leerHistorial();
+    var volviendo = null;
+    try {
+      volviendo = sessionStorage.getItem(VOLVIENDO_KEY);
+      sessionStorage.removeItem(VOLVIENDO_KEY);
+    } catch {
+      /* nada */
+    }
+    if (volviendo !== null && historial[Number(volviendo)] === actual) historial = historial.slice(0, Number(volviendo) + 1);
+    else if (historial[historial.length - 1] !== actual) historial.push(actual);
+    guardarHistorial(historial);
+
+    if (location.pathname.split('/').length < 4) return; // listas principales: sin «Volver»
+    var head = document.querySelector('.app-content .page-head');
+    var h1 = head && head.querySelector('h1');
+    if (!h1) return;
+    var boton = head.querySelector('[data-volver]');
+    if (!boton) {
+      boton = Array.prototype.find.call(head.querySelectorAll('a.btn'), function (a) {
+        return /^\s*(←\s*)?volver\b/i.test(a.textContent || '');
+      });
+      if (!boton) {
+        boton = document.createElement('a');
+        boton.className = 'btn btn--sm btn--ghost';
+      }
+      boton.setAttribute('data-volver', '');
+      boton.textContent = '← Volver';
+      boton.title = 'Regresa a la página de donde entraste';
+    }
+    if (!h1.parentElement.classList.contains('page-head__titulo')) {
+      var titulo = document.createElement('div');
+      titulo.className = 'page-head__titulo';
+      h1.parentElement.insertBefore(titulo, h1);
+      titulo.appendChild(boton);
+      titulo.appendChild(h1);
+    }
+    var destino = destinoVolver(historial.slice(0, -1), actual);
+    boton.setAttribute('href', destino.url);
+    boton.setAttribute('data-volver-indice', String(destino.indice));
+    // htmx guarda el href del enlace cuando procesa la página: sin esto navegaría al de antes.
+    if (window.htmx) window.htmx.process(boton);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-volver]');
+    if (!b) return;
+    var i = b.getAttribute('data-volver-indice');
+    try {
+      if (i !== null && i !== '-1') sessionStorage.setItem(VOLVIENDO_KEY, i);
+    } catch {
+      /* nada */
+    }
+  });
+  document.addEventListener('DOMContentLoaded', prepararVolver);
   document.addEventListener('htmx:afterSettle', function (e) {
-    if (e.target === document.body || e.target === document.documentElement) recordarVolver();
+    if (e.target === document.body || e.target === document.documentElement) prepararVolver();
   });
 
   document.addEventListener('DOMContentLoaded', iniciarPagina);
