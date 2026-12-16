@@ -4,6 +4,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 /** Cambios del CRM desde que entró a producción, del más reciente al más viejo. */
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
+    "fecha": "2026-12-16",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "el correo del ticket trae «Solicitado por» y «Canalizado a»; la descripción ya no muestra «&nbsp;» como texto (también en tickets ya guardados)"
+  },
+  {
     "fecha": "2026-12-09",
     "tipo": "nuevo",
     "area": "",

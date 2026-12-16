@@ -68,6 +68,9 @@ const ATRIBUTOS_PERMITIDOS: Record<string, Record<string, ValidadorAtributo>> = 
 /** Decodifica las entidades que un navegador real emite al serializar texto (`&amp; &lt; …`). */
 function decodificarEntidadesBasicas(s: string): string {
   return s
+    // El editor del navegador mete «&nbsp;» al escribir dos espacios o un espacio al final; antes
+    // se guardaba como texto («&amp;nbsp;») y salía «2&nbsp;» en el correo y el detalle.
+    .replace(/&(?:amp;)?nbsp;/gi, '\u00a0')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

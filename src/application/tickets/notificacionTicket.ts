@@ -134,6 +134,8 @@ export function resumenTicketHtml(
       ${fila('Tipo', ticket.tipo)}
       ${fila('Prioridad', ticket.prioridad)}
       ${fila('Estado', ticket.estado)}
+      ${fila('Solicitado por', ticket.solicitadoPor)}
+      ${fila('Canalizado a', ticket.canalizadoA)}
       ${fila('Agente', ticket.agenteAsignadoNombre)}
       ${ticket.facturacion.folio ? fila('🧾 Factura', ticket.facturacion.folio) : ''}
     </table>

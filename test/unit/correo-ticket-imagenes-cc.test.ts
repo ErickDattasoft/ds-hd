@@ -24,4 +24,17 @@ describe('correo del ticket', () => {
     expect(html).toContain('<a href="https://ds-hd.example.dev/adjunto/ad93HUZGcAdfqLn6xmQD">Imagen 2</a>');
     expect(html).not.toContain('data-adj-id');
   });
+
+  it('el correo trae «Solicitado por» y «Canalizado a», y la descripción sin «&nbsp;» como texto', () => {
+    const t = new Ticket({
+      id: 'tic-1132', numero: 1132, asunto: 'Conceptos', tipo: 'Soporte Técnico', estado: 'Resuelto', prioridad: 'Media', canal: 'interno',
+      solicitadoPor: 'Juno Mendoza', canalizadoA: 'Arturo Miranda',
+      descripcion: '<p>Horas trabajadas: 2&nbsp;</p><p>Viejo: 1&amp;nbsp;</p>',
+    });
+    const html = resumenTicketHtml(t, []);
+    expect(html).toMatch(/Solicitado por<\/td><td[^>]*>Juno Mendoza/);
+    expect(html).toMatch(/Canalizado a<\/td><td[^>]*>Arturo Miranda/);
+    expect(html).not.toContain('nbsp');
+    expect(html).toContain('Horas trabajadas: 2\u00a0');
+  });
 });
