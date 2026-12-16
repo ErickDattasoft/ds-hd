@@ -277,8 +277,9 @@ export class TicketController {
         grupo: pred.grupo || '',
         estadoFacturacion: pred.estadoFacturacion || 'no_facturado',
         asignarAMi: pred.asignarAlCreador && req.user!.esTecnico ? 'on' : '',
-        // Agente fijo de Configuración (como el «Agente» predeterminado del CRM viejo).
-        agenteUid: general.agenteUid || '',
+        // Por defecto, quien inició sesión (si puede recibir tickets); si no, el agente ★ de
+        // Configuración.
+        agenteUid: datos.agentes.some((a) => a.uid === req.user!.uid) ? req.user!.uid : general.agenteUid || '',
       },
       aviso: req.query.ok ? 'ok' : '',
       errores: {},

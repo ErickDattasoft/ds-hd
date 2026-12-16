@@ -612,7 +612,7 @@ describe('avisos globales (título de pestaña y buzón público, como el viejo)
     }
   });
 
-  it('predeterminados de Configuración (con agente fijo) llenan el ticket nuevo', async () => {
+  it('predeterminados de Configuración llenan el ticket nuevo; el agente es quien inició sesión', async () => {
     const ADMIN = { uid: 'u-adm', email: 'adm@dattasoft.mx', password: 'admin12345', nombre: 'Adm', rol: 'admin' as const };
     const t = makeTestApp({ usuarios: [ADMIN, SUP] });
     const cfg = await t.configuracionRepo.obtenerTickets();
@@ -624,7 +624,11 @@ describe('avisos globales (título de pestaña y buzón público, como el viejo)
     const vista = await adm.agent.get('/app/configuracion/tickets');
     expect(vista.text).toContain(`name="predAgenteUid" value="${SUP.uid}"`);
     const form = await adm.agent.get('/app/tickets/nuevo');
-    expect(form.text).toMatch(new RegExp(`<option value="${SUP.uid}" selected>`));
+    // Gana el usuario de la sesión sobre el agente ★ de Configuración.
+    expect(form.text).toMatch(new RegExp(`<option value="${ADMIN.uid}" selected>`));
+    expect(form.text).not.toMatch(new RegExp(`<option value="${SUP.uid}" selected>`));
+    const formSup = await (await login(t.app, SUP.email, SUP.password)).agent.get('/app/tickets/nuevo');
+    expect(formSup.text).toMatch(new RegExp(`<option value="${SUP.uid}" selected>`));
     expect(form.text).toMatch(/<option value="Alta" selected|<option selected>Alta|value="Alta"\s+selected/);
     expect(form.text).toMatch(/value="no_aplica" selected/);
   });

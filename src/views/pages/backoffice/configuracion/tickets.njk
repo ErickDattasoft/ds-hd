@@ -103,7 +103,7 @@
           {% call eleccion('🧑‍💻', 'Agentes', 'predAgenteUid', pred.agenteUid or '', '— Sin asignar —', agentesPred, 'uid', 'nombre') %}
             <label class="field--check cat-card__extra"><input type="checkbox" name="predAsignarAlCreador" {{ 'checked' if pred.asignarAlCreador }} />
               <span>Mejor asignar a quien lo crea (técnicos) — gana sobre la ★</span></label>
-            <p class="cat-card__ayuda muted">Los agentes se dan de alta en Usuarios.</p>
+            <p class="cat-card__ayuda muted">El ticket nuevo sale asignado a quien inició sesión; la ★ solo se usa si esa persona no es agente. Los agentes se dan de alta en Usuarios.</p>
           {% endcall %}
           {{ catalogo('🧾', 'Facturación', 'facturacion', facturacionLista, 'predFacturacion', predFacturacionTexto, obligatoria = true,
                ayuda = 'Opciones del campo Facturación del ticket. <strong>★</strong> = con la que nace un ticket nuevo') }}

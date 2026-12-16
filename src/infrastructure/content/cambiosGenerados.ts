@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-16",
     "tipo": "arreglo",
     "area": "tickets",
+    "texto": "el ticket nuevo sale asignado a quien inició sesión (si es agente); el agente ★ de Configuración solo queda de respaldo"
+  },
+  {
+    "fecha": "2026-12-16",
+    "tipo": "arreglo",
+    "area": "tickets",
     "texto": "el correo del ticket trae «Solicitado por» y «Canalizado a»; la descripción ya no muestra «&nbsp;» como texto (también en tickets ya guardados)"
   },
   {
