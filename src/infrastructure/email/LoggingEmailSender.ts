@@ -15,6 +15,7 @@ export class LoggingEmailSender implements IEmailSender {
       ...(correo.responderA ? { responderA: correo.responderA.email } : {}),
       asunto: correo.asunto,
       tags: correo.tags,
+      ...(correo.adjuntos?.length ? { adjuntos: correo.adjuntos.map((a) => a.nombre) } : {}),
       html: correo.html,
     });
   }

@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-16",
     "tipo": "arreglo",
     "area": "tickets",
+    "texto": "el correo del ticket ahora trae los archivos adjuntos (PDF, imágenes, XML) y no solo su nombre; si no caben o el correo los rechaza, el aviso sale igual sin ellos"
+  },
+  {
+    "fecha": "2026-12-16",
+    "tipo": "arreglo",
+    "area": "tickets",
     "texto": "el ticket nuevo sale asignado a quien inició sesión (si es agente); el agente ★ de Configuración solo queda de respaldo"
   },
   {

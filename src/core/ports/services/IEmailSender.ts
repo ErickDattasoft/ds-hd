@@ -13,6 +13,8 @@ export interface CorreoSaliente {
   responderA?: { email: string; nombre?: string };
   /** Etiquetas para rastrear el correo en el proveedor (webhooks de entrega/rebote). */
   tags?: string[];
+  /** Archivos adjuntos (contenido en base64, sin el prefijo `data:`). */
+  adjuntos?: { nombre: string; contentType: string; base64: string }[];
 }
 
 /**

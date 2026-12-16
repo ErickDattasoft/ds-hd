@@ -27,6 +27,9 @@ export class BrevoEmailSender implements IEmailSender {
       htmlContent: correo.html,
       textContent: correo.texto,
       tags: correo.tags,
+      attachment: correo.adjuntos?.length
+        ? correo.adjuntos.map((a) => ({ name: a.nombre, content: a.base64 }))
+        : undefined,
     };
 
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -37,7 +40,7 @@ export class BrevoEmailSender implements IEmailSender {
         accept: 'application/json',
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(correo.adjuntos?.length ? 30_000 : 10_000),
     });
 
     if (!res.ok) {

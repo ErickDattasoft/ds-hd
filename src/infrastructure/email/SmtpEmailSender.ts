@@ -43,6 +43,12 @@ export class SmtpEmailSender implements IEmailSender {
       html: correo.html,
       text: correo.texto,
       headers: correo.tags?.length ? { 'X-Tags': correo.tags.join(',') } : undefined,
+      attachments: correo.adjuntos?.map((a) => ({
+        filename: a.nombre,
+        content: a.base64,
+        encoding: 'base64',
+        contentType: a.contentType,
+      })),
     });
     this.logger.debug('Correo SMTP enviado', { asunto: correo.asunto, para: correo.para.map((p) => p.email) });
   }

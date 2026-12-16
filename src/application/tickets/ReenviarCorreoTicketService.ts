@@ -5,13 +5,20 @@ import type { IUsuarioRepository } from '../../core/ports/repositories/IUsuarioR
 import type { IAdjuntoTicketRepository } from '../../core/ports/repositories/IAdjuntoTicketRepository.js';
 import type { IClock } from '../../core/ports/services/IClock.js';
 import type { IIdGenerator } from '../../core/ports/services/IIdGenerator.js';
-import type { IEmailSender } from '../../core/ports/services/IEmailSender.js';
+import type { CorreoSaliente, IEmailSender } from '../../core/ports/services/IEmailSender.js';
+import type { AdjuntoTicketMeta } from '../../core/entities/AdjuntoTicket.js';
 import type { ILogger } from '../../core/ports/services/ILogger.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../core/errors/DomainError.js';
 import { registrarEvento } from './efectos.js';
 import { destinatariosTicket, resumenTicketHtml } from './notificacionTicket.js';
 import type { SessionUser } from '../shared/SessionUser.js';
 import { ticketVisiblePara } from './alcance.js';
+
+/**
+ * Tope de lo que se adjunta a un correo (bytes de los archivos originales). Brevo acepta hasta
+ * ~10 MB por mensaje y base64 infla ~33 %; lo que no cabe se queda solo con su nombre en el correo.
+ */
+export const MAX_BYTES_ADJUNTOS_CORREO = 7 * 1024 * 1024;
 
 /** Datos para reenviar el correo de un ticket. */
 export interface ReenviarCorreoInput {
@@ -79,8 +86,9 @@ export class ReenviarCorreoTicketService {
       this.tickets.listarEventos(ticket.id),
       this.adjuntos.listarPorTicket(ticket.id),
     ]);
+    const archivos = await this.cargarAdjuntos(adjuntos);
     const ahora = this.clock.now();
-    await this.email.enviar({
+    const correo: CorreoSaliente = {
       para: dest.para,
       ...(dest.cc.length ? { cc: dest.cc } : {}),
       ...(dest.cco.length ? { cco: dest.cco } : {}),
@@ -94,7 +102,15 @@ export class ReenviarCorreoTicketService {
         baseUrl: this.baseUrl,
       }),
       tags: [input.esReenvio === false ? 'ticket-nuevo' : 'ticket-reenvio', `ticket-${ticket.numero}`],
-    });
+    };
+    try {
+      await this.email.enviar(archivos.length ? { ...correo, adjuntos: archivos } : correo);
+    } catch (e) {
+      if (!archivos.length) throw e;
+      // Si el proveedor rechaza los archivos (tamaño, tipo…), el aviso sale igual, sin ellos.
+      this.logger.warn('El correo con adjuntos falló; se manda sin ellos', { numero: ticket.numero, error: String(e) });
+      await this.email.enviar(correo);
+    }
 
     const enviadoA = dest.para.map((p) => p.email);
     await registrarEvento(this.tickets, this.ids, ticket.id, {
@@ -109,5 +125,28 @@ export class ReenviarCorreoTicketService {
       por: input.actor.uid,
     });
     return { enviadoA };
+  }
+
+  /** Trae el contenido de los adjuntos del ticket (hasta {@link MAX_BYTES_ADJUNTOS_CORREO}) para mandarlos en el correo. */
+  private async cargarAdjuntos(metas: readonly AdjuntoTicketMeta[]): Promise<NonNullable<CorreoSaliente['adjuntos']>> {
+    const elegidos: AdjuntoTicketMeta[] = [];
+    let total = 0;
+    for (const m of metas) {
+      if (total + m.tamano > MAX_BYTES_ADJUNTOS_CORREO) continue;
+      total += m.tamano;
+      elegidos.push(m);
+    }
+    const completos = await Promise.all(
+      elegidos.map((m) =>
+        this.adjuntos.obtener(m.id).catch((e: unknown) => {
+          this.logger.warn('No se pudo leer un adjunto para el correo', { id: m.id, error: String(e) });
+          return null;
+        }),
+      ),
+    );
+    return completos.flatMap((a) => {
+      const base64 = a?.data.split(',', 2)[1];
+      return a && base64 ? [{ nombre: a.nombre, contentType: a.contentType, base64 }] : [];
+    });
   }
 }

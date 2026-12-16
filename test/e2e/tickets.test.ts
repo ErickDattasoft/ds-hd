@@ -437,6 +437,35 @@ describe('editor de descripción con imágenes inline', () => {
     expect(t.emailSender.ultimo?.html).not.toContain('base64');
     expect(t.emailSender.ultimo?.html).toContain('Ve la imagen');
   });
+
+  it('el correo del ticket lleva los adjuntos como archivos (PDF), y si el proveedor los rechaza sale sin ellos', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const crear = await agent.post('/app/tickets').type('form').send({
+      _csrf: csrf, asunto: 'Con PDF', descripcion: 'Va el reporte', tipo: 'General', prioridad: 'Media',
+      contactoCorreo: 'cliente@x.com',
+    });
+    const id = String(crear.headers.location).split('/').pop()!;
+    const pdf = Buffer.from('%PDF-1.4 prueba').toString('base64');
+    await t.adjuntoTicketRepo.crear({
+      id: 'adj-1', ticketId: id, nombre: 'Reporte 80-20.pdf', contentType: 'application/pdf', tamano: 15,
+      data: `data:application/pdf;base64,${pdf}`, subidoPorUid: SUP.uid, subidoPorNombre: SUP.nombre, createdAt: new Date(),
+    });
+    await agent.post(`/app/tickets/${id}/reenviar-correo`).type('form').send({ _csrf: csrf });
+    expect(t.emailSender.ultimo?.adjuntos).toEqual([{ nombre: 'Reporte 80-20.pdf', contentType: 'application/pdf', base64: pdf }]);
+
+    // El proveedor rechaza el correo con archivos: el aviso se manda igual, sin ellos.
+    const original = t.emailSender.enviar.bind(t.emailSender);
+    t.emailSender.enviar = async (c) => {
+      if (c.adjuntos?.length) throw new Error('Brevo respondió 400');
+      return original(c);
+    };
+    const antes = t.emailSender.enviados.length;
+    await agent.post(`/app/tickets/${id}/reenviar-correo`).type('form').send({ _csrf: csrf });
+    expect(t.emailSender.enviados.length).toBe(antes + 1);
+    expect(t.emailSender.ultimo?.adjuntos).toBeUndefined();
+    expect(t.emailSender.ultimo?.html).toContain('Reporte 80-20.pdf');
+  });
 });
 
 describe('tickets: paridad con el CRM viejo (lista, formulario y detalle)', () => {
