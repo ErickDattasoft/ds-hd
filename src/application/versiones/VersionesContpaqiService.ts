@@ -19,8 +19,12 @@ export interface NovedadVersion {
   nueva: UltimaVersionContpaqi;
 }
 
-/** El cron revisa la página una vez al día (corre cada hora). */
-const HORAS_ENTRE_REVISIONES = 23;
+/**
+ * El cron (cada hora, al minuto 47) lee la página cada 3 horas: una vez al día dejaba fuera lo
+ * que CONTPAQi publicaba después de la lectura y el aviso salía hasta el día siguiente. Se
+ * compara contra 2.5 y no 3 para que el segundo de diferencia del cron no la empuje a 4 horas.
+ */
+const HORAS_ENTRE_REVISIONES = 2.5;
 
 /**
  * Versiones publicadas en la página de descargas de CONTPAQi: las lee, guarda lo último por
@@ -69,7 +73,7 @@ export class VersionesContpaqiService {
     }
   }
 
-  /** Para el cron: lee la página si pasó un día desde el último intento. */
+  /** Para el cron: lee la página si pasaron unas 3 horas desde el último intento. */
   async revisarSiToca(): Promise<{ revisado: boolean; novedades: number; error?: string }> {
     const previo = await this.configuracion.obtenerVersionesContpaqi();
     const horas = previo.intentado ? (this.clock.now().getTime() - Date.parse(previo.intentado)) / 3_600_000 : Infinity;

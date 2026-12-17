@@ -168,12 +168,13 @@ describe('VersionesContpaqiService', () => {
     expect((await versiones.findById('v1'))!.versionActual).toBe('19.2.1 Sp 1');
   });
 
-  it('el cron lee la página una vez al día', async () => {
+  it('el cron lee la página cada 3 horas (no una vez al día: se perdía lo publicado más tarde)', async () => {
     expect(await svc.revisarSiToca()).toEqual({ revisado: true, novedades: 1 });
-    clock.avanzarMs(5 * 3_600_000);
+    clock.avanzarMs(2 * 3_600_000);
     expect(await svc.revisarSiToca()).toEqual({ revisado: false, novedades: 1 });
     expect(pagina.lecturas).toBe(1);
-    clock.avanzarMs(20 * 3_600_000);
+    // 3 horas después del primer intento (el cron corre un segundo antes o después): ya toca.
+    clock.avanzarMs(3_600_000 - 1_000);
     await svc.revisarSiToca();
     expect(pagina.lecturas).toBe(2);
   });

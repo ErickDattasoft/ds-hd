@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-16",
     "tipo": "arreglo",
+    "area": "versiones",
+    "texto": "la página de descargas de CONTPAQi se revisa cada 3 horas en vez de una vez al día (Contabilidad y Bancos 20.1.0 salió hoy después de la lectura y no avisó)"
+  },
+  {
+    "fecha": "2026-12-16",
+    "tipo": "arreglo",
     "area": "tickets",
     "texto": "el correo del ticket ahora trae los archivos adjuntos (PDF, imágenes, XML) y no solo su nombre; si no caben o el correo los rechaza, el aviso sale igual sin ellos"
   },
@@ -974,35 +980,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "contactos",
-    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "tickets",
-    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "el buscador de contacto del ticket nuevo ya busca por empresa, nombre o correo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "kb",
-    "texto": "tercera carpeta «🔑 Licencias clientes» (se indexa aparte de Soporte)"
   }
 ];
