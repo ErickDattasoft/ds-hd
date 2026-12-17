@@ -54,7 +54,10 @@ async function contadoresDelMenu(
       ).length,
     versionesNuevas: async () => {
       const estado = await container.resolve('configuracionRepo').obtenerVersionesContpaqi();
-      const clave = `versionesNuevas|dia|${estado.revisado ?? ''}|${estado.intentado ?? ''}`;
+      // La clave es lo publicado (no la hora de lectura): la página se lee cada 3 h y recontar en
+      // cada lectura releería todas las versiones registradas aunque CONTPAQi no sacara nada.
+      const publicado = Object.entries(estado.ultimas).map(([s, u]) => `${s}=${u.version}`).sort().join(',');
+      const clave = `versionesNuevas|dia|${publicado}`;
       const guardado = cache.get(clave);
       if (guardado && guardado.exp > ahora) return guardado.valor;
       const valor = (await container.resolve('versionesContpaqiService').novedades(estado)).length;

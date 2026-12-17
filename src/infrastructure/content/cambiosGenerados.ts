@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-16",
+    "tipo": "mejora",
+    "area": "versiones",
+    "texto": "revisar CONTPAQi cada 3 horas ya no gasta lecturas de más — el cron ya no lee todas las versiones cada hora solo para el log, y el aviso del menú solo se recalcula cuando CONTPAQi publica algo nuevo"
+  },
+  {
+    "fecha": "2026-12-16",
     "tipo": "arreglo",
     "area": "versiones",
     "texto": "la página de descargas de CONTPAQi se revisa cada 3 horas en vez de una vez al día (Contabilidad y Bancos 20.1.0 salió hoy después de la lectura y no avisó)"

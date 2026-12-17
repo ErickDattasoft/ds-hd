@@ -406,7 +406,7 @@ describe('base de conocimiento — acceso por persona, solo lectura e indexado',
 });
 
 describe('contador «Versiones nuevas» del menú', () => {
-  it('lee las versiones una vez al día, o cuando hay revisión nueva de CONTPAQi', async () => {
+  it('lee las versiones una vez al día, o cuando CONTPAQi publica una versión nueva', async () => {
     const t = makeTestApp({ usuarios: [ADMIN] });
     t.configuracionRepo.versionesContpaqi = {
       ...t.configuracionRepo.versionesContpaqi,
@@ -426,9 +426,17 @@ describe('contador «Versiones nuevas» del menú', () => {
       vi.setSystemTime(inicio + 3 * 60 * 60_000); // 3 h después: sigue guardado
       await verTickets();
       expect(lecturas).toBe(1);
-      // CONTPAQi se revisó otra vez: se recuenta sin esperar al día siguiente.
-      t.configuracionRepo.versionesContpaqi = { ...t.configuracionRepo.versionesContpaqi, revisado: new Date().toISOString() };
+      // Se releyó la página pero CONTPAQi no publicó nada: no se recuenta (cuida la cuota).
+      t.configuracionRepo.versionesContpaqi = { ...t.configuracionRepo.versionesContpaqi, revisado: new Date().toISOString(), intentado: new Date().toISOString() };
       vi.setSystemTime(inicio + 3 * 60 * 60_000 + 3 * 60_000);
+      await verTickets();
+      expect(lecturas).toBe(1);
+      // CONTPAQi publicó versión nueva: se recuenta sin esperar al día siguiente.
+      t.configuracionRepo.versionesContpaqi = {
+        ...t.configuracionRepo.versionesContpaqi,
+        ultimas: { COMERCIAL: { version: '12.2.0', base: '12.2.0', fecha: '2026-12-16', linkDescarga: '' } as never },
+      };
+      vi.setSystemTime(inicio + 3 * 60 * 60_000 + 6 * 60_000); // pasada la caché de 2 min del menú
       await verTickets();
       expect(lecturas).toBe(2);
       vi.setSystemTime(inicio + 28 * 60 * 60_000); // más de un día: se recuenta

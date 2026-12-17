@@ -171,7 +171,7 @@ describe('VersionesContpaqiService', () => {
   it('el cron lee la página cada 3 horas (no una vez al día: se perdía lo publicado más tarde)', async () => {
     expect(await svc.revisarSiToca()).toEqual({ revisado: true, novedades: 1 });
     clock.avanzarMs(2 * 3_600_000);
-    expect(await svc.revisarSiToca()).toEqual({ revisado: false, novedades: 1 });
+    expect(await svc.revisarSiToca()).toEqual({ revisado: false });
     expect(pagina.lecturas).toBe(1);
     // 3 horas después del primer intento (el cron corre un segundo antes o después): ya toca.
     clock.avanzarMs(3_600_000 - 1_000);

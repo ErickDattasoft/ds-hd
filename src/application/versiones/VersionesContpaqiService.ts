@@ -73,16 +73,19 @@ export class VersionesContpaqiService {
     }
   }
 
-  /** Para el cron: lee la página si pasaron unas 3 horas desde el último intento. */
-  async revisarSiToca(): Promise<{ revisado: boolean; novedades: number; error?: string }> {
+  /**
+   * Para el cron: lee la página si pasaron unas 3 horas desde el último intento. Si no toca, no
+   * lee nada más (antes contaba las novedades cada hora solo para el log: N lecturas de balde).
+   */
+  async revisarSiToca(): Promise<{ revisado: boolean; novedades?: number; error?: string }> {
     const previo = await this.configuracion.obtenerVersionesContpaqi();
     const horas = previo.intentado ? (this.clock.now().getTime() - Date.parse(previo.intentado)) / 3_600_000 : Infinity;
-    if (horas < HORAS_ENTRE_REVISIONES) return { revisado: false, novedades: (await this.novedades(previo)).length };
+    if (horas < HORAS_ENTRE_REVISIONES) return { revisado: false };
     try {
       const estado = await this.consultar();
       return { revisado: true, novedades: (await this.novedades(estado)).length };
     } catch (err) {
-      return { revisado: false, novedades: (await this.novedades(previo)).length, error: (err as Error).message };
+      return { revisado: false, error: (err as Error).message };
     }
   }
 
