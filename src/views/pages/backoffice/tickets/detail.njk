@@ -265,7 +265,9 @@
           {% if ticket.facturacion.folio %}<span title="Folio de factura">🧾 <strong>{{ ticket.facturacion.folio }}</strong></span>{% endif %}
         </p>
         <p><strong>Agente:</strong> {{ ticket.agenteAsignadoNombre or 'Sin asignar' }}</p>
-        <p><strong>Empresa:</strong> <span class="nombre-sensible">{{ ticket.empresaNombre or '—' }}</span></p>
+        <p><strong>Empresa:</strong> <span class="nombre-sensible">{{ ticket.empresaNombre or '—' }}</span>
+          {% if ticket.empresaNombre and not ticket.empresaId %}<span class="badge badge--warning" title="Este nombre no está ligado a ninguna empresa del CRM">🆕 Sin empresa creada</span>
+            {% if 'empresas:crear' in user.permisos %}<a class="btn btn--sm btn--ghost" href="/app/empresas/nueva?nombre={{ ticket.empresaNombre | urlencode }}">➕ Crear empresa</a>{% endif %}{% endif %}</p>
         <p><strong>Contacto:</strong> <span class="nombre-sensible">{{ ticket.contactoNombre or '—' }}</span>{% if ticket.contactoCorreo %} <span class="muted">({{ ticket.contactoCorreo }})</span>{% endif %}</p>
         <p><strong>Grupo:</strong> {{ ticket.grupo or '—' }}</p>
         <p><strong>Sistema:</strong> {{ ticket.sistema or '—' }}</p>

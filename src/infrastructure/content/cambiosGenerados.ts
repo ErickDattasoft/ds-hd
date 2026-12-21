@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
+    "texto": "en la Captura rápida puedes escribir una empresa que aún no existe y queda «🆕 Sin empresa creada» (con botón ➕ Crear empresa en el ticket); «Ver / editar descripción» más visible y la columna ✉️ ya cabe en pantalla"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "tickets",
     "texto": "la Captura rápida reconoce al distribuidor (ALFONSO, TONY…) en el encabezado de la nota, también entre paréntesis, y lo guarda en el ticket; columna Distribuidor para corregirlo"
   },
   {

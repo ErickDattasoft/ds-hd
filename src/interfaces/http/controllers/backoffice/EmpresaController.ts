@@ -221,11 +221,13 @@ export class EmpresaController {
     });
   };
 
-  nuevo = async (_req: Request, res: Response): Promise<void> => {
+  nuevo = async (req: Request, res: Response): Promise<void> => {
+    // «➕ Crear empresa» desde un ticket que la trae escrita a mano: el nombre ya viene puesto.
+    const nombre = typeof req.query.nombre === 'string' ? req.query.nombre.trim().slice(0, 200) : '';
     res.render('pages/backoffice/empresas/form', {
       titulo: 'Nueva empresa',
       modo: 'crear',
-      valores: {},
+      valores: nombre ? { nombre } : {},
       catalogoSistemas: await this.catalogoSistemas(),
       errores: {},
     });

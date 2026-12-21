@@ -2187,10 +2187,18 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .captura-wrap { overflow-x: auto; }
 .captura-tabla { width: 100%; }
 .captura-tabla thead th { position: static; }
-.captura-tabla input:not([type=checkbox]), .captura-tabla select, .captura-tabla textarea { width: 100%; min-width: 7rem; box-sizing: border-box; }
-.captura-tabla td:nth-child(2) { min-width: 15rem; }
-.captura-tabla td:nth-child(3) { min-width: 18rem; }
+.captura-tabla input:not([type=checkbox]), .captura-tabla select, .captura-tabla textarea { width: 100%; min-width: 5.5rem; box-sizing: border-box; }
+/* Que quepan ✉️ y Resultado sin recorrer la tabla a la derecha en escritorio. */
+.captura-tabla th, .captura-tabla td { padding-left: .4rem; padding-right: .4rem; }
+.captura-tabla td:nth-child(2) { min-width: 12rem; }
+.captura-tabla td:nth-child(3) { min-width: 14rem; }
 .captura-tabla .captura-falta { border-color: var(--warning, #d97706); background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent); }
+.captura-tabla .captura-nueva { border-color: var(--info, #2563eb); background: color-mix(in srgb, var(--info, #2563eb) 12%, transparent); }
+.captura-empresa-aviso { font-size: .8rem; margin-top: .15rem; color: var(--warning, #d97706); font-weight: 600; }
+.captura-empresa-aviso.es-nueva { color: var(--info, #2563eb); }
+[data-theme="dark"] .captura-empresa-aviso { color: #fbbf24; }
+[data-theme="dark"] .captura-empresa-aviso.es-nueva { color: #60a5fa; }
+.captura-empresa-aviso:empty { display: none; }
 .captura-tabla tr.captura-ok td { background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent); }
 .badge--pre { background: var(--warning, #b45309); color: #fff; font-weight: 600; text-decoration: none; }
 

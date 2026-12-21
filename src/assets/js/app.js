@@ -4876,6 +4876,22 @@
   });
   // ── Tickets: «⚡ Captura rápida» — crea los renglones marcados uno por uno (cada petición
   // del Worker tiene un tope de consultas) y deja en cada uno su enlace para ajustarlo. ──
+  // Empresa escrita a mano: si no está en el catálogo, avisa que el ticket queda «🆕 Sin empresa
+  // creada» (se guarda con ese nombre y la empresa se da de alta después desde el ticket).
+  document.addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.matches || !inp.matches('[data-captura] [data-c="empresaNombre"]')) return;
+    var aviso = inp.parentNode.querySelector('[data-captura-empresa-aviso]');
+    var lista = document.getElementById('captura-empresas');
+    var v = inp.value.trim().toLowerCase();
+    var existe = !!v && !!lista && Array.prototype.some.call(lista.options, function (o) { return o.value.toLowerCase() === v; });
+    inp.classList.toggle('captura-falta', !v);
+    inp.classList.toggle('captura-nueva', !!v && !existe);
+    if (!aviso) return;
+    aviso.classList.toggle('es-nueva', !!v && !existe);
+    aviso.textContent = !v ? '⚠️ Escribe el nombre aunque no exista' : existe ? '' : '🆕 Sin empresa creada: se guarda con este nombre';
+  });
+
   document.addEventListener('click', async function (e) {
     var btn = e.target.closest && e.target.closest('[data-captura-crear]');
     if (!btn) return;

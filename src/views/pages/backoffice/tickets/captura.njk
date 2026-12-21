@@ -43,7 +43,8 @@
       <p class="muted">Corrige aquí empresa, asunto, fecha, distribuidor, agente y estado; lo demás (tipo, sistema, prioridad…)
         lo ajustas después en cada ticket con ✏️. Quita la palomita ✓ de lo que no quieras crear.
         <br>Se crean como <strong>📝 Pre-tickets</strong>: los encuentras en <a href="/app/tickets?pre=1">Tickets → 📝 Pre-tickets</a> y al guardarlos con ✏️ Editar quedan como tickets normales.
-        {% if sinEmpresa.length %}<br><strong>⚠️ {{ sinEmpresa.length }} sin empresa reconocida</strong>: escríbela o elígela de la lista.{% endif %}</p>
+        {% if sinEmpresa.length %}<br><strong>⚠️ {{ sinEmpresa.length }} sin empresa reconocida</strong>: elígela de la lista o escribe su nombre aunque todavía no la hayas dado de alta (queda como <strong>🆕 Sin empresa creada</strong> y la creas después desde el ticket).{% endif %}
+        <br>Antes de marcar <strong>✉️</strong>, abre <strong>📝 Ver / editar descripción</strong>: eso es lo que le llega al cliente (más tu firma).</p>
       <datalist id="captura-empresas">{% for e in empresasNombres %}<option value="{{ e }}"></option>{% endfor %}</datalist>
       <div class="captura-wrap">
         <table class="data-table captura-tabla">
@@ -58,6 +59,7 @@
               <td><input type="checkbox" data-c="incluir" checked aria-label="Crear este ticket" /></td>
               <td>
                 <input data-c="empresaNombre" list="captura-empresas" value="{{ f.empresaNombre }}" class="nombre-sensible {{ '' if f.empresaId else 'captura-falta' }}" placeholder="⚠️ ¿Qué empresa?" />
+                <div class="captura-empresa-aviso" data-captura-empresa-aviso>{% if not f.empresaId %}⚠️ Escribe el nombre aunque no exista{% endif %}</div>
                 {% if f.contactoNombre %}<div class="muted nombre-sensible">👤 {{ f.contactoNombre }}</div>{% endif %}
                 {% if f.solicitadoPor %}<div class="muted nombre-sensible" title="Lo del encabezado que no se reconoció; queda en «Solicitado por»">🗣 {{ f.solicitadoPor }}</div>{% endif %}
                 <input type="hidden" data-c="contactoNombre" value="{{ f.contactoNombre }}" />
@@ -68,8 +70,8 @@
               <td>
                 <input data-c="asunto" value="{{ f.asunto }}" required />
                 {% if f.sistema %}<div class="muted">🧩 {{ f.sistema }}</div>{% endif %}
-                <details><summary class="muted">📝 Nota completa</summary>
-                  <textarea data-c="descripcion" rows="5" class="sensible">{{ f.texto }}</textarea></details>
+                <details><summary class="muted" title="Esto es lo que se guarda como descripción (y lo que le llega al cliente si marcas ✉️)">📝 Ver / editar descripción</summary>
+                  <textarea data-c="descripcion" rows="8" class="sensible">{{ f.texto }}</textarea></details>
               </td>
               <td><input type="date" data-c="fecha" value="{{ f.fecha or hoy }}" max="{{ hoy }}" /></td>
               {% if not user.distribuidor %}

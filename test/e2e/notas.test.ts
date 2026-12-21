@@ -142,6 +142,27 @@ describe('🗒️ Mis notas', () => {
     expect(t.ticketStore.tickets.get(c.body.id)!.distribuidor).toBe('ALFONSO');
   });
 
+  it('⚡ Captura rápida: empresa escrita a mano que no existe → «🆕 Sin empresa creada» y se puede crear desde el ticket', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: 'EMERITAS - 14/12/2026\nUNITY CFDI 3.0' });
+    expect(rev.text).toContain('Escribe el nombre aunque no exista');
+    expect(rev.text).toContain('Ver / editar descripción');
+
+    const c = await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf)
+      .send({ tipo: 'General', empresaNombre: 'EMERITAS', asunto: 'UNITY CFDI 3.0', descripcion: 'Configuración de UNITY CFDI 3.0', estado: 'Resuelto' });
+    expect(c.body.ok).toBe(true);
+    const tk = t.ticketStore.tickets.get(c.body.id)!;
+    expect(tk.empresaNombre).toBe('EMERITAS');
+    expect(tk.empresaId).toBeNull();
+
+    const det = await agent.get(`/app/tickets/${c.body.id}`);
+    expect(det.text).toContain('🆕 Sin empresa creada');
+    expect(det.text).toContain('/app/empresas/nueva?nombre=EMERITAS');
+    const alta = await agent.get('/app/empresas/nueva?nombre=EMERITAS');
+    expect(alta.text).toContain('name="nombre" value="EMERITAS"');
+  });
+
   it('🗒️ la nota rápida (Alt+N) está en todas las pantallas', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent } = await login(t.app, SUP.email, SUP.password);

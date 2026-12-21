@@ -297,6 +297,11 @@ se hizo por teléfono y se anotó a la carrera).
      como «ESPADAS VERA 15/10/2026 (Alfonso)». Si no dice ninguno, queda DATTASOFT.
    - El **agente** es el que dice la nota; si no dice, quien inició sesión (o el que elijas en
      «Agente si la nota no dice»).
+   - **Empresa que todavía no das de alta**: escribe su nombre igual. Sale en azul
+     **🆕 Sin empresa creada** y el ticket se guarda con ese nombre; después, en el ticket, el botón
+     **➕ Crear empresa** abre el alta con el nombre ya puesto.
+   - **📝 Ver / editar descripción** muestra lo que se guarda en el ticket (y lo que le llega al
+     cliente si marcas ✉️). Revísalo ahí antes de marcar el correo.
    - La **fecha** del ticket es la de la nota (nunca en el futuro).
    - La casilla **✉️** de cada renglón manda el correo del ticket al cliente. Viene **sin marcar**
      y solo se puede marcar si hay correo de contacto.
