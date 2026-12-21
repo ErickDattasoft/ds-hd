@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "ui",
+    "texto": "la pestaña muestra el número de tickets abiertos (se actualiza solo), el nombre queda «DATTASOFT» con logo más grande en el menú, y en el listado de Tickets los botones Ver/Editar/Papelera se juntan en un menú ⋯"
+  },
+  {
+    "fecha": "2026-12-21",
     "tipo": "arreglo",
     "area": "tickets",
     "texto": "el listado de Tickets cabe completo en pantallas de laptop (1366–1440 px) y los botones 👁 ✏️ 🗑️ siempre se ven, aunque la pantalla sea angosta"

@@ -287,3 +287,19 @@ describe('🖼 imágenes en Mis notas', () => {
     expect(await t.adjuntoTicketRepo.listarPorTicket(c2.body.id)).toHaveLength(0);
   });
 });
+
+describe('🔢 pestaña con tickets abiertos y menú ⋯ del listado', () => {
+  it('la página trae el número de abiertos, la ruta lo da en JSON y cada renglón tiene su menú ⋯', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    await agent.post('/app/tickets').type('form').send({ _csrf: csrf, asunto: 'Revisar timbrado', descripcion: 'No timbra la factura', tipo: 'General', prioridad: 'Media' });
+    const lista = await agent.get('/app/tickets');
+    expect(lista.text).toContain('data-tickets-abiertos="1"');
+    expect(lista.text).toContain('data-acciones-menu');
+    expect(lista.text).toContain('🗑️ Enviar a la papelera');
+    expect(lista.text).toContain('· DATTASOFT</title>');
+    expect(lista.text).not.toContain('DATTASOFT CRM');
+    const c = await agent.get('/app/tickets/abiertos/contador').set('accept', 'application/json');
+    expect(c.body).toEqual({ n: 1 });
+  });
+});

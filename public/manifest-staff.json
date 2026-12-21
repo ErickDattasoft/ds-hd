@@ -1,6 +1,6 @@
 {
-  "name": "DATTASOFT CRM",
-  "short_name": "DATTASOFT CRM",
+  "name": "DATTASOFT",
+  "short_name": "DATTASOFT",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",

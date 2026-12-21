@@ -198,8 +198,10 @@
   padding-inline: var(--space-2);
 }
 .sidebar__brand a {
-  font-weight: 750;
+  font-weight: 800;
   font-size: var(--text-lg);
+  letter-spacing: .02em;
+  white-space: nowrap;
   text-decoration: none;
   color: var(--brand);
 }
@@ -212,7 +214,7 @@
   cursor: zoom-in;
   border-radius: var(--radius-sm);
 }
-.sidebar__logo-btn img { max-height: 28px; display: block; border-radius: var(--radius-sm); }
+.sidebar__logo-btn img { max-height: 44px; max-width: 56px; object-fit: contain; display: block; border-radius: var(--radius-sm); }
 .sidebar__logo-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .logo-grande {
@@ -2210,8 +2212,17 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
    Menos relleno entre columnas, botones juntos y, por si aun así no cabe, la columna de
    botones se queda pegada a la orilla derecha mientras se recorre la tabla. */
 .tabla-tickets th, .tabla-tickets td { padding-left: .45rem; padding-right: .45rem; }
-.tabla-tickets td.col-acciones .btn--sm { padding-left: .35rem; padding-right: .35rem; }
-.tabla-tickets td.col-acciones form { margin: 0; }
+/* ⋯ Menú de acciones de un renglón: la lista se abre con position: fixed (la pone app.js junto al
+   botón) para que la celda/tabla, que recortan lo que se sale, no la tapen. */
+.acciones-menu { display: inline-block; }
+.acciones-menu > summary { list-style: none; font-size: 1.1rem; line-height: 1; padding: .3rem .55rem; letter-spacing: .05em; }
+.acciones-menu > summary::-webkit-details-marker { display: none; }
+.acciones-menu[open] > summary { background: var(--color-surface-2); }
+.acciones-menu__lista { position: fixed; z-index: 200; min-width: 14rem; white-space: nowrap; font-size: var(--text-sm); padding: .3rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: 0 10px 28px rgb(0 0 0 / .25); text-align: left; }
+.acciones-menu__lista a, .acciones-menu__lista button { display: block; width: 100%; padding: .5rem .7rem; border: 0; background: none; color: var(--color-text); font: inherit; text-align: left; text-decoration: none; border-radius: var(--radius-sm); cursor: pointer; }
+.acciones-menu__lista a:hover, .acciones-menu__lista button:hover { background: var(--color-surface-2); }
+.acciones-menu__lista form { margin: 0; }
+.acciones-menu__lista .acciones-menu__peligro { color: var(--danger, #dc2626); }
 .tabla-tickets .col-acciones { position: sticky; right: 0; z-index: 2; background: var(--color-surface); box-shadow: -6px 0 6px -6px rgb(0 0 0 / .25); }
 .tabla-tickets thead th.col-acciones { background: var(--color-surface-2); z-index: 4; }
 .tabla-tickets tbody tr:hover td.col-acciones { background: var(--color-surface-2); }

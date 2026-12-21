@@ -8,6 +8,7 @@
     {% if area == 'backoffice' %}
       <button type="button" class="btn btn--ghost btn--sm" data-busqueda-abrir title="Buscar (Ctrl/Cmd+K)">🔎 <span class="busqueda-global__atajo">Ctrl K</span></button>
     {% endif %}
+    {% if area == 'backoffice' and avisosGlobales and avisosGlobales.ticketsAbiertos !== null and avisosGlobales.ticketsAbiertos !== undefined %}<span hidden data-tickets-abiertos="{{ avisosGlobales.ticketsAbiertos }}"></span>{% endif %}
     {% if area == 'backoffice' and avisosGlobales and avisosGlobales.respuestasSinLeer !== null %}
       {% set nResp = avisosGlobales.respuestasSinLeer %}
       <a class="btn btn--ghost btn--sm campana{{ ' campana--activa' if nResp }}" href="/app/tickets/respuestas" data-campana-respuestas

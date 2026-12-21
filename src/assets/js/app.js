@@ -4876,6 +4876,83 @@
   });
   // ── Tickets: «⚡ Captura rápida» — crea los renglones marcados uno por uno (cada petición
   // del Worker tiene un tope de consultas) y deja en cada uno su enlace para ajustarlo. ──
+  // ── 🔢 Icono de la pestaña con los tickets abiertos (como el día en el de Google Calendar) ──
+  // Lo trae cada página (data-tickets-abiertos) y se vuelve a preguntar cada 3 min aunque la
+  // pestaña esté oculta: el servidor lo guarda 2 min, así que cuesta a lo más un conteo.
+  var faviconUltimo = null, faviconUrl = '';
+  function pintarFavicon(n) {
+    if (typeof n !== 'number' || isNaN(n)) return;
+    var actual = document.querySelector('link[rel="icon"]');
+    // Mismo número y el icono sigue puesto (una navegación pudo regresar el logo): nada que hacer.
+    if (n === faviconUltimo && actual && actual.href === faviconUrl) return;
+    faviconUltimo = n;
+    var c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    var g = c.getContext('2d');
+    if (!g) return;
+    g.fillStyle = '#2563eb';
+    g.beginPath();
+    if (g.roundRect) g.roundRect(0, 0, 64, 64, 14); else g.rect(0, 0, 64, 64);
+    g.fill();
+    var txt = n > 99 ? '99+' : String(n);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 ' + (txt.length >= 3 ? 30 : txt.length === 2 ? 40 : 48) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    g.fillText(txt, 32, 35);
+    var link = document.querySelector('link[rel="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.type = 'image/png';
+    faviconUrl = c.toDataURL('image/png');
+    link.href = faviconUrl;
+  }
+  function faviconDePagina() {
+    var el = document.querySelector('[data-tickets-abiertos]');
+    if (el) pintarFavicon(Number(el.getAttribute('data-tickets-abiertos')));
+  }
+  function faviconDelServidor() {
+    if (!document.querySelector('[data-tickets-abiertos]')) return;
+    fetch('/app/tickets/abiertos/contador', { headers: { accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) pintarFavicon(Number(d.n)); })
+      .catch(function () { /* sin red: se reintenta en la siguiente vuelta */ });
+  }
+  faviconDePagina();
+  document.addEventListener('htmx:afterSettle', faviconDePagina);
+  setInterval(faviconDelServidor, 3 * 60 * 1000);
+
+  // ── ⋯ Menú de acciones de un renglón (listado de tickets): la lista se pone junto al botón con
+  // position: fixed; se cierra al abrir otro, al dar clic fuera, con Esc o al recorrer la página. ──
+  // La lista se muda a <body> mientras está abierta: dentro de la tabla la recortaba la celda y la
+  // tapaba la columna fija de botones del renglón de abajo. Al cerrarse regresa a su lugar.
+  function cerrarMenusAcciones(excepto) {
+    document.querySelectorAll('[data-acciones-menu][open]').forEach(function (d) { if (d !== excepto) d.removeAttribute('open'); });
+  }
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.matches || !d.matches('[data-acciones-menu]')) return;
+    var lista = d.__lista || d.querySelector('.acciones-menu__lista');
+    if (!lista) return;
+    d.__lista = lista;
+    if (!d.open) { d.appendChild(lista); return; }
+    cerrarMenusAcciones(d);
+    var r = d.querySelector('summary').getBoundingClientRect();
+    lista.style.visibility = 'hidden';
+    document.body.appendChild(lista);
+    var w = lista.offsetWidth, h = lista.offsetHeight;
+    var left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8));
+    var top = r.bottom + 4 + h > innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4;
+    lista.style.left = left + 'px'; lista.style.top = top + 'px'; lista.style.visibility = '';
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || e.target.closest('[data-acciones-menu], .acciones-menu__lista')) return;
+    cerrarMenusAcciones(null);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarMenusAcciones(null); });
+  window.addEventListener('scroll', function () { cerrarMenusAcciones(null); }, true);
+  // Antes de que hx-boost cambie de página, la lista abierta regresa a su renglón (no se queda flotando).
+  document.addEventListener('htmx:beforeSwap', function () { cerrarMenusAcciones(null); });
+
   // Empresa escrita a mano: si no está en el catálogo, avisa que el ticket queda «🆕 Sin empresa
   // creada» (se guarda con ese nombre y la empresa se da de alta después desde el ticket).
   document.addEventListener('input', function (e) {

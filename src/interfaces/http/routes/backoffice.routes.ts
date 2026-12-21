@@ -71,7 +71,7 @@ async function contadoresDelMenu(
   };
   const contadores: ContadoresNav = {};
   await Promise.all(
-    claves
+    [...new Set(claves)]
       .filter((k) => calcular[k])
       .map(async (k) => {
         const clave = k + sufijoCache;
@@ -118,7 +118,7 @@ export function backofficeRoutes(container: Container): Router {
     const secciones = construirNavSecciones(req.user!);
     const permisos = req.user!.permisos;
     const claves = contadoresNecesarios(secciones);
-    if (permisos.includes('tickets:leer')) claves.push('ticketsCorreoSinLeer');
+    if (permisos.includes('tickets:leer')) claves.push('ticketsCorreoSinLeer', 'ticketsAbiertos');
     if (permisos.includes('tickets:crear')) claves.push('ticketsPublicosPendientes');
     claves.push('consumoFirestore');
     // El buzón 🔔 no pasa por el caché de contadores: al abrir un ticket tiene que bajar de inmediato.
@@ -140,6 +140,8 @@ export function backofficeRoutes(container: Container): Router {
       buzonPendientes: contadores.ticketsPublicosPendientes ?? null,
       correoSinLeer: contadores.ticketsCorreoSinLeer ?? 0,
       respuestasSinLeer,
+      // El número del icono de la pestaña (como el día en el de Google Calendar).
+      ticketsAbiertos: contadores.ticketsAbiertos ?? null,
       consumoFirestore: (contadores.consumoFirestore ?? 0) >= PORCENTAJE_AVISO ? contadores.consumoFirestore : null,
     };
   }
@@ -235,6 +237,13 @@ export function backofficeRoutes(container: Container): Router {
   const respuestas = () => container.resolve('respuestasController');
   r.get('/tickets/respuestas', leerTickets, (req, res) => respuestas().listarView(req, res));
   r.get('/tickets/respuestas/contador', leerTickets, (req, res) => respuestas().contadorJson(req, res));
+  // 🔢 Tickets abiertos para el icono de la pestaña: usa el caché de 2 min de los contadores del
+  // menú (a lo más un conteo cada 2 min), así que se puede consultar aunque la pestaña esté oculta.
+  r.get('/tickets/abiertos/contador', leerTickets, async (req, res) => {
+    const c = await contadoresDelMenu(container, ['ticketsAbiertos'], req.user!);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ n: c.ticketsAbiertos ?? 0 });
+  });
   r.post('/tickets/respuestas/leidas', leerTickets, (req, res) => respuestas().todasLeidasPost(req, res));
   // «✨ Corregir» del editor: varias redacciones propuestas por Workers AI (solo el equipo).
   r.post('/tickets/corregir-texto', leerTickets, async (req, res) => {

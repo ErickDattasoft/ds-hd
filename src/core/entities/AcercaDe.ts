@@ -29,7 +29,7 @@ export interface EnlaceApp {
 
 /** Datos fijos de la app — no se editan desde la UI. */
 export const INFO_APP = {
-  nombre: 'DATTASOFT CRM',
+  nombre: 'DATTASOFT',
   descripcion: 'Sistema de gestión de clientes y soporte técnico',
   desarrolladoPor: 'Erick Casas',
   empresa: 'DATTASOFT BY INFOXPERT',

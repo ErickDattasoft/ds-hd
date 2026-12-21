@@ -34,15 +34,21 @@
     <td><span class="distribuidor-tag distribuidor-tag--{{ 'propio' if vm.distribuidor == 'DATTASOFT' else 'otro' }}">{{ vm.distribuidor }}</span></td>
     <td>{{ slaBadge(vm) }}</td>
     <td class="col-acciones" data-no-ordenar>
-      <a class="btn btn--ghost btn--sm" href="/app/tickets/{{ vm.id }}" title="Ver">👁</a>
-      {% if puedeEditar %}<a class="btn btn--ghost btn--sm" href="/app/tickets/{{ vm.id }}/editar" title="Editar">✏️</a>{% endif %}
-      {% if puedeEliminar %}
-        <form method="post" action="/app/tickets/{{ vm.id }}/archivar" style="display:inline" data-confirm="¿Enviar este ticket a la papelera?">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-          <input type="hidden" name="archivar" value="true" />
-          <button class="btn btn--ghost btn--sm" type="submit" title="Enviar a la papelera">🗑️</button>
-        </form>
-      {% endif %}
+      {# Un solo botón ⋯ que despliega Ver / Editar / Papelera (antes eran 3 botones y no cabían). #}
+      <details class="acciones-menu" data-acciones-menu>
+        <summary class="btn btn--ghost btn--sm" title="Acciones del ticket #{{ vm.numero }}" aria-label="Acciones del ticket #{{ vm.numero }}">⋯</summary>
+        <div class="acciones-menu__lista" role="menu">
+          <a role="menuitem" href="/app/tickets/{{ vm.id }}">👁 Ver detalle</a>
+          {% if puedeEditar %}<a role="menuitem" href="/app/tickets/{{ vm.id }}/editar">✏️ Editar</a>{% endif %}
+          {% if puedeEliminar %}
+            <form method="post" action="/app/tickets/{{ vm.id }}/archivar" data-confirm="¿Enviar este ticket a la papelera?">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <input type="hidden" name="archivar" value="true" />
+              <button role="menuitem" type="submit" class="acciones-menu__peligro">🗑️ Enviar a la papelera</button>
+            </form>
+          {% endif %}
+        </div>
+      </details>
     </td>
   </tr>
 {% endmacro %}
