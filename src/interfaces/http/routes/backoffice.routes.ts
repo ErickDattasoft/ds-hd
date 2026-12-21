@@ -333,6 +333,10 @@ export function backofficeRoutes(container: Container): Router {
   r.post('/tickets/:id/archivar', requirePermission('tickets:eliminar'), (req, res) =>
     tickets().archivarPost(req, res),
   );
+  r.post('/tickets/:id/liberar-folio', requirePermission('papelera:gestionar'), async (req, res) => {
+    await tickets().liberarFolioPost(req, res);
+    olvidarContadores();
+  });
 
   // ── Empresas ───────────────────────────────────────────────────────────────
   r.get('/empresas', requirePermission('empresas:leer'), (req, res) => empresas().listar(req, res));

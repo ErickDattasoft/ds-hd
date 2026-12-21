@@ -1140,6 +1140,46 @@ describe('⚡ captura rápida', () => {
     expect(normal.text).not.toContain('Guardar sin correo');
   });
 
+  it('♻️ «Eliminar y reusar folio»: solo admin/supervisor y solo el último ticket; el siguiente ticket nuevo reusa el folio', async () => {
+    const ADMIN = { uid: 'u-adm', email: 'adm@dattasoft.mx', password: 'admin12345', nombre: 'Adm', rol: 'admin' as const };
+    const t = makeTestApp({ usuarios: [ADMIN, AG] });
+    const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
+    const crear = async (asunto: string) =>
+      (await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({
+        tipo: 'General', empresaNombre: 'DANIEL INURRETA', asunto, descripcion: 'Notas de abril capturadas por error',
+      })).body as { id: string; numero: number };
+    const a = await crear('Instalación de Comercial Pro');
+    const b = await crear('Contabilidad F1 F2 F3');
+    const c = await crear('Bitácora de Contabilidad');
+    expect(c.numero).toBe(b.numero + 1);
+
+    expect((await agent.get(`/app/tickets/${a.id}`)).text).not.toContain('Eliminar y reusar folio');
+    expect((await agent.get(`/app/tickets/${c.id}`)).text).toContain('Eliminar y reusar folio');
+    const mal = await agent.post(`/app/tickets/${a.id}/liberar-folio`).type('form').send({ _csrf: csrf });
+    expect(mal.headers.location).toContain('aviso=folio-no-liberado');
+    expect(t.ticketStore.tickets.has(a.id)).toBe(true);
+
+    const ag = await login(t.app, AG.email, AG.password);
+    expect((await ag.agent.get(`/app/tickets/${c.id}`)).text).not.toContain('Eliminar y reusar folio');
+    expect((await ag.agent.post(`/app/tickets/${c.id}/liberar-folio`).type('form').send({ _csrf: ag.csrf })).status).toBe(403);
+
+    const ok = await agent.post(`/app/tickets/${c.id}/liberar-folio`).type('form').send({ _csrf: csrf });
+    expect(ok.headers.location).toContain(`aviso=folio-liberado&a=${c.numero}`);
+    expect(t.ticketStore.tickets.has(c.id)).toBe(false);
+
+    // El que ya estaba en la papelera (con su marcador «eliminado por administrador») también.
+    await agent.post(`/app/tickets/${b.id}/archivar`).type('form').send({ _csrf: csrf, archivar: 'true' });
+    expect(t.ticketStore.tickets.has(`${b.id}-eliminado`)).toBe(true);
+    await agent.post(`/app/tickets/${b.id}-eliminado/liberar-folio`).type('form').send({ _csrf: csrf });
+    expect(t.ticketStore.tickets.has(b.id)).toBe(false);
+    expect(t.ticketStore.tickets.has(`${b.id}-eliminado`)).toBe(false);
+
+    const nuevo = await crear('Ticket bueno');
+    expect(nuevo.numero).toBe(b.numero);
+    const lista = await agent.get(`/app/tickets?aviso=folio-liberado&a=${b.numero}`);
+    expect(lista.text).toContain(`el siguiente ticket nuevo vuelve a usar el folio #${b.numero}`);
+  });
+
   it('🆕 empresa escrita a mano que no existe: «Sin empresa creada», sin correo al cliente, y se liga sola al darla de alta', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

@@ -901,7 +901,7 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
       (c: Cradle) => new AjustarTiempoService(c.ticketRepo, c.idGenerator, c.clock),
     ).singleton(),
     archivarTicketService: asFunction(
-      (c: Cradle) => new ArchivarTicketService(c.ticketRepo, c.idGenerator, c.clock),
+      (c: Cradle) => new ArchivarTicketService(c.ticketRepo, c.idGenerator, c.clock, c.contadorRepo, c.adjuntoTicketRepo),
     ).singleton(),
     listarTicketsService: asFunction(
       (c: Cradle) => new ListarTicketsService(c.ticketQueries, c.configuracionRepo),

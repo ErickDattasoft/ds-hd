@@ -691,6 +691,7 @@ export class TicketController {
         notasInternas: req.user!.permisos.includes('tickets:ver_notas_internas'),
         cotizar: req.user!.permisos.includes('cotizaciones:crear'),
         eliminar: req.user!.permisos.includes('tickets:eliminar'),
+        liberarFolio: await this.archivar.puedeLiberarFolio(req.user!, d.ticket).catch(() => false),
       },
       agentes,
       equipoRecordatorio: d.puedeEditar ? await this.listar.equipoRecordatorio().catch(() => []) : [],
@@ -1013,6 +1014,18 @@ export class TicketController {
       archivar: req.body?.archivar !== 'false',
     });
     res.redirect('/app/tickets');
+  };
+
+  /** ♻️ «Eliminar y reusar folio» (administrador, solo el último ticket creado). */
+  liberarFolioPost = async (req: Request, res: Response): Promise<void> => {
+    const id = str(req.params.id);
+    try {
+      const folio = await this.archivar.liberarFolio({ actor: req.user!, ticketId: id });
+      res.redirect(`/app/tickets?aviso=folio-liberado&a=${folio}`);
+    } catch (err) {
+      if (!(err instanceof ValidationError)) throw err;
+      res.redirect(`/app/tickets/${id}?aviso=folio-no-liberado&a=${encodeURIComponent(err.message)}`);
+    }
   };
 
   // ── Buzón público ─────────────────────────────────────────────────────────

@@ -27,8 +27,16 @@ export class FirestoreTicketRepository implements ITicketRepository {
     await this.db.collection(COL).doc(ticket.id).set(TicketMapper.toDocument(ticket), { merge: true });
   }
 
+  /** Borra un ticket con sus notas y eventos, leyendo solo las subcolecciones de ese ticket. */
   async eliminar(id: string): Promise<void> {
-    await this.eliminarVarios([id]);
+    const ref = this.db.collection(COL).doc(id);
+    const refs = [];
+    for (const sub of ['notas', 'eventos']) {
+      const hijos = await ref.collection(sub).get();
+      for (const h of hijos.docs) refs.push(h.ref);
+    }
+    refs.push(ref);
+    await this.enTandas(refs, (batch, r) => batch.delete(r));
   }
 
   /**

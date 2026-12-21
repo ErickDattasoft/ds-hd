@@ -16,7 +16,8 @@
     </div>
   </div>
   {% if filtro.agenda == '1' %}<p class="muted">Solo tickets con atención programada, del más próximo al más lejano.</p>{% endif %}
-  {% if filtro.pre == '1' %}<p class="alert">📝 Solo pre-tickets de la ⚡ Captura rápida, por revisar. Ábrelos con ✏️ Editar y al guardar quedan como tickets normales. <a href="/app/tickets">Ver todos</a></p>{% endif %}
+  {% if filtro.aviso == 'folio-liberado' %}<p class="alert alert--ok">♻️ Ticket #{{ filtro.a }} eliminado: el siguiente ticket nuevo vuelve a usar el folio #{{ filtro.a }}.</p>{% endif %}
+  {% if filtro.pre == '1' %}<p class="alert">📝 Solo pre-tickets de la ⚡ Captura rápida, por revisar. Ábrelos y acéptalos con «✅ Aceptar…», o en ✏️ Editar con «💾 Guardar y enviar correo» / «💾 Guardar sin correo». <a href="/app/tickets">Ver todos</a></p>{% endif %}
   {% if filtro.platica == '1' %}<p class="alert">💬 Solo tickets con plática con el cliente (tienen o tuvieron mensajes). <a href="/app/tickets">Ver todos</a></p>{% endif %}
 
   {% if resumen %}

@@ -64,6 +64,7 @@
       {% if permisos.cotizar and (not cotizacionLigada or cotizacionLigada.estado == 'rechazada') %}
         <a class="btn btn--sm btn--ghost" href="/app/cotizaciones/nueva?empresa={{ ticket.empresaId or '' }}&ticket={{ ticket.id }}&ticketNumero={{ ticket.numero }}&contacto={{ (ticket.contactoNombre or '') | urlencode }}&correo={{ (ticket.contactoCorreo or '') | urlencode }}&conceptos=[{{ '{' }}&quot;descripcion&quot;:&quot;{{ ticket.asunto }}&quot;,&quot;cantidad&quot;:1,&quot;precioUnitario&quot;:0{{ '}' }}]">🧾 Cotizar</a>
       {% endif %}
+      {% if permisos.liberarFolio %}<button type="submit" form="liberar-folio" class="btn btn--sm btn--ghost" title="Es el último ticket creado: se borra por completo y el siguiente ticket nuevo vuelve a usar el folio #{{ ticket.numero }}">♻️ Eliminar y reusar folio</button>{% endif %}
       {% if permisos.eliminar and not ticket.eliminadoPorAdmin %}<button type="submit" form="archivar-ticket" class="btn btn--sm btn--ghost" title="{{ 'Restaurar ticket' if ticket.archivado else 'Enviar a la papelera' }}">{{ '♻️ Restaurar' if ticket.archivado else '🗑️ Papelera' }}</button>{% endif %}
     </div>
   </div>
@@ -95,6 +96,8 @@
     <p class="alert alert--ok">✅ Revisión aceptada y correo enviado{% if avisoDetalle %} a {{ avisoDetalle }}{% endif %}.</p>
   {% elif aviso == 'empresa-ligada' %}
     <p class="alert alert--ok">🏢 Empresa dada de alta y ligada a este ticket (y a los demás tickets con ese mismo nombre).</p>
+  {% elif aviso == 'folio-no-liberado' %}
+    <p class="alert alert--error">♻️ {{ avisoDetalle }}</p>
   {% elif aviso == 'revision-aceptada' %}
     <p class="alert alert--ok">✅ Revisión aceptada (sin correo al cliente).</p>
   {% elif aviso == 'correo-reenviado' %}
@@ -397,6 +400,11 @@
         </details>
       {% endif %}
 
+      {% if permisos.liberarFolio %}
+        <form id="liberar-folio" method="post" action="/app/tickets/{{ ticket.id }}/liberar-folio" hidden data-confirm="¿Eliminar por completo el ticket #{{ ticket.numero }}? No pasa por la papelera, no queda «eliminado por administrador» y el siguiente ticket nuevo usará el folio #{{ ticket.numero }}. No se puede deshacer.">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        </form>
+        {% endif %}
       {% if permisos.eliminar %}
         <form id="archivar-ticket" method="post" action="/app/tickets/{{ ticket.id }}/archivar" hidden data-confirm="{{ '¿Restaurar este ticket? Vuelve a ocupar su folio en la lista.' if ticket.archivado else '¿Enviar este ticket a la papelera? Su folio quedará en la lista como «Ticket eliminado por administrador».' }}">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

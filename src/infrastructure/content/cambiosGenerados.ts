@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
+    "texto": "«♻️ Eliminar y reusar folio» en el último ticket creado (administrador/supervisor): lo borra por completo y el siguiente ticket nuevo vuelve a usar ese folio"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "tickets",
     "texto": "en ✏️ Editar de un ticket EN REVISIÓN hay «💾 Guardar y enviar correo», «💾 Guardar sin correo» (guardan y aceptan la revisión) y «💾 Solo guardar»"
   },
   {
