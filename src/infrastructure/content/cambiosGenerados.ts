@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-21",
     "tipo": "arreglo",
     "area": "tickets",
+    "texto": "en el ticket, el botón ✏️ Editar y los demás quedan siempre en el mismo lugar (abajo del título, a la izquierda), sin importar lo largo del asunto"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "arreglo",
+    "area": "tickets",
     "texto": "abrir un ticket con adjuntos pesados ya no tumba el Worker (Error 1102): la lista de adjuntos ya no baja el contenido de cada archivo y las imágenes de la descripción se cargan aparte por URL"
   },
   {

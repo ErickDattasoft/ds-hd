@@ -49,7 +49,9 @@
             </div>
             {% endif %}
 {% endmacro %}
-  <div class="page-head">
+  {# Título en su renglón y los botones siempre abajo, en el mismo lugar (✏️ Editar primero),
+     sin importar lo largo del asunto ni cuántos botones haya. #}
+  <div class="page-head page-head--apilado">
     <div class="page-head__titulo">
       <a class="btn btn--sm btn--ghost" href="/app/tickets" data-volver title="Regresa a la página de donde entraste">← Volver</a>
       <h1>#{{ ticket.numero }} — {{ ticket.asunto }}</h1>

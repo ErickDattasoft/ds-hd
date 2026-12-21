@@ -661,6 +661,9 @@ tr.fila--sla-vencido > td { background: color-mix(in srgb, var(--danger) 6%, tra
   margin-bottom: var(--space-4);
 }
 .page-head__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+/* Detalle de ticket: título arriba y botones abajo a la izquierda, siempre en el mismo lugar. */
+.page-head--apilado { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.page-head--apilado .page-head__titulo h1 { overflow-wrap: anywhere; }
 /* Color de cada sección: lo usan el menú (cada enlace el suyo), el título de la página y la
    barra de búsqueda/filtros, para saber de un vistazo dónde estás. `data-seccion` lo ponen el
    layout (<main>, según la ruta) y el menú (cada enlace, según su href). */
