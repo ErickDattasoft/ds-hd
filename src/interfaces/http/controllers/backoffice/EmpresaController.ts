@@ -15,7 +15,9 @@ import type { UnirEmpresasService } from '../../../../application/empresas/UnirE
 import type { LigarTicketsEmpresaService } from '../../../../application/tickets/LigarTicketsEmpresaService.js';
 import { contactosRepetidos } from '../../../../application/empresas/contactosRepetidos.js';
 import { totalReferencias } from '../../../../core/ports/repositories/IUnionEmpresasRepository.js';
-import { DomainError, ForbiddenError } from '../../../../core/errors/DomainError.js';
+import { DomainError, ForbiddenError, ValidationError } from '../../../../core/errors/DomainError.js';
+import { nombrePersona } from '../../../../core/entities/value-objects/nombres.js';
+import type { Contacto } from '../../../../core/entities/Contacto.js';
 import { estadoActualizacion } from '../../../../core/entities/value-objects/version.js';
 import { formatearLicenciasPendientes } from '../../../../application/empresas/avisos.js';
 import { camposDeError } from '../../support/errores.js';
@@ -388,25 +390,74 @@ export class EmpresaController {
       modo: 'editar',
       empresa,
       contactos,
-      valores: { ...empresa, sistemasContratados: empresa.sistemasContratados.join('\n') },
+      valores: {
+        ...empresa,
+        sistemasContratados: empresa.sistemasContratados.join('\n'),
+        ...datosDeContacto('p', contactos.find((c) => c.id === empresa.contactoPrincipalId)),
+        ...datosDeContacto('a', contactos.find((c) => c.id === empresa.contactoAlternativoId)),
+      },
       catalogoSistemas: await this.catalogoSistemas(),
       errores: {},
     });
   };
 
+  /**
+   * Principal / alternativo al editar la empresa: «➕ Nuevo contacto…» lo da de alta, y si se
+   * corrigió el nombre, correo o teléfono del elegido, se guarda en su ficha. Devuelve su id.
+   */
+  private async contactoDelRol(
+    req: Request,
+    b: Record<string, unknown>,
+    empresaId: string,
+    pref: 'p' | 'a',
+    porId: Map<string, Contacto>,
+  ): Promise<string | null> {
+    const sel = str(b[pref === 'p' ? 'contactoPrincipalId' : 'contactoAlternativoId']);
+    const nombre = str(b[`${pref}Nombre`]).trim();
+    const datos = {
+      email: str(b[`${pref}Email`]).trim(),
+      telefono: str(b[`${pref}Telefono`]).trim(),
+      celular: str(b[`${pref}Celular`]).trim(),
+    };
+    if (sel === '__nuevo__') {
+      if (nombre.length < 2) {
+        throw new ValidationError('Escribe el nombre del contacto nuevo', { [`${pref}Nombre`]: 'Escribe su nombre' });
+      }
+      return (await this.contactos.crear(req.user!, { nombre, empresaId, ...datos })).id;
+    }
+    const c = porId.get(sel);
+    if (!c) return null;
+    if (b[`${pref}Nombre`] === undefined) return c.id; // el formulario no traía los campos
+    const cambio =
+      (nombre.length >= 2 && nombrePersona(nombre) !== c.nombre) ||
+      datos.email.toLowerCase() !== (c.email ?? '') ||
+      datos.telefono !== (c.telefono ?? '') ||
+      datos.celular !== (c.celular ?? '');
+    if (cambio) {
+      await this.contactos.actualizar(req.user!, c.id, {
+        nombre: nombre.length >= 2 ? nombre : c.nombre,
+        empresaId,
+        puesto: c.puesto ?? '',
+        rfc: c.rfc ?? '',
+        emailAlternativo: c.emailAlternativo ?? '',
+        notas: c.notas ?? '',
+        ...datos,
+      });
+    }
+    return c.id;
+  }
+
   actualizarPost = async (req: Request, res: Response): Promise<void> => {
     const id = str(req.params.id);
     const b = req.body ?? {};
     try {
-      // Principal y alternativo solo pueden ser contactos de esta misma empresa.
-      const deLaEmpresa = new Set((await this.contactos.listar({ empresaId: id })).map((c) => c.id));
-      const sinContactos = deLaEmpresa.size === 0;
-      const elegido = (v: unknown): string | null => (deLaEmpresa.has(str(v)) ? str(v) : null);
-      await this.empresas.actualizar(req.user!, id, {
-        ...this.datos(b, await this.catalogoSistemas()),
-        contactoPrincipalId: elegido(b.contactoPrincipalId),
-        contactoAlternativoId: elegido(b.contactoAlternativoId),
-      });
+      // Principal y alternativo solo pueden ser contactos de esta misma empresa (o uno nuevo).
+      const porId = new Map((await this.contactos.listar({ empresaId: id })).map((c) => [c.id, c] as const));
+      const sinContactos = porId.size === 0;
+      const datosEmpresa = this.datos(b, await this.catalogoSistemas());
+      const contactoPrincipalId = sinContactos ? null : await this.contactoDelRol(req, b, id, 'p', porId);
+      const contactoAlternativoId = sinContactos ? null : await this.contactoDelRol(req, b, id, 'a', porId);
+      await this.empresas.actualizar(req.user!, id, { ...datosEmpresa, contactoPrincipalId, contactoAlternativoId });
       if (sinContactos) await this.crearContactoPrincipal(req, b, id);
       res.redirect(`/app/empresas/${id}`);
     } catch (err) {
@@ -593,4 +644,14 @@ function nombresParecidos(a: string, b: string): boolean {
   const ja = pa.join(' ');
   const jb = pb.join(' ');
   return pa[0] === pb[0] || ja.includes(jb) || jb.includes(ja);
+}
+
+/** Campos «nombre / correo / teléfonos» de un contacto para el formulario de empresa (p = principal, a = alternativo). */
+function datosDeContacto(pref: 'p' | 'a', c: Contacto | undefined): Record<string, string> {
+  return {
+    [`${pref}Nombre`]: c?.nombre ?? '',
+    [`${pref}Email`]: c?.email ?? '',
+    [`${pref}Telefono`]: c?.telefono ?? '',
+    [`${pref}Celular`]: c?.celular ?? '',
+  };
 }

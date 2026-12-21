@@ -3,6 +3,7 @@ import request from 'supertest';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
 import { VersionSistema } from '../../src/core/entities/VersionSistema.js';
 import { Empresa } from '../../src/core/entities/Empresa.js';
+import { Contacto } from '../../src/core/entities/Contacto.js';
 
 const ADMIN = { uid: 'u-a', email: 'admin@dattasoft.mx', password: 'admin12345', nombre: 'Admin', rol: 'admin' as const };
 const AGENTE = { uid: 'u-g', email: 'ag@dattasoft.mx', password: 'agente12345', nombre: 'Agente', rol: 'agente' as const };
@@ -16,6 +17,35 @@ async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, 
 }
 
 describe('empresas y contactos', () => {
+  it('✏️ editar empresa: corrige teléfono y correo del principal y da de alta un alternativo nuevo', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN] });
+    await t.empresaRepo.save(new Empresa({ id: 'e1', nombre: 'GASPAR JOSE PATRON ZAPATA', contactoPrincipalId: 'c1' }));
+    await t.contactoRepo.save(new Contacto({ id: 'c1', empresaId: 'e1', nombre: 'Alejandra', email: 'ale@viejo.mx', puesto: 'Contadora' }));
+    const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
+    const form = await agent.get('/app/empresas/e1/editar');
+    expect(form.text).toContain('➕ Nuevo contacto…');
+    expect(form.text).toContain('value="ale@viejo.mx"');
+
+    const r = await agent.post('/app/empresas/e1').type('form').send({
+      _csrf: csrf, nombre: 'GASPAR JOSE PATRON ZAPATA',
+      contactoPrincipalId: 'c1', pNombre: 'Alejandra', pEmail: 'ale@nuevo.mx', pTelefono: '9991234567', pCelular: '',
+      contactoAlternativoId: '__nuevo__', aNombre: 'Paty Patrón', aEmail: 'refacc_paty@hotmail.com', aTelefono: '9997654321', aCelular: '',
+    });
+    expect(r.status).toBe(302);
+    const c1 = (await t.contactoRepo.findById('c1'))!;
+    expect(c1).toMatchObject({ email: 'ale@nuevo.mx', telefono: '9991234567', puesto: 'Contadora' });
+    const nuevo = (await t.contactoRepo.list({ empresaId: 'e1' })).find((c) => c.id !== 'c1')!;
+    expect(nuevo).toMatchObject({ nombre: 'Paty Patrón', email: 'refacc_paty@hotmail.com', telefono: '9997654321' });
+    expect(t.empresaRepo.items.get('e1')).toMatchObject({ contactoPrincipalId: 'c1', contactoAlternativoId: nuevo.id });
+
+    // «Nuevo contacto» sin nombre: no se guarda y lo pide.
+    const mal = await agent.post('/app/empresas/e1').type('form').send({
+      _csrf: csrf, nombre: 'GASPAR JOSE PATRON ZAPATA', contactoPrincipalId: 'c1', contactoAlternativoId: '__nuevo__', aNombre: '',
+    });
+    expect(mal.status).toBe(422);
+    expect(mal.text).toContain('Escribe su nombre');
+  });
+
   it('admin crea empresa + contacto y quedan registrados en bitácora', async () => {
     const t = makeTestApp({ usuarios: [ADMIN] });
     const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);

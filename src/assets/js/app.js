@@ -337,6 +337,21 @@
     if (campo) campo.value = location.pathname + location.search;
   }, true);
 
+  // ── Editar empresa: al elegir principal/alternativo se cargan sus datos para corregirlos;
+  // «➕ Nuevo contacto…» deja los campos vacíos para darlo de alta. ──
+  document.addEventListener('change', function (e) {
+    var sel = e.target.closest && e.target.closest('[data-contacto-rol-select]');
+    if (!sel) return;
+    var caja = sel.closest('[data-contacto-rol]').querySelector('[data-contacto-rol-datos]');
+    var op = sel.options[sel.selectedIndex];
+    caja.hidden = !sel.value;
+    ['nombre', 'email', 'telefono', 'celular'].forEach(function (k) {
+      var input = caja.querySelector('[data-cr="' + k + '"]');
+      if (input) input.value = sel.value === '__nuevo__' ? '' : (op.getAttribute('data-' + k) || '');
+    });
+    if (sel.value === '__nuevo__') { var n = caja.querySelector('[data-cr="nombre"]'); if (n) n.focus(); }
+  });
+
   // ── Confirmación en acciones destructivas ───────────────────────────────
   // El botón que envía puede traer su propio aviso (p. ej. «Eliminar definitivo»), que gana al del form.
   // Se pregunta con una ventana propia al centro de la pantalla (el confirm() del navegador sale

@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
     "tipo": "nuevo",
+    "area": "empresas",
+    "texto": "al editar una empresa puedes corregir nombre, correo y teléfonos del contacto principal y alternativo, o dar de alta uno nuevo con «➕ Nuevo contacto…»"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
     "area": "tickets",
     "texto": "en el ticket, la barra verde del contacto se abre con un clic en cualquier parte (no solo en «Cambiar»), y el botón ahora dice «Cambiar contacto»"
   },
@@ -1058,17 +1064,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "contactos",
-    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
   }
 ];

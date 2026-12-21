@@ -39,16 +39,24 @@
     {% endif %}
 
     {% if modo == 'editar' and contactos and contactos.length %}
-      <label class="field"><span>Contacto principal</span>
-        <select name="contactoPrincipalId">
-          <option value="">— Ninguno —</option>
-          {% for c in contactos %}<option value="{{ c.id }}"{{ ' selected' if c.id == valores.contactoPrincipalId }}>{{ c.nombre }}</option>{% endfor %}
-        </select></label>
-      <label class="field"><span>Contacto alternativo</span>
-        <select name="contactoAlternativoId">
-          <option value="">— Ninguno —</option>
-          {% for c in contactos %}<option value="{{ c.id }}"{{ ' selected' if c.id == valores.contactoAlternativoId }}>{{ c.nombre }}</option>{% endfor %}
-        </select></label>
+      {% for rol in [{ p: 'p', campo: 'contactoPrincipalId', titulo: 'Contacto principal' }, { p: 'a', campo: 'contactoAlternativoId', titulo: 'Contacto alternativo' }] %}
+      <div class="empresa-contacto-rol" data-contacto-rol>
+        <label class="field"><span>{{ rol.titulo }}</span>
+          <select name="{{ rol.campo }}" data-contacto-rol-select>
+            <option value="">— Ninguno —</option>
+            {% for c in contactos %}<option value="{{ c.id }}" data-nombre="{{ c.nombre }}" data-email="{{ c.email or '' }}" data-telefono="{{ c.telefono or '' }}" data-celular="{{ c.celular or '' }}"{{ ' selected' if c.id == valores[rol.campo] }}>{{ c.nombre }}</option>{% endfor %}
+            {% if can('contactos:crear') %}<option value="__nuevo__"{{ ' selected' if valores[rol.campo] == '__nuevo__' }}>➕ Nuevo contacto…</option>{% endif %}
+          </select></label>
+        <div class="form-grid empresa-contacto-rol__datos" data-contacto-rol-datos {{ 'hidden' if not valores[rol.campo] }}>
+          <label class="field"><span>Nombre</span><input name="{{ rol.p }}Nombre" value="{{ valores[rol.p + 'Nombre'] }}" data-cr="nombre" />
+            {% if errores[rol.p + 'Nombre'] %}<em class="field__error">{{ errores[rol.p + 'Nombre'] }}</em>{% endif %}</label>
+          <label class="field"><span>Correo</span><input type="email" name="{{ rol.p }}Email" autocomplete="off" value="{{ valores[rol.p + 'Email'] }}" data-cr="email" /></label>
+          <label class="field"><span>📱 Celular <span class="muted">(WhatsApp)</span></span><input type="tel" inputmode="tel" name="{{ rol.p }}Telefono" value="{{ valores[rol.p + 'Telefono'] }}" data-cr="telefono" /></label>
+          <label class="field"><span>☎️ Tel. oficina</span><input type="tel" inputmode="tel" name="{{ rol.p }}Celular" value="{{ valores[rol.p + 'Celular'] }}" data-cr="celular" /></label>
+        </div>
+      </div>
+      {% endfor %}
+      <p class="muted empresa-contacto-rol__ayuda">Si corriges el nombre, correo o teléfonos, se guardan en la ficha del contacto. «➕ Nuevo contacto…» lo da de alta en esta empresa.</p>
     {% endif %}
 
     <details class="disclosure"{{ ' open' if valores.rfc or valores.razonSocial or valores.direccion or valores.fechaFundacion }}>

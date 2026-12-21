@@ -2392,3 +2392,9 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .bitacora-cambios__lista { list-style: none; margin: 0; padding: 0; }
 .bitacora-cambios__lista li { padding: 0.35rem 0; border-bottom: 1px solid var(--color-border); line-height: 1.45; }
 .bitacora-cambios__lista .badge { margin-right: 0.25rem; }
+
+/* Editar empresa: principal / alternativo con sus datos editables debajo. */
+.empresa-contacto-rol { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: var(--space-3, 1rem); align-items: start; }
+.empresa-contacto-rol__datos { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.empresa-contacto-rol__ayuda { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 720px) { .empresa-contacto-rol { grid-template-columns: 1fr; } }
