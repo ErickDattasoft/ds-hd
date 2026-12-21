@@ -8,7 +8,7 @@ import type { AdjuntoTicketMeta } from '../../core/entities/AdjuntoTicket.js';
 import { NotFoundError } from '../../core/errors/DomainError.js';
 import type { ConfiguracionTickets } from '../../core/entities/ConfiguracionTickets.js';
 import type { SessionUser } from '../shared/SessionUser.js';
-import { resolverImagenesDescripcion } from '../tickets/descripcionImagenes.js';
+import { imagenesDescripcionConUrl } from '../tickets/descripcionImagenes.js';
 
 /** Detalle de ticket ya filtrado para el portal: sin notas ni eventos internos. */
 export interface MiTicketDetalle {
@@ -66,7 +66,10 @@ export class MisTicketsService {
       // Solo cambios de estado: los eventos de "nota" revelarían que existen notas internas.
       eventos: todosLosEventos.filter((e) => e.tipo === 'cambio_estado'),
       adjuntos,
-      descripcionHtml: await resolverImagenesDescripcion(ticket.descripcion, ticket.id, this.adjuntos),
+      descripcionHtml: imagenesDescripcionConUrl(
+        ticket.descripcion,
+        (adjId) => `/portal/tickets/${encodeURIComponent(ticket.id)}/adjuntos/${adjId}`,
+      ),
     };
   }
 }

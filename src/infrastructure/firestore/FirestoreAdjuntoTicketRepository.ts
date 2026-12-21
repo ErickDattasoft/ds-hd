@@ -70,7 +70,9 @@ export class FirestoreAdjuntoTicketRepository implements IAdjuntoTicketRepositor
   }
 
   async listarPorTicket(ticketId: string): Promise<AdjuntoTicketMeta[]> {
-    const snap = await this.db.collection(COL).where('ticketId', '==', ticketId).get();
+    // Sin `data`: bajar el contenido de cada archivo (PDF, fotos de hasta ~1 MB) solo para
+    // listarlos tumbaba el Worker por límite de recursos al abrir el ticket.
+    const snap = await this.db.collection(COL).where('ticketId', '==', ticketId).select(...CAMPOS_META).get();
     return snap.docs
       .map((d) => meta(d.id, d.data() as Doc))
       .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime());

@@ -337,3 +337,25 @@ describe('Bitácora transversal (como logBitacora del viejo)', () => {
     expect(resumenes.some((r) => /^tickets\|Ticket #\d+: Estado: .* → Cerrado/.test(r))).toBe(true);
   });
 });
+
+describe('Detalle de ticket sin cargar el contenido de los adjuntos (Error 1102 del Worker)', () => {
+  it('las imágenes de la descripción se piden aparte por URL, no van incrustadas en la página', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN] });
+    const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
+    const crear = await agent.post('/app/tickets').type('form').send({
+      _csrf: csrf, asunto: 'Imagen pesada', descripcion: 'con imagen', tipo: 'General', prioridad: 'Baja',
+    });
+    const id = String(crear.headers.location).split('/').pop()!;
+    const base64 = Buffer.alloc(3000, 7).toString('base64');
+    const adj = (await agent.post(`/app/tickets/${id}/adjuntos`).set('x-csrf-token', csrf)
+      .send({ nombre: 'pegada.png', contentType: 'image/png', base64 })).body.adjunto.id as string;
+    t.ticketStore.tickets.get(id)!.descripcion = `<p>ver</p><img data-adj-id="${adj}">`;
+
+    const pagina = (await agent.get(`/app/tickets/${id}`)).text;
+    expect(pagina).toContain(`src="/app/tickets/${id}/adjuntos/${adj}"`);
+    expect(pagina).not.toContain(base64.slice(0, 200));
+    const img = await agent.get(`/app/tickets/${id}/adjuntos/${adj}`);
+    expect(img.status).toBe(200);
+    expect(img.headers['content-type']).toContain('image/png');
+  });
+});

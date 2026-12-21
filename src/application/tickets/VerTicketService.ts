@@ -7,7 +7,7 @@ import type { AdjuntoTicketMeta } from '../../core/entities/AdjuntoTicket.js';
 import type { ConfiguracionTickets } from '../../core/entities/ConfiguracionTickets.js';
 import { ForbiddenError, NotFoundError } from '../../core/errors/DomainError.js';
 import type { SessionUser } from '../shared/SessionUser.js';
-import { resolverImagenesDescripcion } from './descripcionImagenes.js';
+import { imagenesDescripcionConUrl } from './descripcionImagenes.js';
 import { ticketVisiblePara } from './alcance.js';
 
 /** Ticket con sus notas/eventos/adjuntos y los permisos del actor ya resueltos para la vista. */
@@ -22,7 +22,7 @@ export interface DetalleTicket {
   puedeEditar: boolean;
   puedeAsignar: boolean;
   puedeCambiarEstado: boolean;
-  /** `ticket.descripcion` con las imágenes ya resueltas (`data-adj-id` → `src` real) — lista para pintar. */
+  /** `ticket.descripcion` con cada imagen apuntando a su adjunto (`data-adj-id` → `src` URL) — lista para pintar. */
   descripcionHtml: string;
 }
 
@@ -62,7 +62,10 @@ export class VerTicketService {
 
     const verInternas = actor.permisos.includes('tickets:ver_notas_internas');
     const notas = verInternas ? notasTodas : notasTodas.filter((n) => n.tipo === 'publica');
-    const descripcionHtml = await resolverImagenesDescripcion(ticket.descripcion, ticket.id, this.adjuntos);
+    const descripcionHtml = imagenesDescripcionConUrl(
+      ticket.descripcion,
+      (adjId) => `/app/tickets/${encodeURIComponent(ticket.id)}/adjuntos/${adjId}`,
+    );
 
     return {
       notasTotal: notasTodas.length,

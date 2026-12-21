@@ -369,7 +369,8 @@ describe('editor de descripción con imágenes inline', () => {
     const detalle = await agent.get(`/app/tickets/${id}`);
     expect(detalle.status).toBe(200);
     expect(detalle.text).toContain('Mira el error');
-    expect(detalle.text).toContain(`src="data:image/png;base64,${PNG_1X1}"`);
+    // La imagen se pide aparte (no se incrusta: inflaba la página y tumbaba el Worker).
+    expect(detalle.text).toContain(`src="/app/tickets/${id}/adjuntos/${adjunto.id}"`);
   });
 
   it('imprimir: sale en tema claro y la imagen pegada en la descripción no se repite en Adjuntos', async () => {
