@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
+    "tipo": "arreglo",
+    "area": "ui",
+    "texto": "en las tablas solo la flechita ⇅ junto al título ordena la columna (antes cualquier clic en el encabezado cambiaba el orden sin querer)"
+  },
+  {
+    "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "en el menú ⋯ del listado, «✅ Revisado (enviar correo)», «✅ Revisado (sin correo)» y «📝 Poner EN REVISIÓN»"
@@ -1064,11 +1070,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "arreglo",
     "area": "tickets",
     "texto": "el buscador de contacto del ticket nuevo ya busca por empresa, nombre o correo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "kb",
-    "texto": "tercera carpeta «🔑 Licencias clientes» (se indexa aparte de Soporte)"
   }
 ];

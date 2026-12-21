@@ -3398,9 +3398,17 @@
 
       Array.prototype.forEach.call(thead.rows[0].cells, function (th, idx) {
         if (!th.hasAttribute('data-no-ordenar')) {
+          // Solo la flechita ordena (antes todo el encabezado: se reordenaba con clics sin querer).
           th.classList.add('th-ordenable');
-          th.addEventListener('click', function (e) {
-            if (e.target.classList.contains('col-ajuste')) return;
+          var btnOrden = document.createElement('button');
+          btnOrden.type = 'button';
+          btnOrden.className = 'col-ordenar';
+          btnOrden.textContent = '⇅';
+          btnOrden.title = 'Ordenar por esta columna';
+          btnOrden.setAttribute('aria-label', 'Ordenar por ' + th.textContent.trim());
+          th.appendChild(btnOrden);
+          btnOrden.addEventListener('click', function (e) {
+            e.stopPropagation();
             var dir = estado.orden && estado.orden.idx === idx && estado.orden.dir === 'asc' ? 'desc' : 'asc';
             estado.orden = { idx: idx, dir: dir };
             guarda(clave, estado);
@@ -3466,13 +3474,11 @@
   }
   function marcarFlechas(tr, idx, dir) {
     Array.prototype.forEach.call(tr.cells, function (th, i) {
-      var f = th.querySelector('.col-flecha');
-      if (i === idx) {
-        if (!f) { f = document.createElement('span'); f.className = 'col-flecha'; th.insertBefore(f, th.querySelector('.col-ajuste')); }
-        f.textContent = dir === 'desc' ? ' ▼' : ' ▲';
-      } else if (f) {
-        f.remove();
-      }
+      var b = th.querySelector('.col-ordenar');
+      if (!b) return;
+      var activa = i === idx;
+      b.textContent = activa ? (dir === 'desc' ? '▼' : '▲') : '⇅';
+      b.classList.toggle('col-ordenar--activa', activa);
     });
   }
 
