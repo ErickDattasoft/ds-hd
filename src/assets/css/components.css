@@ -2018,6 +2018,11 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 
 /* Ticket: «¿Lo cierras también?» al marcar Facturado */
 dialog.facturar-cerrar { width: min(480px, calc(100vw - 32px)); }
+/* Confirmación (data-confirm) al centro de la pantalla, en vez del confirm() del navegador. */
+dialog.confirmar-centro { width: min(460px, calc(100vw - 32px)); padding: var(--space-4, 1.25rem); border: 1px solid var(--color-border); box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
+dialog.confirmar-centro::backdrop { background: rgba(15, 23, 42, .55); }
+.confirmar-centro__texto { margin: 0; font-size: 1.05rem; line-height: 1.45; white-space: pre-line; }
+.confirmar-centro__botones { display: flex; justify-content: flex-end; gap: var(--space-2, .5rem); margin-top: var(--space-4, 1.25rem); }
 dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .facturar-cerrar__botones { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 

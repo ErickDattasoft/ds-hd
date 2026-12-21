@@ -339,13 +339,42 @@
 
   // ── Confirmación en acciones destructivas ───────────────────────────────
   // El botón que envía puede traer su propio aviso (p. ej. «Eliminar definitivo»), que gana al del form.
-  document.addEventListener('submit', function (e) {
+  // Se pregunta con una ventana propia al centro de la pantalla (el confirm() del navegador sale
+  // arriba y pequeño). Se escucha en captura sobre window para ir antes que todos los demás: el
+  // envío se detiene, y si se acepta se vuelve a mandar con el mismo botón.
+  function preguntarAlCentro(msg, alResponder) {
+    if (typeof HTMLDialogElement === 'undefined') { alResponder(window.confirm(msg)); return; }
+    var dlg = document.createElement('dialog');
+    dlg.className = 'card confirmar-centro';
+    dlg.innerHTML = '<p class="confirmar-centro__texto"></p><div class="confirmar-centro__botones">' +
+      '<button type="button" class="btn" data-si>Aceptar</button>' +
+      '<button type="button" class="btn btn--ghost" data-no>Cancelar</button></div>';
+    dlg.querySelector('.confirmar-centro__texto').textContent = msg;
+    var respuesta = false;
+    dlg.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-si]')) { respuesta = true; dlg.close(); }
+      else if (ev.target.closest('[data-no]') || ev.target === dlg) dlg.close(); // clic fuera = cancelar
+    });
+    dlg.addEventListener('close', function () { dlg.remove(); alResponder(respuesta); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    dlg.querySelector('[data-si]').focus();
+  }
+  window.addEventListener('submit', function (e) {
+    var form = e.target;
     var sub = e.submitter;
-    var msg = (sub && sub.getAttribute('data-confirm')) || (e.target.getAttribute && e.target.getAttribute('data-confirm'));
-    if (msg && !window.confirm(msg)) {
-      e.preventDefault();
-    }
-  });
+    var msg = (sub && sub.getAttribute('data-confirm')) || (form.getAttribute && form.getAttribute('data-confirm'));
+    if (!msg) return;
+    if (form.__confirmado) { form.__confirmado = false; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    preguntarAlCentro(msg, function (ok) {
+      if (!ok) return;
+      form.__confirmado = true;
+      if (form.requestSubmit) form.requestSubmit(sub && sub.form === form ? sub : undefined);
+      else form.submit();
+    });
+  }, true);
   // Buscador que filtra una lista: <input data-filtrar-lista="#id"> oculta los renglones
   // `[data-texto]` de ese contenedor que no traen lo escrito (sin acentos ni mayúsculas).
   document.addEventListener('input', function (e) {

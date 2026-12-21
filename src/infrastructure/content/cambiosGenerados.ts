@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "ui",
+    "texto": "las confirmaciones («¿Guardar y mandar el correo?», «¿Enviar a la papelera?»…) salen en una ventana al centro de la pantalla en vez del aviso del navegador de arriba"
+  },
+  {
+    "fecha": "2026-12-21",
     "tipo": "arreglo",
     "area": "ui",
     "texto": "en las tablas solo la flechita ⇅ junto al título ordena la columna (antes cualquier clic en el encabezado cambiaba el orden sin querer)"
@@ -1064,11 +1070,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "el buscador de contacto del ticket nuevo ya busca por empresa, nombre o correo"
   }
 ];
