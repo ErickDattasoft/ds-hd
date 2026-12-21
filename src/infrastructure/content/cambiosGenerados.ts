@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "el listado de Tickets cabe completo en pantallas de laptop (1366–1440 px) y los botones 👁 ✏️ 🗑️ siempre se ven, aunque la pantalla sea angosta"
+  },
+  {
+    "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "tickets 🆕 «Sin empresa creada» para clientes nuevos (sin correo al cliente, filtro propio y se ligan solos al dar de alta la empresa) y la Captura rápida crea los tickets 📝 EN REVISIÓN sin correo, con «Aceptar y enviar correo» o «Aceptar sin correo» en el ticket"

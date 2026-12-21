@@ -24,7 +24,7 @@
   <tr class="{{ 'fila--respondio' if vm.respuestaSinLeer }}{{ ' fila--sla-vencido' if vm.slaEstado == 'vencido' }}">
     <td><a href="/app/tickets/{{ vm.id }}">#{{ vm.numero }}</a></td>
     <td>{% if vm.preTicket %}<a class="badge badge--pre badge--una-linea" href="/app/tickets/{{ vm.id }}" title="EN REVISIÓN: ábrelo, revisa la descripción y acéptalo (con o sin correo al cliente)">📝 En revisión</a> {% endif %}{{ vm.asunto }}{% if vm.respuestaSinLeer %}<br>{{ respondioBadge(vm) }}{% endif %}{% if vm.agenda %}<br>{{ agendaBadge(vm) }}{% endif %}</td>
-    <td><span class="nombre-sensible">{{ vm.empresaNombre or '—' }}</span>{% if vm.empresaPorCrear %}<br><span class="badge badge--info badge--una-linea" title="La empresa aún no está dada de alta: al cliente no le llega ningún correo">🆕 Sin empresa creada</span>{% endif %}{% if vm.contactoNombre %}<br><span class="muted nombre-sensible">{{ vm.contactoNombre }}</span>{% endif %}</td>
+    <td><span class="nombre-sensible">{{ vm.empresaNombre or '—' }}</span>{% if vm.empresaPorCrear %}<br><span class="badge badge--info badge--bloque" title="La empresa aún no está dada de alta: al cliente no le llega ningún correo">🆕 Sin empresa creada</span>{% endif %}{% if vm.contactoNombre %}<br><span class="muted nombre-sensible">{{ vm.contactoNombre }}</span>{% endif %}</td>
     <td>{{ vm.tipo }}{% if vm.sistema %}<br><span class="muted">{{ vm.sistema }}</span>{% endif %}</td>
     <td><span class="{{ vm.prioridad | prioridadClase }}">{{ vm.prioridad }}</span>{% if vm.slaCorto %}<br><span class="badge badge--sm {{ 'badge--danger' if vm.slaEstado == 'vencido' else ('badge--warning' if vm.slaEstado == 'por-vencer' else 'badge--ok') }}" title="{{ vm.slaTexto }}">{{ vm.slaCorto }}</span>{% endif %}</td>
     <td><span class="{{ vm.estado | estadoClase }}">{{ vm.estado }}</span></td>
@@ -134,11 +134,11 @@
 {% endmacro %}
 
 {% macro tablaTickets(tickets, csrfToken, puedeEliminar, puedeEditar) %}
-  <table class="data-table">
+  <table class="data-table tabla-tickets">
     <thead>
       <tr>
         <th>#</th><th>Asunto</th><th>Empresa</th><th>Tipo</th><th>Prioridad</th><th>Estado</th>
-        <th>Facturación</th><th>Agente</th><th>Creado</th><th>Distribuidor</th><th>SLA</th><th data-no-ordenar></th>
+        <th>Facturación</th><th>Agente</th><th>Creado</th><th title="Distribuidor">Distrib.</th><th>SLA</th><th data-no-ordenar class="col-acciones"></th>
       </tr>
     </thead>
     {# `preload` al presionar el clic sobre una fila se va cargando su detalle (no al pasar el mouse: cuota de Firestore), para que

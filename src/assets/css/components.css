@@ -2203,6 +2203,18 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .revision-aviso__botones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .revision-aviso__botones form { margin: 0; }
 .badge--una-linea { white-space: nowrap; display: inline-block; margin-bottom: .15rem; }
+/* Etiqueta que puede partirse en dos renglones sin verse rota (una sola «pastilla» de esquinas redondas). */
+.badge--bloque { display: inline-block; white-space: normal; line-height: 1.25; border-radius: .6rem; margin-top: .15rem; }
+
+/* Listado de tickets: que quepa con todo y botones en pantallas de laptop (1280–1440 px).
+   Menos relleno entre columnas, botones juntos y, por si aun así no cabe, la columna de
+   botones se queda pegada a la orilla derecha mientras se recorre la tabla. */
+.tabla-tickets th, .tabla-tickets td { padding-left: .45rem; padding-right: .45rem; }
+.tabla-tickets td.col-acciones .btn--sm { padding-left: .35rem; padding-right: .35rem; }
+.tabla-tickets td.col-acciones form { margin: 0; }
+.tabla-tickets .col-acciones { position: sticky; right: 0; z-index: 2; background: var(--color-surface); box-shadow: -6px 0 6px -6px rgb(0 0 0 / .25); }
+.tabla-tickets thead th.col-acciones { background: var(--color-surface-2); z-index: 4; }
+.tabla-tickets tbody tr:hover td.col-acciones { background: var(--color-surface-2); }
 .captura-tabla tr.captura-ok td { background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent); }
 .badge--pre { background: var(--warning, #b45309); color: #fff; font-weight: 600; text-decoration: none; }
 
