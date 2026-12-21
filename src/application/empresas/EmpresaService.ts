@@ -97,7 +97,8 @@ export class EmpresaService {
   async actualizar(actor: SessionUser, id: string, datos: DatosEmpresa): Promise<Empresa> {
     this.assertPuedeEscribir(actor);
     const empresa = await this.obtener(id);
-    if (datos.nombre !== empresa.nombre && (await this.repo.existePorNombre(datos.nombre, id))) {
+    // Una archivada (en la papelera o ya unida con otra) con ese nombre no impide renombrar.
+    if (datos.nombre !== empresa.nombre && (await this.repo.existePorNombre(datos.nombre, id, true))) {
       throw new ConflictError(`Ya existe otra empresa llamada "${datos.nombre}"`);
     }
     const ahora = this.clock.now();

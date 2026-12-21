@@ -297,7 +297,9 @@ export class TicketController {
   private async resolverEmpresaId(nombre: string): Promise<string | null> {
     if (!nombre) return null;
     const candidatas = await this.empresasRepo.list({ texto: nombre });
-    return candidatas.find((e) => e.nombre.toLowerCase() === nombre.toLowerCase())?.id ?? null;
+    // Si hay una archivada con el mismo nombre (unida con otra / en la papelera), gana la activa.
+    const iguales = candidatas.filter((e) => e.nombre.toLowerCase() === nombre.toLowerCase());
+    return (iguales.find((e) => e.activa) ?? iguales[0])?.id ?? null;
   }
 
   crearPost = async (req: Request, res: Response): Promise<void> => {

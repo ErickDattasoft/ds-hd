@@ -151,11 +151,11 @@ export class FirestoreEmpresaRepository implements IEmpresaRepository {
     await batch.commit();
   }
 
-  async existePorNombre(nombre: string, exceptoId?: string): Promise<boolean> {
+  async existePorNombre(nombre: string, exceptoId?: string, soloActivas = false): Promise<boolean> {
     const q = await this.db
       .collection(COL)
       .where('nombreLower', '==', nombre.trim().toLowerCase())
       .get();
-    return q.docs.some((d) => d.id !== exceptoId);
+    return q.docs.some((d) => d.id !== exceptoId && (!soloActivas || d.data().activa !== false));
   }
 }

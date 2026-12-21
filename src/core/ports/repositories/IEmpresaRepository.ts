@@ -23,7 +23,8 @@ export interface IEmpresaRepository {
   save(empresa: Empresa): Promise<void>;
   /** Borrado permanente (solo desde la papelera). */
   eliminar(id: string): Promise<void>;
-  existePorNombre(nombre: string, exceptoId?: string): Promise<boolean>;
+  /** ¿Hay otra empresa con ese nombre? Con `soloActivas`, las archivadas (papelera/unidas) no cuentan. */
+  existePorNombre(nombre: string, exceptoId?: string, soloActivas?: boolean): Promise<boolean>;
   /** Empresas activas cuyo aniversario de fundación cae en alguno de esos `MM-DD` (máx. 30). */
   fundacionEn(mesDias: string[]): Promise<Empresa[]>;
 }

@@ -17,6 +17,22 @@ async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, 
 }
 
 describe('empresas y contactos', () => {
+  it('✏️ renombrar a un nombre que solo tiene una empresa archivada sí se deja; con una activa no', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN] });
+    await t.empresaRepo.save(new Empresa({ id: 'e1', nombre: 'REFACCIONARIA PATY' }));
+    const archivada = new Empresa({ id: 'e2', nombre: 'GASPAR JOSE PATRON ZAPATA' });
+    archivada.activa = false;
+    await t.empresaRepo.save(archivada);
+    await t.empresaRepo.save(new Empresa({ id: 'e3', nombre: 'AEPSA' }));
+    const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
+    const ok = await agent.post('/app/empresas/e1').type('form').send({ _csrf: csrf, nombre: 'GASPAR JOSE PATRON ZAPATA' });
+    expect(ok.status).toBe(302);
+    expect(t.empresaRepo.items.get('e1')!.nombre).toBe('GASPAR JOSE PATRON ZAPATA');
+    const mal = await agent.post('/app/empresas/e1').type('form').send({ _csrf: csrf, nombre: 'AEPSA' });
+    expect(mal.status).toBe(422);
+    expect(t.empresaRepo.items.get('e1')!.nombre).toBe('GASPAR JOSE PATRON ZAPATA');
+  });
+
   it('✏️ editar empresa: corrige teléfono y correo del principal y da de alta un alternativo nuevo', async () => {
     const t = makeTestApp({ usuarios: [ADMIN] });
     await t.empresaRepo.save(new Empresa({ id: 'e1', nombre: 'GASPAR JOSE PATRON ZAPATA', contactoPrincipalId: 'c1' }));

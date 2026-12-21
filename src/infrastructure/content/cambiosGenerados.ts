@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
+    "tipo": "arreglo",
+    "area": "empresas",
+    "texto": "ya se puede renombrar una empresa aunque exista una archivada (papelera o unida con otra) con ese nombre; los tickets se ligan a la activa"
+  },
+  {
+    "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "empresas",
     "texto": "al editar una empresa puedes corregir nombre, correo y teléfonos del contacto principal y alternativo, o dar de alta uno nuevo con «➕ Nuevo contacto…»"

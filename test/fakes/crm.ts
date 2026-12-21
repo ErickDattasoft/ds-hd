@@ -42,9 +42,9 @@ export class InMemoryEmpresaRepository implements IEmpresaRepository {
   async fundacionEn(mesDias: string[]): Promise<Empresa[]> {
     return [...this.items.values()].filter((e) => e.activa && e.fechaFundacion && mesDias.includes(e.fechaFundacion.slice(5)));
   }
-  async existePorNombre(nombre: string, exceptoId?: string): Promise<boolean> {
+  async existePorNombre(nombre: string, exceptoId?: string, soloActivas = false): Promise<boolean> {
     return [...this.items.values()].some(
-      (e) => e.nombre.toLowerCase() === nombre.trim().toLowerCase() && e.id !== exceptoId,
+      (e) => e.nombre.toLowerCase() === nombre.trim().toLowerCase() && e.id !== exceptoId && (!soloActivas || e.activa),
     );
   }
 }
