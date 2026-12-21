@@ -40,7 +40,7 @@
     {% for f in filas %}{% if not f.empresaId %}{% set _ = sinEmpresa.push(1) %}{% endif %}{% endfor %}
     <div class="card" data-captura data-tipo="{{ valores.tipo }}" data-nota-id="{{ notaId or '' }}">
       <h2>Revisa antes de crear <span class="muted">({{ filas.length }} notas)</span></h2>
-      <p class="muted">Corrige aquí empresa, asunto, fecha, agente y estado; lo demás (tipo, sistema, prioridad…)
+      <p class="muted">Corrige aquí empresa, asunto, fecha, distribuidor, agente y estado; lo demás (tipo, sistema, prioridad…)
         lo ajustas después en cada ticket con ✏️. Quita la palomita ✓ de lo que no quieras crear.
         <br>Se crean como <strong>📝 Pre-tickets</strong>: los encuentras en <a href="/app/tickets?pre=1">Tickets → 📝 Pre-tickets</a> y al guardarlos con ✏️ Editar quedan como tickets normales.
         {% if sinEmpresa.length %}<br><strong>⚠️ {{ sinEmpresa.length }} sin empresa reconocida</strong>: escríbela o elígela de la lista.{% endif %}</p>
@@ -49,6 +49,7 @@
         <table class="data-table captura-tabla">
           <thead><tr>
             <th title="Crear este">✓</th><th>Empresa</th><th>Asunto</th><th>Fecha</th>
+            {% if not user.distribuidor %}<th>Distribuidor</th>{% endif %}
             {% if puedeAsignar %}<th>Agente</th>{% endif %}<th>Estado</th><th title="Mandar correo al cliente">✉️</th><th>Resultado</th>
           </tr></thead>
           <tbody>
@@ -71,6 +72,11 @@
                   <textarea data-c="descripcion" rows="5" class="sensible">{{ f.texto }}</textarea></details>
               </td>
               <td><input type="date" data-c="fecha" value="{{ f.fecha or hoy }}" max="{{ hoy }}" /></td>
+              {% if not user.distribuidor %}
+              <td><select data-c="distribuidor">
+                {% for d in (config.distribuidores or ['DATTASOFT']) %}<option {{ 'selected' if f.distribuidor == d or (not f.distribuidor and loop.first) }}>{{ d }}</option>{% endfor %}
+              </select></td>
+              {% endif %}
               {% if puedeAsignar %}
               <td><select data-c="agenteUid">
                 <option value="">— Sin asignar —</option>

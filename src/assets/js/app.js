@@ -4902,7 +4902,7 @@
           headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': cookie('x-csrf-token') },
           body: JSON.stringify({
             tipo: tipo, empresaNombre: v('empresaNombre'), asunto: v('asunto'), descripcion: v('descripcion'),
-            fecha: v('fecha'), agenteUid: v('agenteUid'), estado: v('estado'), enviarCorreo: v('enviarCorreo'),
+            fecha: v('fecha'), distribuidor: v('distribuidor'), agenteUid: v('agenteUid'), estado: v('estado'), enviarCorreo: v('enviarCorreo'),
             contactoNombre: v('contactoNombre'), contactoCorreo: v('contactoCorreo'), solicitadoPor: v('solicitadoPor'), sistema: v('sistema'),
             notaId: caja.dataset.notaId || '',
           }),

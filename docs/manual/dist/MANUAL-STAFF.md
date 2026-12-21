@@ -291,7 +291,10 @@ se hizo por teléfono y se anotó a la carrera).
    **«CANUL Y ASOCIADOS - ALFONSO 28/10/2026»**, y abajo lo que pasó. Si alguna no se separa
    bien, pon una línea con `---` entre notas.
 2. Dale **🔍 Separar y revisar**. Todavía **no se crea nada**: sale una tabla con lo que el CRM
-   reconoció (empresa, contacto, agente, fecha y sistema). Corrige lo que haga falta.
+   reconoció (empresa, contacto, distribuidor, agente, fecha y sistema). Corrige lo que haga falta.
+   - El **distribuidor** sale del encabezado: si dice **ALFONSO** (o TONY, XELCRON…, los de
+     *Configuración → Tickets*), el ticket es de ese distribuidor; también entre paréntesis,
+     como «ESPADAS VERA 15/10/2026 (Alfonso)». Si no dice ninguno, queda DATTASOFT.
    - El **agente** es el que dice la nota; si no dice, quien inició sesión (o el que elijas en
      «Agente si la nota no dice»).
    - La **fecha** del ticket es la de la nota (nunca en el futuro).

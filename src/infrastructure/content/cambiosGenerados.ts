@@ -4,6 +4,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 /** Cambios del CRM desde que entró a producción, del más reciente al más viejo. */
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "la Captura rápida reconoce al distribuidor (ALFONSO, TONY…) en el encabezado de la nota, también entre paréntesis, y lo guarda en el ticket; columna Distribuidor para corregirlo"
+  },
+  {
     "fecha": "2026-12-16",
     "tipo": "mejora",
     "area": "versiones",
@@ -986,5 +992,35 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "arreglo",
+    "area": "contactos",
+    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "el buscador de contacto del ticket nuevo ya busca por empresa, nombre o correo"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "nuevo",
+    "area": "kb",
+    "texto": "tercera carpeta «🔑 Licencias clientes» (se indexa aparte de Soporte)"
   }
 ];

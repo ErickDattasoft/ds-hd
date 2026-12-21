@@ -14,6 +14,7 @@ const CAT = {
   ],
   agentes: [{ uid: 'a1', nombre: 'Alfonso Pérez' }, { uid: 'a2', nombre: 'Erick Casas' }],
   sistemas: ['Contabilidad', 'Factura Electrónica', 'Nóminas'],
+  distribuidores: ['DATTASOFT', 'ALFONSO', 'TONY', 'XELCRON'],
 };
 
 const NOTAS = `1/11/2026
@@ -50,14 +51,14 @@ describe('captura rápida de notas', () => {
     expect(separarNotas('Uno sin fecha\nalgo\n---\nDos\notra cosa')).toHaveLength(2);
   });
 
-  it('reconoce empresa, agente, fecha, asunto y sistema', () => {
+  it('reconoce empresa, distribuidor, fecha, asunto y sistema («ALFONSO» es el distribuidor, no el agente)', () => {
     const [canul, rocasa, rocasa2, cedime, tambs] = separarNotas(NOTAS).map((n) => interpretarNota(n, CAT));
-    expect(canul).toMatchObject({ empresaId: 'e1', agenteUid: 'a1', fecha: '2026-10-28', asunto: 'Canulyasociados.ddns.net' });
-    expect(rocasa).toMatchObject({ empresaId: 'e2', fecha: '2026-10-21', asunto: 'Contador Alberto' });
+    expect(canul).toMatchObject({ empresaId: 'e1', distribuidor: 'ALFONSO', agenteUid: null, fecha: '2026-10-28', asunto: 'Canulyasociados.ddns.net' });
+    expect(rocasa).toMatchObject({ empresaId: 'e2', distribuidor: 'ALFONSO', fecha: '2026-10-21', asunto: 'Contador Alberto' });
     expect(rocasa2).toMatchObject({ empresaId: 'e2', asunto: 'Visor de documentos digitales - Dañado' });
-    expect(cedime).toMatchObject({ empresaId: 'e3', agenteUid: 'a1', fecha: '2026-10-21', sistema: 'Factura Electrónica' });
+    expect(cedime).toMatchObject({ empresaId: 'e3', distribuidor: 'ALFONSO', agenteUid: null, fecha: '2026-10-21', sistema: 'Factura Electrónica' });
     expect(cedime!.solicitadoPor).toBe('DRA CINTIA RUIZ');
-    expect(tambs).toMatchObject({ empresaId: 'e4', agenteUid: 'a1', contactoNombre: 'Lily Flores', contactoCorreo: 'lily@tambs.mx' });
+    expect(tambs).toMatchObject({ empresaId: 'e4', distribuidor: 'ALFONSO', agenteUid: null, contactoNombre: 'Lily Flores', contactoCorreo: 'lily@tambs.mx' });
   });
 
   it('empresa desconocida queda vacía (para elegirla en la revisión)', () => {
@@ -65,6 +66,14 @@ describe('captura rápida de notas', () => {
     expect(n.empresaId).toBeNull();
     expect(n.agenteUid).toBe('a2');
     expect(n.solicitadoPor).toBe('FERRETERIA LUPITA');
+    expect(n.distribuidor).toBe('');
+  });
+
+  it('el distribuidor entre paréntesis también cuenta', () => {
+    const a = interpretarNota('ESPADAS VERA 15/10/2026 (Alfonso)\nNóminas nueva terminal', CAT);
+    expect(a).toMatchObject({ distribuidor: 'ALFONSO', agenteUid: null, solicitadoPor: 'ESPADAS VERA', fecha: '2026-10-15' });
+    const b = interpretarNota('Dr ABDALA - (ALFONSO) 13/10/2026\nFactura global', CAT);
+    expect(b).toMatchObject({ distribuidor: 'ALFONSO', solicitadoPor: 'Dr ABDALA' });
   });
 
   it('fechas y descripción', () => {

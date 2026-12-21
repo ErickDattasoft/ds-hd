@@ -128,6 +128,20 @@ describe('🗒️ Mis notas', () => {
     expect(bit.some((b) => b.resumen.includes(`#${c.body.numero}`))).toBe(true);
   });
 
+  it('⚡ Captura rápida: «ALFONSO» en el encabezado sale como distribuidor y el ticket se crea con él', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: 'CANUL Y ASOCIADOS - ALFONSO 28/10/2026\nActualización de nóminas' });
+    expect(rev.text).toContain('data-c="distribuidor"');
+    expect(rev.text).toMatch(/<option selected>ALFONSO<\/option>/);
+
+    const c = await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf)
+      .send({ tipo: 'General', asunto: 'Actualización de nóminas', descripcion: 'Actualización de nóminas en el servidor', estado: 'Resuelto', distribuidor: 'ALFONSO' });
+    expect(c.body.detalle).toBeUndefined();
+    expect(c.body.ok).toBe(true);
+    expect(t.ticketStore.tickets.get(c.body.id)!.distribuidor).toBe('ALFONSO');
+  });
+
   it('🗒️ la nota rápida (Alt+N) está en todas las pantallas', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent } = await login(t.app, SUP.email, SUP.password);

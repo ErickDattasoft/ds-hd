@@ -13,6 +13,8 @@ export interface CatalogosCaptura {
   contactos: readonly { nombre: string; email: string | null; empresaId: string }[];
   agentes: readonly { uid: string; nombre: string }[];
   sistemas: readonly string[];
+  /** Distribuidores del catálogo (ALFONSO, TONY…): si el encabezado nombra uno, el ticket es suyo. */
+  distribuidores?: readonly string[];
 }
 
 /** Borrador de ticket sacado de una nota. */
@@ -26,6 +28,8 @@ export interface NotaInterpretada {
   contactoNombre: string;
   contactoCorreo: string;
   agenteUid: string | null;
+  /** Distribuidor nombrado en el encabezado, tal cual el catálogo; '' = el de siempre (DATTASOFT). */
+  distribuidor: string;
   sistema: string;
   asunto: string;
   /** Lo del encabezado que no se reconoció (p. ej. el nombre de quien llamó). */
@@ -117,17 +121,33 @@ export function interpretarNota(texto: string, cat: CatalogosCaptura): NotaInter
 
   const fecha = fechaDeTexto(encabezado) ?? lineas.map(fechaDeTexto).find(Boolean) ?? null;
 
-  // Pedazos del encabezado separados por « - », sin fechas.
+  // Pedazos del encabezado separados por « - », sin fechas. Lo que va entre paréntesis
+  // («ESPADAS VERA 15/10/2026 (Alfonso)») cuenta como un pedazo aparte.
   const pedazos = encabezado
-    .split(/\s+[-–—]\s+|\s+[-–—]$|^[-–—]\s+/)
+    .replace(/\s*\(([^)]*)\)/g, ' - $1 - ')
+    .split(/(?:\s+[-–—])+\s+|\s+[-–—]$|^[-–—]\s+/)
     .map((p) => p.replace(new RegExp(FECHA.source, 'g'), ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
-  // Agente: un pedazo que es su nombre o empieza con él («Alfonso TRANSFORMADORES…»).
+  // Distribuidor (va antes que el agente: «ALFONSO» en una nota es el distribuidor) y agente:
+  // un pedazo que es su nombre o empieza con él («Alfonso TRANSFORMADORES…»).
+  let distribuidor = '';
   let agenteUid: string | null = null;
   const restantes: string[] = [];
   for (const p of pedazos) {
     const np = normalizar(p);
+    if (!distribuidor) {
+      const d = (cat.distribuidores ?? []).find((x) => {
+        const nd = normalizar(x);
+        return nd.length >= 3 && (np === nd || np.startsWith(`${nd} `));
+      });
+      if (d) {
+        distribuidor = d;
+        const resto = p.split(/\s+/).slice(normalizar(d).split(' ').length).join(' ').trim();
+        if (resto) restantes.push(resto);
+        continue;
+      }
+    }
     if (!agenteUid) {
       const ag = cat.agentes.find((a) => {
         const na = normalizar(a.nombre);
@@ -226,6 +246,7 @@ export function interpretarNota(texto: string, cat: CatalogosCaptura): NotaInter
     contactoNombre,
     contactoCorreo,
     agenteUid,
+    distribuidor,
     sistema,
     asunto,
     solicitadoPor,

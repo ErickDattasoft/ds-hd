@@ -423,6 +423,7 @@ export class TicketController {
           contactos: contactos.map((c) => ({ nombre: c.nombre, email: c.email ?? null, empresaId: c.empresaId })),
           agentes: d.agentes,
           sistemas: d.config.sistemas,
+          distribuidores: d.config.distribuidores ?? [],
         }),
       )
       .map((f) => ({ ...f, agenteUid: f.agenteUid ?? agenteDefecto }));
@@ -467,6 +468,8 @@ export class TicketController {
         contactoNombre: str(b.contactoNombre) || null,
         contactoCorreo: str(b.contactoCorreo) || null,
         solicitadoPor: str(b.solicitadoPor) || null,
+        // Quien es de un distribuidor siempre crea con el suyo (lo fuerza CrearTicketService).
+        distribuidor: str(b.distribuidor).trim() || null,
         estadoFacturacion: 'no_facturado',
         fechaCreacion,
         preTicket: true,
