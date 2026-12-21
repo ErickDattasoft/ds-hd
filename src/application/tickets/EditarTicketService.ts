@@ -171,6 +171,29 @@ export class EditarTicketService {
     return ticket;
   }
 
+  /** 📝 «Poner EN REVISIÓN» desde el ⋯ del listado: el ticket vuelve a quedar pendiente de revisar. */
+  async ponerEnRevision(input: { actor: SessionUser; ticketId: string }): Promise<Ticket> {
+    if (!input.actor.permisos.includes('tickets:editar')) {
+      throw new ForbiddenError('No puedes editar tickets');
+    }
+    const ticket = await this.tickets.findById(input.ticketId);
+    if (!ticket) throw new NotFoundError('Ticket', input.ticketId);
+    if (!ticketVisiblePara(ticket, input.actor)) {
+      throw new ForbiddenError('Solo puedes editar tickets asignados a ti');
+    }
+    if (ticket.preTicket || ticket.eliminadoPorAdmin) return ticket;
+    const ahora = this.clock.now();
+    ticket.ponerEnRevision(ahora);
+    await this.tickets.save(ticket);
+    await registrarEvento(this.tickets, this.ids, ticket.id, {
+      tipo: 'nota',
+      resumen: 'Puesto EN REVISIÓN',
+      actor: input.actor,
+      at: ahora,
+    });
+    return ticket;
+  }
+
   /** Valores comparables de los campos editables, para anotar en la actividad qué cambió. */
   private foto(t: Ticket): Record<string, string> {
     return {

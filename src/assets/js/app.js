@@ -329,6 +329,14 @@
       .catch(function () {});
   });
 
+  // ── Acciones del ⋯ del listado (Revisado / Poner EN REVISIÓN): regresan a la misma lista ──
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest && e.target.closest('[data-volver-aqui]');
+    if (!f) return;
+    var campo = f.querySelector('input[name=volver]');
+    if (campo) campo.value = location.pathname + location.search;
+  }, true);
+
   // ── Confirmación en acciones destructivas ───────────────────────────────
   // El botón que envía puede traer su propio aviso (p. ej. «Eliminar definitivo»), que gana al del form.
   document.addEventListener('submit', function (e) {

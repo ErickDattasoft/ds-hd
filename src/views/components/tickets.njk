@@ -39,7 +39,25 @@
         <summary class="btn btn--ghost btn--sm" title="Acciones del ticket #{{ vm.numero }}" aria-label="Acciones del ticket #{{ vm.numero }}">⋯</summary>
         <div class="acciones-menu__lista" role="menu">
           <a role="menuitem" href="/app/tickets/{{ vm.id }}">👁 Ver detalle</a>
-          {% if puedeEditar and not vm.eliminadoPorAdmin %}<a role="menuitem" href="/app/tickets/{{ vm.id }}/editar">✏️ Editar</a>{% endif %}
+          {% if puedeEditar and not vm.eliminadoPorAdmin %}<a role="menuitem" href="/app/tickets/{{ vm.id }}/editar">✏️ Editar</a>
+            {% if vm.preTicket %}
+            {% if vm.puedeCorreoCliente %}
+            <form method="post" action="/app/tickets/{{ vm.id }}/aceptar-revision" data-volver-aqui data-confirm="¿Dar por revisado el #{{ vm.numero }} y mandarle el correo al cliente?">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" /><input type="hidden" name="volver" value="" /><input type="hidden" name="correo" value="1" />
+              <button role="menuitem" type="submit" title="Ya está bien: quita EN REVISIÓN y le manda el correo al cliente">✅ Revisado (enviar correo)</button>
+            </form>
+            {% endif %}
+            <form method="post" action="/app/tickets/{{ vm.id }}/aceptar-revision" data-volver-aqui>
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" /><input type="hidden" name="volver" value="" />
+              <button role="menuitem" type="submit" title="Ya está bien: quita EN REVISIÓN sin mandarle correo al cliente">✅ Revisado (sin correo)</button>
+            </form>
+            {% else %}
+            <form method="post" action="/app/tickets/{{ vm.id }}/poner-en-revision" data-volver-aqui>
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" /><input type="hidden" name="volver" value="" />
+              <button role="menuitem" type="submit" title="Lo marca como pendiente de revisar">📝 Poner EN REVISIÓN</button>
+            </form>
+            {% endif %}
+          {% endif %}
           {% if ultimoFolio and vm.numero == ultimoFolio %}
             <form method="post" action="/app/tickets/{{ vm.id }}/liberar-folio" data-confirm="¿Eliminar por completo el ticket #{{ vm.numero }}? No queda «eliminado por administrador» y el siguiente ticket nuevo usará el folio #{{ vm.numero }}. No se puede deshacer.">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

@@ -798,8 +798,23 @@ export class TicketController {
    * primero se manda (si no se puede, sigue en revisión y se avisa) y luego se acepta.
    */
   aceptarRevisionPost = async (req: Request, res: Response): Promise<void> => {
-    res.redirect(await this.aceptarRevisionYDestino(req.user!, str(req.params.id), str(req.body?.correo) === '1'));
+    const destino = await this.aceptarRevisionYDestino(req.user!, str(req.params.id), str(req.body?.correo) === '1');
+    // Si el correo no se pudo mandar, se va al ticket para que se vea el aviso.
+    res.redirect(destino.includes('correo-sin-destinatario') ? destino : (this.volverALista(req) ?? destino));
   };
+
+  /** 📝 «Poner EN REVISIÓN» (menú ⋯ del listado). */
+  ponerEnRevisionPost = async (req: Request, res: Response): Promise<void> => {
+    const id = str(req.params.id);
+    await this.editar.ponerEnRevision({ actor: req.user!, ticketId: id });
+    res.redirect(this.volverALista(req) ?? `/app/tickets/${id}`);
+  };
+
+  /** Si la acción salió del ⋯ del listado, regresa a la misma lista (con sus filtros). */
+  private volverALista(req: Request): string | null {
+    const v = str(req.body?.volver);
+    return v.startsWith('/app/tickets') && !v.startsWith('//') ? v : null;
+  }
 
   /**
    * Acepta la revisión (y, si se pidió, primero manda el correo al cliente; si no se puede, el

@@ -448,6 +448,12 @@ export class Ticket {
     this.preTicket = false;
   }
 
+  /** 📝 Lo regresa a EN REVISIÓN (pendiente de revisar antes de darlo por bueno). */
+  ponerEnRevision(ahora: Date): void {
+    this.preTicket = true;
+    this.updatedAt = ahora;
+  }
+
   desasignar(ahora: Date): void {
     this.agenteAsignadoUid = null;
     this.agenteAsignadoNombre = null;

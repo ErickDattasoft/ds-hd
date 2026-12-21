@@ -30,6 +30,8 @@ export interface TicketVM {
   eliminadoPorAdmin: boolean;
   /** 🆕 «Sin empresa creada» (ver `TicketProps.empresaPorCrear`). */
   empresaPorCrear: boolean;
+  /** Hay a quién mandarle el correo al aceptar la revisión (correo de contacto y empresa dada de alta). */
+  puedeCorreoCliente: boolean;
   numero: number;
   asunto: string;
   estado: string;
@@ -110,6 +112,7 @@ export function ticketVM(t: Ticket, ahora: Date): TicketVM {
     preTicket: t.preTicket,
     eliminadoPorAdmin: t.eliminadoPorAdmin,
     empresaPorCrear: t.empresaPorCrear,
+    puedeCorreoCliente: !!t.contactoCorreo && !t.empresaPorCrear,
     estado: t.estado,
     prioridad: t.prioridad,
     tipo: t.tipo,

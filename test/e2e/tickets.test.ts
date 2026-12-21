@@ -1186,6 +1186,38 @@ describe('⚡ captura rápida', () => {
     expect(lista.text).toContain(`el siguiente ticket nuevo vuelve a usar el folio #${b.numero}`);
   });
 
+  it('📝 menú ⋯ del listado: «Revisado (sin correo)», «Revisado (enviar correo)» y «Poner EN REVISIÓN»', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'CANUL Y ASOCIADOS' }));
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const crear = async (asunto: string, contactoCorreo: string) =>
+      (await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({
+        tipo: 'General', empresaNombre: 'CANUL Y ASOCIADOS', asunto, descripcion: 'Se actualizó Nóminas en el servidor',
+        contactoNombre: 'Ana Canul', contactoCorreo,
+      })).body.id as string;
+    const a = await crear('Actualización de nóminas', 'ana@canul.mx');
+    const b = await crear('Descargas de XML', '');
+    const lista = (await agent.get('/app/tickets?pre=1')).text;
+    expect(lista).toContain('✅ Revisado (sin correo)');
+    expect(lista.match(/Revisado \(enviar correo\)/g)).toHaveLength(1); // solo el que tiene correo
+
+    const r1 = await agent.post(`/app/tickets/${a}/aceptar-revision`).type('form').send({ _csrf: csrf, correo: '1', volver: '/app/tickets?pre=1' });
+    expect(r1.headers.location).toBe('/app/tickets?pre=1');
+    expect(t.ticketStore.tickets.get(a)!.preTicket).toBe(false);
+    expect(t.emailSender.enviados.some((m) => m.para.some((p) => p.email === 'ana@canul.mx'))).toBe(true);
+
+    const antes = t.emailSender.enviados.length;
+    await agent.post(`/app/tickets/${b}/aceptar-revision`).type('form').send({ _csrf: csrf, volver: '/app/tickets' });
+    expect(t.ticketStore.tickets.get(b)!.preTicket).toBe(false);
+    expect(t.emailSender.enviados.length).toBe(antes);
+
+    expect((await agent.get('/app/tickets')).text).toContain('📝 Poner EN REVISIÓN');
+    const r3 = await agent.post(`/app/tickets/${b}/poner-en-revision`).type('form').send({ _csrf: csrf, volver: '//malo.com' });
+    expect(r3.headers.location).toBe(`/app/tickets/${b}`);
+    expect(t.ticketStore.tickets.get(b)!.preTicket).toBe(true);
+    expect(t.emailSender.enviados.length).toBe(antes);
+  });
+
   it('🆕 empresa escrita a mano que no existe: «Sin empresa creada», sin correo al cliente, y se liga sola al darla de alta', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

@@ -316,6 +316,10 @@ En **✏️ Editar** de un ticket EN REVISIÓN puedes corregir y aceptar en un s
 **💾 Guardar y enviar correo** (guarda, acepta y le manda el correo), **💾 Guardar sin correo**
 (guarda y acepta sin escribirle) o **💾 Solo guardar** (guarda y sigue en revisión).
 
+Desde el listado, el menú **⋯** de cada ticket también tiene **✅ Revisado (enviar correo)**,
+**✅ Revisado (sin correo)** y, en los que ya no están en revisión, **📝 Poner EN REVISIÓN** para
+dejarlos pendientes de revisar.
+
 ## 🆕 Tickets de clientes sin empresa creada
 
 En **cualquier ticket** (Nuevo ticket o Captura rápida) puedes escribir el nombre de una empresa
