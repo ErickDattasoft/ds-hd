@@ -1849,7 +1849,8 @@ dialog.corrector-ia { width: min(760px, calc(100vw - 32px)); max-height: 88vh; o
 /* Ticket nuevo: contacto elegido resumido en una tarjeta. */
 .contacto-tarjeta { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 14px; margin: 4px 0 8px; border: 1px solid var(--success); border-radius: 8px;
-  background: color-mix(in srgb, var(--success) 10%, transparent); }
+  background: color-mix(in srgb, var(--success) 10%, transparent); cursor: pointer; }
+.contacto-tarjeta:hover { background: color-mix(in srgb, var(--success) 18%, transparent); }
 
 /* ── Invitación (página general de evento y link personal) ──────────────────
    Bloques cortos tipo tarjeta, uno por tema; sin adornos: el flayer pone el color. */

@@ -42,13 +42,13 @@
         {% for e in empresasSinContacto %}<option value="{{ e }}" data-empresa="{{ e }}" data-solo-empresa="1">🏢 empresa sin contactos registrados</option>{% endfor %}
       </datalist>
       {% set conContacto = valores.contactoNombre or valores.contactoCorreo or valores.empresaNombre %}
-      <div class="contacto-tarjeta" data-c-tarjeta {{ '' if conContacto else 'hidden' }}>
+      <div class="contacto-tarjeta" data-c-tarjeta title="Clic para cambiar el contacto, su correo o la empresa" {{ '' if conContacto else 'hidden' }}>
         <div>
           <strong data-c-t-nombre>✔ {{ valores.contactoNombre or '(sin nombre)' }}</strong>
           <span data-c-t-empresa>{{ ' · ' + valores.empresaNombre if valores.empresaNombre }}</span><br />
           <span class="muted" data-c-t-correo>{{ valores.contactoCorreo or 'sin correo' }}</span>
         </div>
-        <button type="button" class="btn btn--ghost btn--sm" data-c-cambiar>✏️ Cambiar</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-c-cambiar>✏️ Cambiar contacto</button>
       </div>
       <div class="form-grid" data-c-campos hidden>
         <label class="field"><span>Contacto</span><input name="contactoNombre" value="{{ valores.contactoNombre }}" data-c-nombre placeholder="Nombre del contacto" /></label>

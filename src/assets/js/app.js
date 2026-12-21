@@ -1743,7 +1743,8 @@
   }
   // ✏️ Cambiar: vuelve a mostrar el buscador y los campos para corregir o elegir a otro.
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-c-cambiar]');
+    // Toda la tarjeta verde sirve (no solo el botón): antes había que atinarle a «Cambiar».
+    var btn = e.target.closest && (e.target.closest('[data-c-cambiar]') || e.target.closest('[data-c-tarjeta]'));
     if (!btn) return;
     var wrap = btn.closest('[data-contacto-picker]');
     wrap.querySelector('[data-c-tarjeta]').hidden = true;

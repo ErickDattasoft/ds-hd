@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
     "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "en el ticket, la barra verde del contacto se abre con un clic en cualquier parte (no solo en «Cambiar»), y el botón ahora dice «Cambiar contacto»"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
     "area": "ui",
     "texto": "las confirmaciones («¿Guardar y mandar el correo?», «¿Enviar a la papelera?»…) salen en una ventana al centro de la pantalla en vez del aviso del navegador de arriba"
   },
@@ -1064,11 +1070,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "arreglo",
     "area": "tickets",
     "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "tickets",
-    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
   }
 ];
