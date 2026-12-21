@@ -2199,6 +2199,10 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 [data-theme="dark"] .captura-empresa-aviso { color: #fbbf24; }
 [data-theme="dark"] .captura-empresa-aviso.es-nueva { color: #60a5fa; }
 .captura-empresa-aviso:empty { display: none; }
+.revision-aviso p { margin: 0 0 .5rem; }
+.revision-aviso__botones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.revision-aviso__botones form { margin: 0; }
+.badge--una-linea { white-space: nowrap; display: inline-block; margin-bottom: .15rem; }
 .captura-tabla tr.captura-ok td { background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent); }
 .badge--pre { background: var(--warning, #b45309); color: #fff; font-weight: 600; text-decoration: none; }
 

@@ -1031,7 +1031,7 @@ describe('«¿Ya se facturó?» al cerrar', () => {
 });
 
 describe('⚡ captura rápida', () => {
-  it('pegar notas → revisar → crear pre-tickets con su fecha, agente y estado; Editar los confirma', async () => {
+  it('pegar notas → revisar → crear EN REVISIÓN con su fecha, agente y estado; Editar no los acepta, «Aceptar» sí', async () => {
     const t = makeTestApp({ usuarios: [SUP, AG] });
     t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'CANUL Y ASOCIADOS' }));
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
@@ -1057,7 +1057,7 @@ describe('⚡ captura rápida', () => {
         descripcion: 'CANUL Y ASOCIADOS - AGENTE 28/10/2026\n\nNo abre la contabilidad', fecha: '2026-10-28',
         agenteUid: AG.uid, estado: 'Resuelto', enviarCorreo: false,
       });
-    expect(r.body).toMatchObject({ ok: true, correo: false });
+    expect(r.body).toMatchObject({ ok: true });
     const tk = t.ticketStore.tickets.get(r.body.id)!;
     expect(tk).toMatchObject({ estado: 'Resuelto', empresaId: 'e1', agenteAsignadoUid: AG.uid, preTicket: true });
     expect(tk.createdAt.toISOString()).toBe('2026-10-28T18:00:00.000Z');
@@ -1065,7 +1065,7 @@ describe('⚡ captura rápida', () => {
     expect(t.emailSender.enviados).toHaveLength(0);
 
     const lista = await agent.get('/app/tickets?pre=1');
-    expect(lista.text).toContain('📝 Pre-ticket');
+    expect(lista.text).toContain('📝 En revisión');
 
     const mal = await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({ tipo: 'General', asunto: 'x' });
     expect(mal.status).toBe(422);
@@ -1074,7 +1074,60 @@ describe('⚡ captura rápida', () => {
       _csrf: csrf, asunto: tk.asunto, descripcion: 'No abre la contabilidad', tipo: 'General', prioridad: 'Media',
       empresaNombre: 'CANUL Y ASOCIADOS',
     });
+    expect(t.ticketStore.tickets.get(tk.id)!.preTicket).toBe(true);
+    const det = await agent.get(`/app/tickets/${tk.id}`);
+    expect(det.text).toContain('EN REVISIÓN');
+    expect(det.text).toContain('Aceptar sin correo');
+    expect(det.text).not.toContain('Aceptar y enviar correo al cliente'); // no tiene correo de contacto
+
+    await agent.post(`/app/tickets/${tk.id}/aceptar-revision`).type('form').send({ _csrf: csrf });
     expect(t.ticketStore.tickets.get(tk.id)!.preTicket).toBe(false);
+    expect(t.emailSender.enviados).toHaveLength(0);
+  });
+
+  it('📝 «Aceptar y enviar correo» le manda el correo al cliente y quita EN REVISIÓN', async () => {
+    const t = makeTestApp({ usuarios: [SUP, AG] });
+    t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'CANUL Y ASOCIADOS' }));
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const r = await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({
+      tipo: 'General', empresaNombre: 'CANUL Y ASOCIADOS', asunto: 'Actualización de nóminas', descripcion: 'Se actualizó Nóminas en el servidor',
+      contactoNombre: 'Ana Canul', contactoCorreo: 'ana@canul.mx', estado: 'Resuelto', enviarCorreo: true,
+    });
+    expect(t.emailSender.enviados).toHaveLength(0); // al crear nunca sale correo
+    const det = await agent.get(`/app/tickets/${r.body.id}`);
+    expect(det.text).toContain('Aceptar y enviar correo al cliente');
+
+    const ok = await agent.post(`/app/tickets/${r.body.id}/aceptar-revision`).type('form').send({ _csrf: csrf, correo: '1' });
+    expect(ok.headers.location).toContain('aviso=revision-con-correo');
+    expect(t.ticketStore.tickets.get(r.body.id)!.preTicket).toBe(false);
+    expect(t.emailSender.enviados.some((m) => m.para.some((p) => p.email === 'ana@canul.mx'))).toBe(true);
+  });
+
+  it('🆕 empresa escrita a mano que no existe: «Sin empresa creada», sin correo al cliente, y se liga sola al darla de alta', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const c = await agent.post('/app/tickets').type('form').send({
+      _csrf: csrf, asunto: 'Instalación de Contabilidad', descripcion: 'Instalar Contabilidad en el servidor', tipo: 'General', prioridad: 'Media',
+      empresaNombre: 'Emeritas', contactoNombre: 'Laura', contactoCorreo: 'laura@emeritas.mx', cc: 'jefe@emeritas.mx', enviarCorreo: 'on',
+    });
+    expect(c.status).toBe(302);
+    const tk = [...t.ticketStore.tickets.values()][0]!;
+    expect(tk).toMatchObject({ empresaId: null, empresaPorCrear: true });
+    const alCliente = t.emailSender.enviados.flatMap((m) => [...m.para, ...(m.cc ?? []), ...(m.cco ?? [])]).map((d) => d.email);
+    expect(alCliente).not.toContain('laura@emeritas.mx');
+    expect(alCliente).not.toContain('jefe@emeritas.mx');
+
+    const lista = await agent.get('/app/tickets?sinEmpresa=1');
+    expect(lista.text).toContain('🆕 Sin empresa creada');
+    expect(lista.text).toContain('Instalación de Contabilidad');
+    const det = await agent.get(`/app/tickets/${tk.id}`);
+    expect(det.text).toContain(`/app/empresas/nueva?nombre=EMERITAS&ticket=${tk.id}`);
+
+    const alta = await agent.post('/app/empresas').type('form').send({ _csrf: csrf, nombre: 'EMERITAS', volverTicket: tk.id });
+    expect(alta.headers.location).toBe(`/app/tickets/${tk.id}?aviso=empresa-ligada`);
+    const ligado = t.ticketStore.tickets.get(tk.id)!;
+    expect(ligado.empresaPorCrear).toBe(false);
+    expect(ligado.empresaId).not.toBeNull();
   });
 
   it('la descripción del pre-ticket lleva la firma del agente (o la de quien captura si no hay agente)', async () => {

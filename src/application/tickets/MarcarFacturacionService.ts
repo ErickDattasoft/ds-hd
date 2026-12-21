@@ -114,7 +114,8 @@ export class MarcarFacturacionService {
     ahora: Date,
   ): Promise<void> {
     const correo = ticket.contactoCorreo?.trim();
-    if (!correo) return;
+    // 🆕 «Sin empresa creada»: nunca se le escribe al cliente.
+    if (!correo || ticket.empresaPorCrear) return;
     const cfg = await this.config.obtenerTickets();
     const responder = cfg.correosNotificacion.map((c) => c.trim()).find((c) => c.includes('@'));
     const e = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

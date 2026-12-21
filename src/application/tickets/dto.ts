@@ -48,6 +48,8 @@ export interface CrearTicketInput {
   agente?: { uid: string; nombre: string } | null;
   /** Nace como pre-ticket (captura rápida) hasta que alguien lo revise. */
   preTicket?: boolean;
+  /** 🆕 La empresa escrita aún no existe (ver `TicketProps.empresaPorCrear`). */
+  empresaPorCrear?: boolean;
 }
 
 /** Datos para programar (o cancelar) la atención de un ticket. */

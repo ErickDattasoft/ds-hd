@@ -7,7 +7,8 @@
     <div class="page-head__actions">
       <a class="btn btn--sm" href="/app/tickets/nuevo">Nuevo ticket</a>
       <a class="btn btn--sm btn--secondary" href="/app/tickets/captura" title="Pegar varias notas y crear muchos tickets de una vez">⚡ Captura rápida</a>
-      <a class="btn btn--sm {{ 'btn--secondary' if filtro.pre != '1' }}" href="/app/tickets{{ '' if filtro.pre == '1' else '?pre=1' }}" title="Tickets de la captura rápida que falta revisar">📝 Pre-tickets</a>
+      <a class="btn btn--sm {{ 'btn--secondary' if filtro.pre != '1' }}" href="/app/tickets{{ '' if filtro.pre == '1' else '?pre=1' }}" title="Tickets de la captura rápida que falta revisar y aceptar">📝 En revisión</a>
+      <a class="btn btn--sm {{ 'btn--secondary' if filtro.sinEmpresa != '1' }}" href="/app/tickets{{ '' if filtro.sinEmpresa == '1' else '?sinEmpresa=1' }}" title="Tickets de clientes nuevos cuya empresa aún no está dada de alta (no les llega correo)">🆕 Sin empresa creada</a>
       <a class="btn btn--sm {{ 'btn--secondary' if filtro.agenda != '1' }}" href="/app/tickets{{ '' if filtro.agenda == '1' else '?agenda=1' }}">📅 Agenda</a>
       <a class="btn btn--sm btn--secondary" href="/app/tickets/tablero">Tablero</a>
       <a class="btn btn--sm btn--secondary" href="/app/tickets/mis-asignados">Mis asignados</a>

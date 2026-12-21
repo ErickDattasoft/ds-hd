@@ -131,6 +131,7 @@ export class TicketController {
       ...(q.agenda === '1' ? { soloProgramados: true } : {}),
       ...(q.platica === '1' ? { conPlatica: true } : {}),
       ...(q.pre === '1' ? { preTicket: true } : {}),
+      ...(q.sinEmpresa === '1' ? { empresaPorCrear: true } : {}),
       archivado: false,
     };
   }
@@ -305,6 +306,7 @@ export class TicketController {
         .filter(Boolean);
     try {
       const empresaNombre = str(b.empresaNombre) || null;
+      const empresaId = empresaNombre ? await this.resolverEmpresaId(empresaNombre) : null;
       const ticket = await this.crear.ejecutar({
         actor: req.user!,
         asunto: str(b.asunto),
@@ -315,8 +317,10 @@ export class TicketController {
         ...(b.distribuidor !== undefined ? { distribuidor: str(b.distribuidor) || null } : {}),
         grupo: str(b.grupo) || null,
         estado: str(b.estado) || null,
-        empresaId: empresaNombre ? await this.resolverEmpresaId(empresaNombre) : null,
+        empresaId,
         empresaNombre,
+        // 🆕 Escrita a mano y aún no dada de alta: queda «Sin empresa creada» (sin correo al cliente).
+        empresaPorCrear: !!empresaNombre && !empresaId,
         contactoNombre: str(b.contactoNombre) || null,
         contactoCorreo: str(b.contactoCorreo) || null,
         solicitadoPor: str(b.solicitadoPor) || null,
@@ -446,6 +450,7 @@ export class TicketController {
     const actor = req.user!;
     try {
       const empresaNombre = str(b.empresaNombre).trim() || null;
+      const empresaId = empresaNombre ? await this.resolverEmpresaId(empresaNombre) : null;
       const fecha = /^\d{4}-\d{2}-\d{2}$/.test(str(b.fecha)) ? str(b.fecha) : '';
       const ahora = this.clock.now();
       // La fecha de la nota a mediodía (hora de México); nunca en el futuro.
@@ -463,8 +468,9 @@ export class TicketController {
         prioridad: parsePrioridad('Media'),
         sistema: str(b.sistema) || null,
         estado: str(b.estado) || null,
-        empresaId: empresaNombre ? await this.resolverEmpresaId(empresaNombre) : null,
+        empresaId,
         empresaNombre,
+        empresaPorCrear: !!empresaNombre && !empresaId,
         contactoNombre: str(b.contactoNombre) || null,
         contactoCorreo: str(b.contactoCorreo) || null,
         solicitadoPor: str(b.solicitadoPor) || null,
@@ -475,13 +481,8 @@ export class TicketController {
         preTicket: true,
         agente: agente ? { uid: agente.uid, nombre: agente.nombre } : null,
       });
-      let correo = false;
-      if (b.enviarCorreo === true || b.enviarCorreo === 'on') {
-        correo = await this.reenviarCorreo
-          .ejecutar({ actor, ticketId: ticket.id, esReenvio: false, soloEquipo: false })
-          .then(() => true)
-          .catch(() => false);
-      }
+      // 📝 Nace EN REVISIÓN y sin correo: el correo al cliente sale hasta «✅ Aceptar y enviar
+      // correo» en el ticket, ya con la descripción revisada.
       if (str(b.notaId) && this.notasPersonales) {
         const persona = { uid: actor.uid, nombre: actor.nombre };
         const imagenes = await this.notasPersonales
@@ -503,7 +504,7 @@ export class TicketController {
           }
         }
       }
-      res.json({ ok: true, id: ticket.id, numero: ticket.numero, correo });
+      res.json({ ok: true, id: ticket.id, numero: ticket.numero });
     } catch (err) {
       res.status(422).json({ ok: false, detalle: err instanceof Error ? err.message : 'No se pudo crear' });
     }
@@ -780,6 +781,32 @@ export class TicketController {
       if (!(err instanceof ValidationError)) throw err;
       res.redirect(`/app/tickets/${id}?aviso=correo-sin-destinatario`);
     }
+  };
+
+  /**
+   * 📝 «✅ Aceptar y enviar correo» / «✅ Aceptar sin correo» de un ticket EN REVISIÓN. Con correo,
+   * primero se manda (si no se puede, sigue en revisión y se avisa) y luego se acepta.
+   */
+  aceptarRevisionPost = async (req: Request, res: Response): Promise<void> => {
+    const id = str(req.params.id);
+    const actor = req.user!;
+    const conCorreo = str(req.body?.correo) === '1';
+    let enviadoA: string[] = [];
+    if (conCorreo) {
+      try {
+        ({ enviadoA } = await this.reenviarCorreo.ejecutar({ actor, ticketId: id, esReenvio: false, alCliente: true }));
+      } catch (err) {
+        if (!(err instanceof ValidationError)) throw err;
+        res.redirect(`/app/tickets/${id}?aviso=correo-sin-destinatario`);
+        return;
+      }
+    }
+    await this.editar.aceptarRevision({ actor, ticketId: id, conCorreo });
+    res.redirect(
+      conCorreo
+        ? `/app/tickets/${id}?aviso=revision-con-correo&a=${encodeURIComponent(enviadoA.join(', '))}`
+        : `/app/tickets/${id}?aviso=revision-aceptada`,
+    );
   };
 
   adjuntoSubirPost = async (req: Request, res: Response): Promise<void> => {

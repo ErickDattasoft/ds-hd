@@ -36,6 +36,8 @@ export interface FiltroTickets {
   conPlatica?: boolean;
   /** `true` = solo pre-tickets de la captura rápida, por revisar. */
   preTicket?: boolean;
+  /** Solo los 🆕 «Sin empresa creada» (ver `TicketProps.empresaPorCrear`). */
+  empresaPorCrear?: boolean;
   /**
    * Solo tickets de este distribuidor (filtro de la lista o restricción del usuario). Los
    * tickets de antes del campo no lo traen y cuentan como DATTASOFT.

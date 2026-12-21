@@ -138,6 +138,13 @@ export interface TicketProps {
   conPlatica?: boolean;
   /** Pre-ticket de la «⚡ Captura rápida»: falta revisarlo; se quita al guardar con ✏️ Editar. */
   preTicket?: boolean;
+  /**
+   * 🆕 «Sin empresa creada»: se capturó con el nombre de una empresa que aún no está dada de alta
+   * (cliente nuevo que no ha pasado sus datos). No le llega ningún correo al cliente y se quita
+   * sola al ligarlo a una empresa. Los tickets de antes (p. ej. migrados sin empresa ligada) no la
+   * traen, así que a ellos no les cambia nada.
+   */
+  empresaPorCrear?: boolean;
   /** Folio de un ticket que se eliminó: se conserva para que la numeración siga consecutiva. */
   eliminadoPorAdmin?: boolean;
 }
@@ -206,6 +213,8 @@ export class Ticket {
   conPlatica: boolean;
   /** Ver `TicketProps.preTicket`. */
   preTicket: boolean;
+  /** Ver `TicketProps.empresaPorCrear`. */
+  empresaPorCrear: boolean;
   eliminadoPorAdmin: boolean;
 
   constructor(props: TicketProps) {
@@ -275,6 +284,7 @@ export class Ticket {
     this.archivado = props.archivado ?? false;
     this.conPlatica = props.conPlatica ?? false;
     this.preTicket = props.preTicket ?? false;
+    this.empresaPorCrear = (props.empresaPorCrear ?? false) && !props.empresaId && !!props.empresaNombre?.trim();
     this.eliminadoPorAdmin = props.eliminadoPorAdmin ?? false;
   }
 
@@ -340,6 +350,7 @@ export class Ticket {
     agenda?: AgendaTicket | null;
     horasSla?: number;
     preTicket?: boolean;
+    empresaPorCrear?: boolean;
     ahora: Date;
   }): Ticket {
     if (input.asunto.trim().length < 3) {
@@ -424,6 +435,14 @@ export class Ticket {
     this.updatedAt = ahora;
   }
 
+  /** 🆕 Ya se dio de alta su empresa: el ticket queda ligado a ella y deja de estar «por crear». */
+  ligarEmpresa(empresaId: string, empresaNombre: string, ahora: Date): void {
+    this.empresaId = empresaId;
+    this.empresaNombre = nombreEmpresa(empresaNombre);
+    this.empresaPorCrear = false;
+    this.updatedAt = ahora;
+  }
+
   /** El pre-ticket ya se revisó: queda como ticket normal. */
   confirmarPreTicket(): void {
     this.preTicket = false;
@@ -477,8 +496,13 @@ export class Ticket {
     if (datos.distribuidor !== undefined) this.distribuidor = normalizarDistribuidor(datos.distribuidor);
     this.prioridad = datos.prioridad;
     this.grupo = datos.grupo?.trim() || null;
+    const nombreAntes = this.empresaNombre;
     this.empresaId = datos.empresaId;
     this.empresaNombre = datos.empresaNombre?.trim() ? nombreEmpresa(datos.empresaNombre) : null;
+    // 🆕 Ligado a una empresa (o sin empresa) ya no está «por crear»; un nombre nuevo escrito a
+    // mano que no existe sí lo queda. Si el nombre no cambió, se respeta lo que tenía.
+    if (this.empresaId || !this.empresaNombre) this.empresaPorCrear = false;
+    else if (this.empresaNombre !== nombreAntes) this.empresaPorCrear = true;
     this.contactoNombre = datos.contactoNombre?.trim() ? nombrePersona(datos.contactoNombre) : null;
     this.contactoCorreo = datos.contactoCorreo?.trim().toLowerCase() || null;
     this.cc = datos.cc.map((c) => c.trim()).filter(Boolean);

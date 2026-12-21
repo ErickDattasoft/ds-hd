@@ -193,7 +193,9 @@ export class ActualizarEstadoTicketService {
     const historial = historialActividadHtml(await this.tickets.listarEventos(ticket.id), 'cliente');
     const avisoSinContacto = !alCliente
       ? `<p style="background:#eef2ff;color:#3730a3;padding:8px 12px;border-radius:6px">ℹ️ Aviso solo para el equipo: el correo de cierre al cliente está apagado (Configuración → Tickets).</p>`
-      : dest.sinContacto
+      : dest.sinEmpresaCreada
+        ? `<p style="background:#e0f2fe;color:#075985;padding:8px 12px;border-radius:6px">🆕 Ticket <strong>sin empresa creada</strong> — no se le manda correo al cliente; este aviso solo llegó al equipo.</p>`
+        : dest.sinContacto
         ? `<p style="background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:6px">⚠️ El contacto del ticket no tiene correo — este aviso solo llegó al equipo.</p>`
         : '';
     await this.email.enviar({

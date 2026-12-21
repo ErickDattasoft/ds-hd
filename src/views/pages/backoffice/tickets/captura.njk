@@ -42,16 +42,16 @@
       <h2>Revisa antes de crear <span class="muted">({{ filas.length }} notas)</span></h2>
       <p class="muted">Corrige aquí empresa, asunto, fecha, distribuidor, agente y estado; lo demás (tipo, sistema, prioridad…)
         lo ajustas después en cada ticket con ✏️. Quita la palomita ✓ de lo que no quieras crear.
-        <br>Se crean como <strong>📝 Pre-tickets</strong>: los encuentras en <a href="/app/tickets?pre=1">Tickets → 📝 Pre-tickets</a> y al guardarlos con ✏️ Editar quedan como tickets normales.
+        <br>Se crean <strong>📝 EN REVISIÓN</strong> y <strong>sin mandar ningún correo</strong>. Los encuentras en <a href="/app/tickets?pre=1">Tickets → 📝 En revisión</a>: ábrelos, revisa la descripción y dale <strong>✅ Aceptar y enviar correo</strong> (o <strong>Aceptar sin correo</strong>).
         {% if sinEmpresa.length %}<br><strong>⚠️ {{ sinEmpresa.length }} sin empresa reconocida</strong>: elígela de la lista o escribe su nombre aunque todavía no la hayas dado de alta (queda como <strong>🆕 Sin empresa creada</strong> y la creas después desde el ticket).{% endif %}
-        <br>Antes de marcar <strong>✉️</strong>, abre <strong>📝 Ver / editar descripción</strong>: eso es lo que le llega al cliente (más tu firma).</p>
+</p>
       <datalist id="captura-empresas">{% for e in empresasNombres %}<option value="{{ e }}"></option>{% endfor %}</datalist>
       <div class="captura-wrap">
         <table class="data-table captura-tabla">
           <thead><tr>
             <th title="Crear este">✓</th><th>Empresa</th><th>Asunto</th><th>Fecha</th>
             {% if not user.distribuidor %}<th>Distribuidor</th>{% endif %}
-            {% if puedeAsignar %}<th>Agente</th>{% endif %}<th>Estado</th><th title="Mandar correo al cliente">✉️</th><th>Resultado</th>
+            {% if puedeAsignar %}<th>Agente</th>{% endif %}<th>Estado</th><th>Resultado</th>
           </tr></thead>
           <tbody>
           {% for f in filas %}
@@ -88,7 +88,6 @@
               <td><select data-c="estado">
                 {% for e in config.estados %}<option value="{{ e }}" {{ 'selected' if e == estadoResuelto }}>{{ e }}</option>{% endfor %}
               </select></td>
-              <td><input type="checkbox" data-c="enviarCorreo" {{ 'disabled title="Sin correo de contacto"' if not f.contactoCorreo else 'title="Mandarle el correo del ticket al cliente"' }} aria-label="Mandar correo al cliente" /></td>
               <td data-c="resultado" class="muted">—</td>
             </tr>
           {% endfor %}

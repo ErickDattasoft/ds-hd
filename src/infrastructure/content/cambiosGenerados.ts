@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
+    "texto": "tickets 🆕 «Sin empresa creada» para clientes nuevos (sin correo al cliente, filtro propio y se ligan solos al dar de alta la empresa) y la Captura rápida crea los tickets 📝 EN REVISIÓN sin correo, con «Aceptar y enviar correo» o «Aceptar sin correo» en el ticket"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "tickets",
     "texto": "en la Captura rápida puedes escribir una empresa que aún no existe y queda «🆕 Sin empresa creada» (con botón ➕ Crear empresa en el ticket); «Ver / editar descripción» más visible y la columna ✉️ ya cabe en pantalla"
   },
   {

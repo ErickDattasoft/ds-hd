@@ -12,6 +12,7 @@ import type { Interaccion, TipoInteraccion } from '../../../../core/entities/Int
 import type { Ticket } from '../../../../core/entities/Ticket.js';
 import type { IUsuarioRepository } from '../../../../core/ports/repositories/IUsuarioRepository.js';
 import type { UnirEmpresasService } from '../../../../application/empresas/UnirEmpresasService.js';
+import type { LigarTicketsEmpresaService } from '../../../../application/tickets/LigarTicketsEmpresaService.js';
 import { contactosRepetidos } from '../../../../application/empresas/contactosRepetidos.js';
 import { totalReferencias } from '../../../../core/ports/repositories/IUnionEmpresasRepository.js';
 import { DomainError, ForbiddenError } from '../../../../core/errors/DomainError.js';
@@ -74,6 +75,7 @@ export class EmpresaController {
     private readonly cotizaciones: ICotizacionRepository,
     private readonly usuarios?: IUsuarioRepository,
     private readonly unirSvc?: UnirEmpresasService,
+    private readonly ligarTickets?: LigarTicketsEmpresaService,
   ) {}
 
   listar = async (req: Request, res: Response): Promise<void> => {
@@ -224,10 +226,11 @@ export class EmpresaController {
   nuevo = async (req: Request, res: Response): Promise<void> => {
     // «➕ Crear empresa» desde un ticket que la trae escrita a mano: el nombre ya viene puesto.
     const nombre = typeof req.query.nombre === 'string' ? req.query.nombre.trim().slice(0, 200) : '';
+    const volverTicket = typeof req.query.ticket === 'string' ? req.query.ticket.slice(0, 80) : '';
     res.render('pages/backoffice/empresas/form', {
       titulo: 'Nueva empresa',
       modo: 'crear',
-      valores: nombre ? { nombre } : {},
+      valores: { ...(nombre ? { nombre } : {}), ...(volverTicket ? { volverTicket } : {}) },
       catalogoSistemas: await this.catalogoSistemas(),
       errores: {},
     });
@@ -268,7 +271,11 @@ export class EmpresaController {
       // empresa" en su form de alta). Si falla (p. ej. sin permiso contactos:crear), la empresa
       // ya quedó creada; no se revierte por un campo secundario opcional.
       await this.crearContactoPrincipal(req, b, e.id);
-      res.redirect(`/app/empresas/${e.id}`);
+      // 🆕 Los tickets «Sin empresa creada» con este nombre quedan ligados a la empresa nueva.
+      const ligados = this.ligarTickets ? await this.ligarTickets.ligar(req.user!, { id: e.id, nombre: e.nombre }).catch(() => 0) : 0;
+      // Si se creó desde el botón «➕ Crear empresa» de un ticket, se regresa a ese ticket.
+      const volver = /^[\w-]{1,80}$/.test(str(b.volverTicket)) ? str(b.volverTicket) : '';
+      res.redirect(volver ? `/app/tickets/${volver}?aviso=empresa-ligada` : `/app/empresas/${e.id}${ligados ? `?ligados=${ligados}` : ''}`);
     } catch (err) {
       res.status(422).render('pages/backoffice/empresas/form', {
         titulo: 'Nueva empresa',
@@ -308,6 +315,7 @@ export class EmpresaController {
     const { historial, resumenTickets } = this.construirHistorial(interacciones, todosLosTickets, filtroHistorial);
     res.render('pages/backoffice/empresas/detail', {
       titulo: empresa.nombre,
+      ticketsLigados: Number(str(req.query.ligados)) || 0,
       empresa,
       contactos,
       tickets,

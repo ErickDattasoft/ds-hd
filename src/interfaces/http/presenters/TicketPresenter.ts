@@ -26,6 +26,8 @@ export interface TicketVM {
   respuestaSinLeer?: { autorNombre: string; extracto: string } | null;
   /** Pre-ticket de la captura rápida, por revisar. */
   preTicket: boolean;
+  /** 🆕 «Sin empresa creada» (ver `TicketProps.empresaPorCrear`). */
+  empresaPorCrear: boolean;
   numero: number;
   asunto: string;
   estado: string;
@@ -104,6 +106,7 @@ export function ticketVM(t: Ticket, ahora: Date): TicketVM {
     numero: t.numero,
     asunto: t.asunto,
     preTicket: t.preTicket,
+    empresaPorCrear: t.empresaPorCrear,
     estado: t.estado,
     prioridad: t.prioridad,
     tipo: t.tipo,

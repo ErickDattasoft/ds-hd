@@ -129,13 +129,9 @@ export class EditarTicketService {
     );
     const despues = this.foto(ticket);
     const cambios = Object.keys(ETIQUETAS).filter((k) => antes[k] !== despues[k]);
-    // Guardar con ✏️ Editar es «ya lo revisé»: el pre-ticket queda como ticket normal.
-    const eraPreTicket = ticket.preTicket;
-    ticket.confirmarPreTicket();
-    if (!cambios.length) {
-      if (eraPreTicket) await this.tickets.save(ticket);
-      return ticket;
-    }
+    // 📝 Un ticket EN REVISIÓN sigue así al guardar: se acepta con «✅ Aceptar» en el ticket,
+    // que es donde se decide si le llega el correo al cliente.
+    if (!cambios.length) return ticket;
 
     await this.tickets.save(ticket);
     await registrarEvento(this.tickets, this.ids, ticket.id, {
@@ -147,6 +143,31 @@ export class EditarTicketService {
     if (cambios.includes('notasInternas') && despues.notasInternas?.trim()) {
       await publicarNotaInterna(this.webhooks, ticket, despues.notasInternas, input.actor.nombre);
     }
+    return ticket;
+  }
+
+  /**
+   * 📝 Acepta la revisión de un ticket EN REVISIÓN (pre-ticket de la ⚡ Captura rápida): queda como
+   * ticket normal. El correo al cliente, si se pidió, lo manda el controlador después.
+   */
+  async aceptarRevision(input: { actor: SessionUser; ticketId: string; conCorreo: boolean }): Promise<Ticket> {
+    if (!input.actor.permisos.includes('tickets:editar')) {
+      throw new ForbiddenError('No puedes editar tickets');
+    }
+    const ticket = await this.tickets.findById(input.ticketId);
+    if (!ticket) throw new NotFoundError('Ticket', input.ticketId);
+    if (!ticketVisiblePara(ticket, input.actor)) {
+      throw new ForbiddenError('Solo puedes editar tickets asignados a ti');
+    }
+    if (!ticket.preTicket) return ticket;
+    ticket.confirmarPreTicket();
+    await this.tickets.save(ticket);
+    await registrarEvento(this.tickets, this.ids, ticket.id, {
+      tipo: 'nota',
+      resumen: input.conCorreo ? 'Revisión aceptada · se envió el correo al cliente' : 'Revisión aceptada · sin correo al cliente',
+      actor: input.actor,
+      at: this.clock.now(),
+    });
     return ticket;
   }
 

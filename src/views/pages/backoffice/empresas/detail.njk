@@ -1,6 +1,7 @@
 {% extends "layouts/backoffice.njk" %}
 {% block title %}{{ empresa.nombre }}{% endblock %}
 {% block content %}
+  {% if ticketsLigados %}<p class="alert alert--ok">🏢 Empresa creada. Se ligaron {{ ticketsLigados }} ticket(s) que estaban como 🆕 «Sin empresa creada» con este nombre.</p>{% endif %}
   <div class="page-head">
     <h1>
       {% if can('empresas:editar') %}

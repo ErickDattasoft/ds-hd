@@ -51,16 +51,32 @@ se hizo por teléfono y se anotó a la carrera).
    - El **agente** es el que dice la nota; si no dice, quien inició sesión (o el que elijas en
      «Agente si la nota no dice»).
    - **Empresa que todavía no das de alta**: escribe su nombre igual. Sale en azul
-     **🆕 Sin empresa creada** y el ticket se guarda con ese nombre; después, en el ticket, el botón
-     **➕ Crear empresa** abre el alta con el nombre ya puesto.
-   - **📝 Ver / editar descripción** muestra lo que se guarda en el ticket (y lo que le llega al
-     cliente si marcas ✉️). Revísalo ahí antes de marcar el correo.
+     **🆕 Sin empresa creada** (ver abajo).
+   - **📝 Ver / editar descripción** muestra lo que se guarda en el ticket.
    - La **fecha** del ticket es la de la nota (nunca en el futuro).
-   - La casilla **✉️** de cada renglón manda el correo del ticket al cliente. Viene **sin marcar**
-     y solo se puede marcar si hay correo de contacto.
-3. **✅ Crear tickets marcados**. Se crean uno por uno como **📝 Pre-tickets**, en estado
-   *Resuelto*, con tu **firma** (la del agente asignado) al final de la descripción.
+3. **✅ Crear tickets marcados**. Se crean uno por uno **📝 EN REVISIÓN**, con tu **firma** (la del
+   agente asignado) al final de la descripción, y **sin mandar ningún correo**.
 
-Los pre-tickets se ven en *Tickets* con el filtro **📝 Pre-tickets**. Ábrelos con **✏️ Editar**,
-revisa tipo, sistema y contacto, y al guardar quedan como ticket normal. Confirmarlo **no manda
-ningún correo**; si quieres avisarle al cliente, usa **✉️ Reenviar correo** en el ticket.
+Los tickets EN REVISIÓN se ven en *Tickets* con el botón **📝 En revisión**. Ábrelos: arriba sale
+el aviso y abajo la descripción completa (lo que le llegaría al cliente). Si hay que corregir
+algo, usa **✏️ Editar** (guardar **no** quita «En revisión») y regresa. Después elige:
+
+- **✅ Aceptar y enviar correo al cliente**: le manda el correo del ticket y queda como ticket
+  normal. Solo aparece si el ticket tiene correo de contacto y su empresa ya existe.
+- **✅ Aceptar sin correo**: queda como ticket normal sin escribirle al cliente.
+
+## 🆕 Tickets de clientes sin empresa creada
+
+En **cualquier ticket** (Nuevo ticket o Captura rápida) puedes escribir el nombre de una empresa
+que todavía no das de alta, por ejemplo un cliente nuevo que aún no te pasa sus datos. El ticket
+queda marcado **🆕 Sin empresa creada**:
+
+- **Al cliente no le llega ningún correo** de ese ticket (ni al crearlo, ni respuestas, ni cambios
+  de estado, ni factura). Al equipo sí le llegan, con un aviso de que el cliente no lo recibió.
+- En *Tickets*, el botón **🆕 Sin empresa creada** los muestra todos juntos.
+- Cuando tengas sus datos, en el ticket da **➕ Crear empresa** (el nombre ya viene puesto). Al
+  guardarla, **todos** los tickets 🆕 con ese mismo nombre quedan ligados a la empresa y desde ahí
+  ya funcionan los correos normalmente. También se ligan si la creas desde *Empresas → Nueva*
+  con el mismo nombre.
+- Los tickets que vinieron del CRM viejo sin empresa ligada no llevan esta marca: a ellos no les
+  cambia nada.

@@ -167,7 +167,9 @@ export class RegistrarNotaService {
       if (dest.para.length > 0) {
         const firma = input.actor.firma ? `<hr />${textoOHtmlASeguro(input.actor.firma)}` : '';
         const historial = historialActividadHtml(await this.tickets.listarEventos(ticket.id), 'cliente');
-        const avisoSinContacto = dest.sinContacto
+        const avisoSinContacto = dest.sinEmpresaCreada
+          ? `<p style="background:#e0f2fe;color:#075985;padding:8px 12px;border-radius:6px">🆕 Ticket <strong>sin empresa creada</strong> — no se le manda correo al cliente; este aviso solo llegó al equipo.</p>`
+          : dest.sinContacto
           ? `<p style="background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:6px">⚠️ El contacto del ticket no tiene correo — esta nota solo llegó al equipo.</p>`
           : '';
         // "Con copia" de esta respuesta, sin repetir a quien ya va en Para/CC.

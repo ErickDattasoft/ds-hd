@@ -29,6 +29,9 @@ export interface ReenviarCorreoInput {
   /** Solo a la lista de notificación y al agente (ticket creado sin «Enviar correo al cliente»):
    * el equipo se entera igual, pero el cliente no recibe nada. */
   soloEquipo?: boolean;
+  /** Se pidió a propósito para el cliente (📝 «Aceptar y enviar correo»): aunque en Configuración
+   * esté apagado «🆕 Ticket nuevo» para el cliente, a él sí le llega. */
+  alCliente?: boolean;
 }
 
 /** Caso de uso: reenviar al cliente el correo con el resumen actual del ticket. */
@@ -60,11 +63,17 @@ export class ReenviarCorreoTicketService {
     const cfg = await this.config.obtenerTickets();
     // 👤 Si en Configuración se apagó «🆕 Ticket nuevo» para el CLIENTE, el correo del ticket nuevo
     // solo va al equipo. Un reenvío a mano (botón ✉️ Reenviar correo) sí le llega.
-    const soloEquipo = input.soloEquipo === true || (input.esReenvio === false && !avisaCliente(cfg, 'nuevo'));
+    const soloEquipo =
+      input.soloEquipo === true || (input.esReenvio === false && input.alCliente !== true && !avisaCliente(cfg, 'nuevo'));
     // Copias al equipo: solo quien eligió «🆕 Ticket nuevo» (Configuración → Tickets).
     const copias = correosCopia(cfg, 'nuevo');
     const hayLista = copias.length > 0;
     if (soloEquipo && !hayLista && !ticket.agenteAsignadoUid) return { enviadoA: [] };
+    if (ticket.empresaPorCrear && !hayLista) {
+      throw new ValidationError('Ticket 🆕 sin empresa creada: no se le manda correo al cliente hasta dar de alta su empresa', {
+        correo: 'Sin empresa creada',
+      });
+    }
     if (!ticket.contactoCorreo?.trim() && !hayLista) {
       throw new ValidationError(
         'El ticket no tiene correo de contacto y no hay correos de notificación configurados',
@@ -97,6 +106,7 @@ export class ReenviarCorreoTicketService {
       html: resumenTicketHtml(ticket, eventos, {
         reenvio: input.esReenvio !== false,
         sinContacto: dest.sinContacto,
+        sinEmpresaCreada: dest.sinEmpresaCreada === true,
         soloEquipo,
         adjuntos,
         baseUrl: this.baseUrl,

@@ -4900,8 +4900,7 @@
       return tr.querySelector('[data-c="incluir"]').checked && !tr.dataset.creado;
     });
     if (!filas.length) { alert('No hay renglones marcados por crear.'); return; }
-    var conCorreo = filas.filter(function (tr) { var c = tr.querySelector('[data-c="enviarCorreo"]'); return c && c.checked; }).length;
-    if (!confirm('¿Crear ' + filas.length + ' ticket(s)?' + (conCorreo ? '\n✉️ A ' + conCorreo + ' cliente(s) les llegará correo.' : '\nNo se manda correo a nadie.'))) return;
+    if (!confirm('¿Crear ' + filas.length + ' ticket(s) EN REVISIÓN?\nNo se manda correo a nadie: lo mandas al aceptar cada uno.')) return;
     var tipo = (document.querySelector('form[action="/app/tickets/captura"] [name="tipo"]') || {}).value || caja.dataset.tipo || '';
     var avance = caja.querySelector('[data-captura-avance]');
     btn.disabled = true;
@@ -4918,7 +4917,7 @@
           headers: { 'content-type': 'application/json', accept: 'application/json', 'x-csrf-token': cookie('x-csrf-token') },
           body: JSON.stringify({
             tipo: tipo, empresaNombre: v('empresaNombre'), asunto: v('asunto'), descripcion: v('descripcion'),
-            fecha: v('fecha'), distribuidor: v('distribuidor'), agenteUid: v('agenteUid'), estado: v('estado'), enviarCorreo: v('enviarCorreo'),
+            fecha: v('fecha'), distribuidor: v('distribuidor'), agenteUid: v('agenteUid'), estado: v('estado'),
             contactoNombre: v('contactoNombre'), contactoCorreo: v('contactoCorreo'), solicitadoPor: v('solicitadoPor'), sistema: v('sistema'),
             notaId: caja.dataset.notaId || '',
           }),
@@ -4930,11 +4929,10 @@
         tr.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = true; });
         res.innerHTML = '';
         var a = document.createElement('a');
-        a.href = '/app/tickets/' + d.id + '/editar'; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = '✅ #' + d.numero + ' ✏️';
-        a.title = 'Abrir para ajustar tipo, sistema, etc.';
+        a.href = '/app/tickets/' + d.id; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = '📝 #' + d.numero + ' revisar';
+        a.title = 'Abrir para revisar la descripción y aceptarlo (con o sin correo al cliente)';
         res.appendChild(a);
-        if (d.correo) res.appendChild(document.createTextNode(' ✉️'));
         bien++;
       } catch (err) {
         res.textContent = '❌ ' + err.message;

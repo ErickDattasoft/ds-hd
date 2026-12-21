@@ -67,9 +67,37 @@
       {% if permisos.eliminar and not ticket.eliminadoPorAdmin %}<button type="submit" form="archivar-ticket" class="btn btn--sm btn--ghost" title="{{ 'Restaurar ticket' if ticket.archivado else 'Enviar a la papelera' }}">{{ '♻️ Restaurar' if ticket.archivado else '🗑️ Papelera' }}</button>{% endif %}
     </div>
   </div>
-  {% if ticket.preTicket %}<p class="alert">📝 <strong>Pre-ticket</strong> de la ⚡ Captura rápida. Revísalo con <a href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a> (tipo, sistema, contacto…) y al guardar queda como ticket normal.</p>{% endif %}
+  {% if ticket.preTicket %}
+    {% set puedeCorreo = ticket.contactoCorreo and not ticket.empresaPorCrear %}
+    <div class="alert revision-aviso">
+      <p>📝 <strong>EN REVISIÓN</strong> — viene de la ⚡ Captura rápida y todavía <strong>no se le ha mandado nada al cliente</strong>.
+        Revisa abajo la descripción (lo que le llegaría por correo); si hay que corregir algo, usa <a href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a> y regresa aquí.</p>
+      {% if permisos.editar %}
+      <div class="revision-aviso__botones">
+        {% if puedeCorreo %}
+        <form method="post" action="/app/tickets/{{ ticket.id }}/aceptar-revision">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" /><input type="hidden" name="correo" value="1" />
+          <button class="btn btn--sm" type="submit" data-confirm="¿Aceptar y mandarle el correo a {{ ticket.contactoCorreo }}?">✅ Aceptar y enviar correo al cliente</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/app/tickets/{{ ticket.id }}/aceptar-revision">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+          <button class="btn btn--sm {{ 'btn--secondary' if puedeCorreo }}" type="submit">✅ Aceptar sin correo</button>
+        </form>
+        {% if ticket.empresaPorCrear %}<span class="muted">🆕 Sin empresa creada: no se le manda correo al cliente hasta darla de alta.</span>
+        {% elif not ticket.contactoCorreo %}<span class="muted">Sin correo de contacto: ponlo con ✏️ Editar si quieres mandarle el correo.</span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
 
-  {% if aviso == 'correo-reenviado' %}
+  {% if aviso == 'revision-con-correo' %}
+    <p class="alert alert--ok">✅ Revisión aceptada y correo enviado{% if avisoDetalle %} a {{ avisoDetalle }}{% endif %}.</p>
+  {% elif aviso == 'empresa-ligada' %}
+    <p class="alert alert--ok">🏢 Empresa dada de alta y ligada a este ticket (y a los demás tickets con ese mismo nombre).</p>
+  {% elif aviso == 'revision-aceptada' %}
+    <p class="alert alert--ok">✅ Revisión aceptada (sin correo al cliente).</p>
+  {% elif aviso == 'correo-reenviado' %}
     <p class="alert alert--ok">✉️ Correo reenviado{% if avisoDetalle %} a {{ avisoDetalle }}{% endif %}.</p>
   {% elif aviso == 'correo-sin-destinatario' %}
     <p class="alert alert--warn">No se pudo reenviar: el ticket no tiene correo de contacto y no hay correos de notificación configurados.</p>
@@ -266,8 +294,8 @@
         </p>
         <p><strong>Agente:</strong> {{ ticket.agenteAsignadoNombre or 'Sin asignar' }}</p>
         <p><strong>Empresa:</strong> <span class="nombre-sensible">{{ ticket.empresaNombre or '—' }}</span>
-          {% if ticket.empresaNombre and not ticket.empresaId %}<span class="badge badge--warning" title="Este nombre no está ligado a ninguna empresa del CRM">🆕 Sin empresa creada</span>
-            {% if 'empresas:crear' in user.permisos %}<a class="btn btn--sm btn--ghost" href="/app/empresas/nueva?nombre={{ ticket.empresaNombre | urlencode }}">➕ Crear empresa</a>{% endif %}{% endif %}</p>
+          {% if ticket.empresaPorCrear %}<span class="badge badge--info" title="La empresa aún no está dada de alta: al cliente no le llega ningún correo de este ticket. Al crearla, el ticket se liga solo.">🆕 Sin empresa creada · sin correo al cliente</span>
+            {% if 'empresas:crear' in user.permisos %}<a class="btn btn--sm btn--ghost" href="/app/empresas/nueva?nombre={{ ticket.empresaNombre | urlencode }}&ticket={{ ticket.id }}">➕ Crear empresa</a>{% endif %}{% endif %}</p>
         <p><strong>Contacto:</strong> <span class="nombre-sensible">{{ ticket.contactoNombre or '—' }}</span>{% if ticket.contactoCorreo %} <span class="muted">({{ ticket.contactoCorreo }})</span>{% endif %}</p>
         <p><strong>Grupo:</strong> {{ ticket.grupo or '—' }}</p>
         <p><strong>Sistema:</strong> {{ ticket.sistema or '—' }}</p>

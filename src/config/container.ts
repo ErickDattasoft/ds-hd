@@ -97,6 +97,7 @@ import { CrearTicketPortalService } from '../application/portal/CrearTicketPorta
 import { MisTicketsService } from '../application/portal/MisTicketsService.js';
 import { ResponderMiTicketService } from '../application/portal/ResponderMiTicketService.js';
 import { CrearTicketService } from '../application/tickets/CrearTicketService.js';
+import { LigarTicketsEmpresaService } from '../application/tickets/LigarTicketsEmpresaService.js';
 import { EditarTicketService } from '../application/tickets/EditarTicketService.js';
 import { ticketRepoConBitacora } from '../application/tickets/ticketRepoConBitacora.js';
 import { ImagenesRespaldoService } from '../application/configuracion/ImagenesRespaldoService.js';
@@ -296,6 +297,7 @@ export interface Cradle {
   misTicketsService: MisTicketsService;
   responderMiTicketService: ResponderMiTicketService;
   crearTicketService: CrearTicketService;
+  ligarTicketsEmpresaService: LigarTicketsEmpresaService;
   editarTicketService: EditarTicketService;
   actualizarGestionTicketService: ActualizarGestionTicketService;
   actualizarEstadoTicketService: ActualizarEstadoTicketService;
@@ -790,6 +792,9 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
         ),
     ).singleton(),
 
+    ligarTicketsEmpresaService: asFunction(
+      (c: Cradle) => new LigarTicketsEmpresaService(c.ticketQueries, c.ticketRepo, c.idGenerator, c.clock),
+    ).singleton(),
     crearTicketService: asFunction(
       (c: Cradle) =>
         new CrearTicketService(
@@ -1278,6 +1283,7 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
           c.cotizacionRepo,
           c.usuarioRepo,
           c.unirEmpresasService,
+          c.ligarTicketsEmpresaService,
         ),
     ).singleton(),
     contactoController: asFunction(

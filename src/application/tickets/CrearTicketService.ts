@@ -94,6 +94,7 @@ export class CrearTicketService {
       agenda: input.agenda ?? null,
       horasSla: horasSlaDe(cfg, prioridad),
       preTicket: input.preTicket ?? false,
+      empresaPorCrear: input.empresaPorCrear ?? false,
       ahora,
     });
 

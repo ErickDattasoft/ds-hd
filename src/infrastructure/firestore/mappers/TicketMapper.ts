@@ -80,6 +80,7 @@ export const TicketMapper = {
       archivado: Boolean(d.archivado),
       conPlatica: d.conPlatica === true,
       preTicket: d.preTicket === true,
+      empresaPorCrear: d.empresaPorCrear === true,
       eliminadoPorAdmin: d.eliminadoPorAdmin === true,
     });
   },
@@ -111,6 +112,7 @@ export const TicketMapper = {
       canalizadoA: t.canalizadoA,
       notasInternas: t.notasInternas,
       preTicket: t.preTicket,
+      empresaPorCrear: t.empresaPorCrear,
       cc: t.cc,
       cco: t.cco,
       satisfaccion: t.satisfaccion

@@ -28,6 +28,8 @@ export interface DestinatariosTicket {
   responderA?: { email: string; nombre?: string };
   /** `true` si el ticket no tiene correo de contacto (el cliente no recibió nada directo). */
   sinContacto: boolean;
+  /** `true` si el cliente no recibió nada por ser 🆕 «Sin empresa creada». */
+  sinEmpresaCreada?: boolean;
 }
 
 /**
@@ -37,22 +39,25 @@ export interface DestinatariosTicket {
  * no se pierda. `responderA` = primer correo de la lista de configuración.
  */
 export function destinatariosTicket(
-  ticket: Pick<Ticket, 'contactoCorreo' | 'contactoNombre'> & Partial<Pick<Ticket, 'cc' | 'cco'>>,
+  ticket: Pick<Ticket, 'contactoCorreo' | 'contactoNombre'> & Partial<Pick<Ticket, 'cc' | 'cco' | 'empresaPorCrear'>>,
   correosNotificacion: readonly string[],
   copiaInterna: string | null,
   /** De dónde sale la dirección de respuesta (por defecto, la misma lista de copias). */
   listaRespuesta: readonly string[] = correosNotificacion,
 ): DestinatariosTicket {
+  // 🆕 «Sin empresa creada»: al cliente no le llega nada (ni como contacto ni en CC/CCO del
+  // ticket); el aviso va solo al equipo, como cuando no hay correo de contacto.
+  const porCrear = ticket.empresaPorCrear === true;
   const config = correosValidos(correosNotificacion);
   // El CC del ticket (p. ej. el contacto alternativo que pidió copia) va junto a las copias
   // internas, como en el CRM viejo; el CCO va aparte y nunca repite a quien ya recibe el correo.
-  const copias = correosValidos([...config, ...(copiaInterna ? [copiaInterna] : []), ...(ticket.cc ?? [])]);
+  const copias = correosValidos([...config, ...(copiaInterna ? [copiaInterna] : []), ...(porCrear ? [] : (ticket.cc ?? []))]);
   const primero = correosValidos(listaRespuesta)[0];
   const responderA = primero ? { email: primero } : undefined;
-  const contacto = ticket.contactoCorreo?.trim() || '';
+  const contacto = porCrear ? '' : ticket.contactoCorreo?.trim() || '';
 
   const visibles = new Set([contacto, ...copias].map((e) => e.toLowerCase()));
-  const cco = correosValidos(ticket.cco ?? [])
+  const cco = correosValidos(porCrear ? [] : (ticket.cco ?? []))
     .filter((e) => !visibles.has(e.toLowerCase()))
     .map((email) => ({ email }));
   if (contacto) {
@@ -64,7 +69,7 @@ export function destinatariosTicket(
       sinContacto: false,
     };
   }
-  return { para: copias.map((email) => ({ email })), cc: [], cco, responderA, sinContacto: true };
+  return { para: copias.map((email) => ({ email })), cc: [], cco, responderA, sinContacto: true, ...(porCrear ? { sinEmpresaCreada: true } : {}) };
 }
 
 /** 🧾 Recuadro con el folio de la factura para los correos del ticket ('' si no hay folio). */
@@ -101,6 +106,8 @@ export function resumenTicketHtml(
   opts: {
     reenvio?: boolean;
     sinContacto?: boolean;
+    /** 🆕 «Sin empresa creada»: no se notificó al cliente por eso. */
+    sinEmpresaCreada?: boolean;
     /** Solo al equipo: se creó sin «Enviar correo al cliente». */
     soloEquipo?: boolean;
     adjuntos?: readonly AdjuntoTicketMeta[];
@@ -119,6 +126,8 @@ export function resumenTicketHtml(
     : '';
   const avisoSinContacto = opts.soloEquipo
     ? `<p style="background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:6px;font-size:13px">🔒 Solo para el equipo — este ticket se creó sin enviar correo al cliente.</p>`
+    : opts.sinEmpresaCreada
+    ? `<p style="background:#e0f2fe;color:#075985;padding:8px 12px;border-radius:6px;font-size:13px">🆕 Ticket <strong>sin empresa creada</strong> — no se le manda correo al cliente hasta darla de alta.</p>`
     : opts.sinContacto
     ? `<p style="background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:6px;font-size:13px">⚠️ El contacto no tiene correo registrado — este ticket no se notificó al cliente.</p>`
     : '';
