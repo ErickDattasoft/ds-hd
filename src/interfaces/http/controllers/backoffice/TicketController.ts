@@ -5,6 +5,7 @@ import type { EditarTicketService } from '../../../../application/tickets/Editar
 import type { IContadorRepository } from '../../../../core/ports/repositories/IContadorRepository.js';
 import { CONTADOR_TICKETS } from '../../../../application/tickets/constantes.js';
 import type { Request, Response } from 'express';
+import type { SessionUser } from '../../../../application/shared/SessionUser.js';
 import type { CrearTicketService } from '../../../../application/tickets/CrearTicketService.js';
 import type { ActualizarEstadoTicketService } from '../../../../application/tickets/ActualizarEstadoTicketService.js';
 import type { AsignarAgenteService } from '../../../../application/tickets/AsignarAgenteService.js';
@@ -615,6 +616,12 @@ export class TicketController {
       ) {
         await this.programarAtencion.ejecutar({ actor, ticketId: id, fecha, hora, recordatorioWhatsapp: recordatorio, destinatarios });
       }
+      // 📝 «💾 Guardar y enviar correo» / «💾 Guardar sin correo» de un ticket EN REVISIÓN.
+      const aceptar = str(b.aceptarRevision);
+      if (ticket.preTicket && (aceptar === 'correo' || aceptar === 'sin')) {
+        res.redirect(await this.aceptarRevisionYDestino(actor, id, aceptar === 'correo'));
+        return;
+      }
       res.redirect(`/app/tickets/${id}`);
     } catch (err) {
       const d = await this.ver.ejecutar(actor, id);
@@ -788,26 +795,28 @@ export class TicketController {
    * primero se manda (si no se puede, sigue en revisión y se avisa) y luego se acepta.
    */
   aceptarRevisionPost = async (req: Request, res: Response): Promise<void> => {
-    const id = str(req.params.id);
-    const actor = req.user!;
-    const conCorreo = str(req.body?.correo) === '1';
+    res.redirect(await this.aceptarRevisionYDestino(req.user!, str(req.params.id), str(req.body?.correo) === '1'));
+  };
+
+  /**
+   * Acepta la revisión (y, si se pidió, primero manda el correo al cliente; si no se puede, el
+   * ticket sigue en revisión). Devuelve a dónde redirigir con su aviso.
+   */
+  private async aceptarRevisionYDestino(actor: SessionUser, id: string, conCorreo: boolean): Promise<string> {
     let enviadoA: string[] = [];
     if (conCorreo) {
       try {
         ({ enviadoA } = await this.reenviarCorreo.ejecutar({ actor, ticketId: id, esReenvio: false, alCliente: true }));
       } catch (err) {
         if (!(err instanceof ValidationError)) throw err;
-        res.redirect(`/app/tickets/${id}?aviso=correo-sin-destinatario`);
-        return;
+        return `/app/tickets/${id}?aviso=correo-sin-destinatario`;
       }
     }
     await this.editar.aceptarRevision({ actor, ticketId: id, conCorreo });
-    res.redirect(
-      conCorreo
-        ? `/app/tickets/${id}?aviso=revision-con-correo&a=${encodeURIComponent(enviadoA.join(', '))}`
-        : `/app/tickets/${id}?aviso=revision-aceptada`,
-    );
-  };
+    return conCorreo
+      ? `/app/tickets/${id}?aviso=revision-con-correo&a=${encodeURIComponent(enviadoA.join(', '))}`
+      : `/app/tickets/${id}?aviso=revision-aceptada`;
+  }
 
   adjuntoSubirPost = async (req: Request, res: Response): Promise<void> => {
     const b = req.body ?? {};

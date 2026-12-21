@@ -2084,6 +2084,7 @@
     if (selEstado && selEstado.value === form.dataset.facturarCerrar) return; // ya lo están cerrando ellos
     e.preventDefault();
     e.stopPropagation(); // que htmx (hx-boost) no lo mande antes de decidir
+    var boton = e.submitter && e.submitter.name ? e.submitter : null; // p. ej. «💾 Guardar sin correo»
     var etiqueta = sel.options[sel.selectedIndex].text;
     var puede = form.hasAttribute('data-puede-cerrar');
     var dlg = document.createElement('dialog');
@@ -2113,7 +2114,7 @@
         form.querySelector('input[name=cerrarCon]').value = accion === 'cerrar' ? form.dataset.facturarCerrar : '';
       }
       form.dataset.decidido = '1';
-      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      if (form.requestSubmit) form.requestSubmit(boton || undefined); else form.submit();
     });
     dlg.showModal();
     var primero = dlg.querySelector('[data-fc]');

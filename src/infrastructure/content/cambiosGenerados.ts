@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-21",
     "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "en ✏️ Editar de un ticket EN REVISIÓN hay «💾 Guardar y enviar correo», «💾 Guardar sin correo» (guardan y aceptan la revisión) y «💾 Solo guardar»"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
     "area": "ui",
     "texto": "la pestaña muestra el número de tickets abiertos (se actualiza solo), el nombre queda «DATTASOFT» con logo más grande en el menú, y en el listado de Tickets los botones Ver/Editar/Papelera se juntan en un menú ⋯"
   },

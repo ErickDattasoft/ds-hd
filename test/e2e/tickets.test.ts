@@ -1103,6 +1103,43 @@ describe('⚡ captura rápida', () => {
     expect(t.emailSender.enviados.some((m) => m.para.some((p) => p.email === 'ana@canul.mx'))).toBe(true);
   });
 
+  it('📝 en ✏️ Editar, «Guardar y enviar correo» / «Guardar sin correo» guardan y aceptan; «Solo guardar» lo deja en revisión', async () => {
+    const t = makeTestApp({ usuarios: [SUP, AG] });
+    t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'CANUL Y ASOCIADOS' }));
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const crear = (asunto: string) =>
+      agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({
+        tipo: 'General', empresaNombre: 'CANUL Y ASOCIADOS', asunto, descripcion: 'Se actualizó Nóminas en el servidor',
+        contactoNombre: 'Ana Canul', contactoCorreo: 'ana@canul.mx', estado: 'Resuelto',
+      });
+    const a = (await crear('Actualización de nóminas')).body.id as string;
+    const b = (await crear('Descargas de XML')).body.id as string;
+    const form = await agent.get(`/app/tickets/${a}/editar`);
+    expect(form.text).toContain('Guardar y enviar correo');
+    expect(form.text).toContain('Guardar sin correo');
+    const datos = (asunto: string) => ({
+      _csrf: csrf, asunto, descripcion: 'Se actualizó Nóminas en el servidor (corregido)', tipo: 'General', prioridad: 'Media',
+      empresaNombre: 'CANUL Y ASOCIADOS', contactoNombre: 'Ana Canul', contactoCorreo: 'ana@canul.mx',
+    });
+
+    await agent.post(`/app/tickets/${a}/editar`).type('form').send(datos('Actualización de nóminas'));
+    expect(t.ticketStore.tickets.get(a)!.preTicket).toBe(true);
+
+    const conCorreo = await agent.post(`/app/tickets/${a}/editar`).type('form').send({ ...datos('Actualización de nóminas'), aceptarRevision: 'correo' });
+    expect(conCorreo.headers.location).toContain('aviso=revision-con-correo');
+    expect(t.ticketStore.tickets.get(a)!).toMatchObject({ preTicket: false, descripcion: expect.stringContaining('corregido') });
+    expect(t.emailSender.enviados.some((m) => m.para.some((p) => p.email === 'ana@canul.mx'))).toBe(true);
+
+    const antes = t.emailSender.enviados.length;
+    const sin = await agent.post(`/app/tickets/${b}/editar`).type('form').send({ ...datos('Descargas de XML'), aceptarRevision: 'sin' });
+    expect(sin.headers.location).toContain('aviso=revision-aceptada');
+    expect(t.ticketStore.tickets.get(b)!.preTicket).toBe(false);
+    expect(t.emailSender.enviados.length).toBe(antes);
+
+    const normal = await agent.get(`/app/tickets/${b}/editar`);
+    expect(normal.text).not.toContain('Guardar sin correo');
+  });
+
   it('🆕 empresa escrita a mano que no existe: «Sin empresa creada», sin correo al cliente, y se liga sola al darla de alta', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

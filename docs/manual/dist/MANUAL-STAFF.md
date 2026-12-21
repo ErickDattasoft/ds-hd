@@ -312,6 +312,10 @@ algo, usa **✏️ Editar** (guardar **no** quita «En revisión») y regresa. D
   normal. Solo aparece si el ticket tiene correo de contacto y su empresa ya existe.
 - **✅ Aceptar sin correo**: queda como ticket normal sin escribirle al cliente.
 
+En **✏️ Editar** de un ticket EN REVISIÓN puedes corregir y aceptar en un solo paso:
+**💾 Guardar y enviar correo** (guarda, acepta y le manda el correo), **💾 Guardar sin correo**
+(guarda y acepta sin escribirle) o **💾 Solo guardar** (guarda y sigue en revisión).
+
 ## 🆕 Tickets de clientes sin empresa creada
 
 En **cualquier ticket** (Nuevo ticket o Captura rápida) puedes escribir el nombre de una empresa
