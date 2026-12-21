@@ -157,6 +157,8 @@ export class TicketController {
       agentes,
       enPapelera,
       solicitudesPendientes,
+      // ♻️ «Eliminar y reusar folio» en el ⋯ del último ticket creado (solo quien gestiona la papelera).
+      ultimoFolio: puedePapelera ? await this.contadores.actual(CONTADOR_TICKETS).catch(() => 0) : 0,
       estadosFacturacion: catalogoFacturacion(config.facturacion),
       filtro: req.query,
     });

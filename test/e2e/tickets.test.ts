@@ -1155,6 +1155,9 @@ describe('⚡ captura rápida', () => {
 
     expect((await agent.get(`/app/tickets/${a.id}`)).text).not.toContain('Eliminar y reusar folio');
     expect((await agent.get(`/app/tickets/${c.id}`)).text).toContain('Eliminar y reusar folio');
+    const listado = (await agent.get('/app/tickets')).text;
+    expect(listado).toContain(`/app/tickets/${c.id}/liberar-folio`); // también en el ⋯ del listado
+    expect(listado).not.toContain(`/app/tickets/${a.id}/liberar-folio`);
     const mal = await agent.post(`/app/tickets/${a.id}/liberar-folio`).type('form').send({ _csrf: csrf });
     expect(mal.headers.location).toContain('aviso=folio-no-liberado');
     expect(t.ticketStore.tickets.has(a.id)).toBe(true);
@@ -1170,6 +1173,9 @@ describe('⚡ captura rápida', () => {
     // El que ya estaba en la papelera (con su marcador «eliminado por administrador») también.
     await agent.post(`/app/tickets/${b.id}/archivar`).type('form').send({ _csrf: csrf, archivar: 'true' });
     expect(t.ticketStore.tickets.has(`${b.id}-eliminado`)).toBe(true);
+    const conMarcador = (await agent.get('/app/tickets')).text;
+    expect(conMarcador).toContain(`/app/tickets/${b.id}-eliminado/liberar-folio`);
+    expect(conMarcador).not.toContain(`/app/tickets/${b.id}-eliminado/editar`);
     await agent.post(`/app/tickets/${b.id}-eliminado/liberar-folio`).type('form').send({ _csrf: csrf });
     expect(t.ticketStore.tickets.has(b.id)).toBe(false);
     expect(t.ticketStore.tickets.has(`${b.id}-eliminado`)).toBe(false);

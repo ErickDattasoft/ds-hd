@@ -20,7 +20,7 @@
 {# El cliente contestó y nadie del equipo lo ha visto (mismo buzón que la campana 🔔). #}
 {% macro respondioBadge(vm) %}<span class="badge badge--respondio" title="{{ vm.respuestaSinLeer.extracto }}">💬 Respondió {{ vm.respuestaSinLeer.autorNombre }}</span>{% endmacro %}
 
-{% macro filaTicket(vm, csrfToken, puedeEliminar, puedeEditar) %}
+{% macro filaTicket(vm, csrfToken, puedeEliminar, puedeEditar, ultimoFolio=0) %}
   <tr class="{{ 'fila--respondio' if vm.respuestaSinLeer }}{{ ' fila--sla-vencido' if vm.slaEstado == 'vencido' }}">
     <td><a href="/app/tickets/{{ vm.id }}">#{{ vm.numero }}</a></td>
     <td>{% if vm.preTicket %}<a class="badge badge--pre badge--una-linea" href="/app/tickets/{{ vm.id }}" title="EN REVISIÓN: ábrelo, revisa la descripción y acéptalo (con o sin correo al cliente)">📝 En revisión</a> {% endif %}{{ vm.asunto }}{% if vm.respuestaSinLeer %}<br>{{ respondioBadge(vm) }}{% endif %}{% if vm.agenda %}<br>{{ agendaBadge(vm) }}{% endif %}</td>
@@ -39,8 +39,14 @@
         <summary class="btn btn--ghost btn--sm" title="Acciones del ticket #{{ vm.numero }}" aria-label="Acciones del ticket #{{ vm.numero }}">⋯</summary>
         <div class="acciones-menu__lista" role="menu">
           <a role="menuitem" href="/app/tickets/{{ vm.id }}">👁 Ver detalle</a>
-          {% if puedeEditar %}<a role="menuitem" href="/app/tickets/{{ vm.id }}/editar">✏️ Editar</a>{% endif %}
-          {% if puedeEliminar %}
+          {% if puedeEditar and not vm.eliminadoPorAdmin %}<a role="menuitem" href="/app/tickets/{{ vm.id }}/editar">✏️ Editar</a>{% endif %}
+          {% if ultimoFolio and vm.numero == ultimoFolio %}
+            <form method="post" action="/app/tickets/{{ vm.id }}/liberar-folio" data-confirm="¿Eliminar por completo el ticket #{{ vm.numero }}? No queda «eliminado por administrador» y el siguiente ticket nuevo usará el folio #{{ vm.numero }}. No se puede deshacer.">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <button role="menuitem" type="submit" class="acciones-menu__peligro" title="Es el último ticket creado: el siguiente ticket nuevo vuelve a usar su folio">♻️ Eliminar y reusar folio</button>
+            </form>
+          {% endif %}
+          {% if puedeEliminar and not vm.eliminadoPorAdmin %}
             <form method="post" action="/app/tickets/{{ vm.id }}/archivar" data-confirm="¿Enviar este ticket a la papelera?">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
               <input type="hidden" name="archivar" value="true" />
@@ -139,7 +145,7 @@
   </div>
 {% endmacro %}
 
-{% macro tablaTickets(tickets, csrfToken, puedeEliminar, puedeEditar) %}
+{% macro tablaTickets(tickets, csrfToken, puedeEliminar, puedeEditar, ultimoFolio=0) %}
   <table class="data-table tabla-tickets">
     <thead>
       <tr>
@@ -150,7 +156,7 @@
     {# `preload` al presionar el clic sobre una fila se va cargando su detalle (no al pasar el mouse: cuota de Firestore), para que
        el click abra al instante. Requiere el `Cache-Control` corto de `detalleView`. #}
     <tbody preload="mousedown">
-      {% for vm in tickets %}{{ filaTicket(vm, csrfToken, puedeEliminar, puedeEditar) }}{% else %}
+      {% for vm in tickets %}{{ filaTicket(vm, csrfToken, puedeEliminar, puedeEditar, ultimoFolio) }}{% else %}
         <tr><td colspan="12" class="muted">📭 No hay tickets que mostrar.</td></tr>
       {% endfor %}
     </tbody>

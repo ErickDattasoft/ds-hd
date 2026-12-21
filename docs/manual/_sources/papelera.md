@@ -22,7 +22,7 @@ No hay borrado permanente desde la UI — es una papelera, no una eliminación i
 
 Al mandar un ticket a la papelera, su folio se queda en la lista como «Ticket eliminado por
 administrador» y no se vuelve a usar. Si el ticket se hizo por error y es **el último que se
-creó**, en su detalle aparece **♻️ Eliminar y reusar folio** (administrador o supervisor): lo
+creó**, en su detalle y en su menú ⋯ del listado aparece **♻️ Eliminar y reusar folio** (administrador o supervisor): lo
 borra por completo (también si ya estaba en la papelera) y el **siguiente ticket nuevo vuelve a
 usar ese folio**. Si son varios, bórralos del más nuevo al más viejo: al borrar uno, el botón
 aparece en el anterior. No se puede deshacer.

@@ -72,5 +72,5 @@
     <button class="btn btn--sm btn--ghost" type="button" data-descargar="/app/tickets/exportar">Exportar Excel</button>
   </form>
 
-  {{ tk.tablaTickets(tickets, csrfToken, can('tickets:eliminar'), can('tickets:editar')) }}
+  {{ tk.tablaTickets(tickets, csrfToken, can('tickets:eliminar'), can('tickets:editar'), ultimoFolio) }}
 {% endblock %}

@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-21",
     "tipo": "nuevo",
     "area": "tickets",
+    "texto": "«♻️ Eliminar y reusar folio» también en el menú ⋯ del último ticket del listado; los «Ticket eliminado por administrador» ya no ofrecen Editar ni Papelera"
+  },
+  {
+    "fecha": "2026-12-21",
+    "tipo": "nuevo",
+    "area": "tickets",
     "texto": "«♻️ Eliminar y reusar folio» en el último ticket creado (administrador/supervisor): lo borra por completo y el siguiente ticket nuevo vuelve a usar ese folio"
   },
   {
