@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
+    "tipo": "nuevo",
+    "area": "dashboard",
+    "texto": "en el recuadro «Mis notas» del Dashboard, un clic en cualquier parte abre Mis notas (sobre una nota abre esa nota); los botones siguen igual"
+  },
+  {
+    "fecha": "2026-12-22",
     "tipo": "arreglo",
     "area": "notas",
     "texto": "«Traer de Sticky» espera hasta 90 s, no cancela la pregunta «¿Abrir?» del navegador, avisa errores del conector y, si no llega nada, explica en ventana al centro cuándo mandó la PC por última vez y cómo ver la bitácora"

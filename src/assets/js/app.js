@@ -4751,6 +4751,17 @@
   }
   document.addEventListener('DOMContentLoaded', notasDashIniciar);
   document.addEventListener('htmx:afterSettle', notasDashIniciar);
+  // ── 🗒️ Recuadro de Mis notas del Dashboard: un clic en cualquier parte abre Mis notas (sobre una
+  // nota, abre esa nota). Los botones (＋ Nota, 🎫 Ticket, ✕ Hoy no) y los enlaces siguen igual.
+  document.addEventListener('click', function (e) {
+    var caja = e.target.closest && e.target.closest('[data-notas-dash]');
+    if (!caja || e.defaultPrevented || e.button !== 0) return;
+    if (e.target.closest('a, button, input, textarea, select, label, summary, form')) return;
+    if (String(window.getSelection && window.getSelection()) !== '') return; // estaba seleccionando texto
+    var mini = e.target.closest('.notas-dash__mini');
+    var destino = (mini && mini.querySelector('a.notas-dash__abrir')) || caja.querySelector('a[href="/app/notas"]');
+    if (destino) destino.click(); // como clic al enlace: lo lleva hx-boost (y Ctrl+clic no aplica aquí)
+  });
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-notas-dash-ocultar], [data-notas-dash-ticket]');
     if (!t) return;

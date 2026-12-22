@@ -2415,6 +2415,8 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 /* 🗒️ Mis notas en el Dashboard: pendientes por pasar a ticket, como miniaturas de Sticky Notes. */
 .notas-dash { border-top: 4px solid #f5c518; }
 .notas-dash[hidden] { display: none; }
+.notas-dash { cursor: pointer; }
+.notas-dash:hover { box-shadow: var(--shadow); }
 .notas-dash__cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .notas-dash__cab h2 { margin: 0; }
 .notas-dash__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; margin-top: .6rem; }
