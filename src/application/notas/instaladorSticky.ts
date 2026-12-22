@@ -1,0 +1,131 @@
+/**
+ * 🔌 Conector de Sticky Notes para Windows: un solo archivo PowerShell que se instala solo.
+ *
+ * - Doble uso: al abrirlo («clic derecho → Ejecutar con PowerShell») se copia a
+ *   `%LOCALAPPDATA%\DattasoftNotas`, crea una tarea programada (sin permisos de administrador) y
+ *   hace la primera sincronización; la tarea lo vuelve a correr con `-Sincronizar` cada 5 minutos,
+ *   sin ventanas (por medio de un .vbs).
+ * - Solo manda los archivos `notes.sdk_*.db` que cambiaron desde la última vez (si nada cambió no
+ *   gasta nada) y no instala nada más: PowerShell ya viene en Windows.
+ * - `-Desinstalar` quita la tarea y la carpeta.
+ *
+ * Ojo: el texto no lleva acentos graves (`) ni «${» para poder vivir en una plantilla de JS.
+ */
+const PLANTILLA = String.raw`# Conector de Sticky Notes -> DATTASOFT (Mis notas)
+# Manda tus notas de Sticky Notes a Mis notas del CRM cada 5 minutos.
+# Instalar: clic derecho -> "Ejecutar con PowerShell".   Quitar: ejecutar con -Desinstalar
+param([switch]$Sincronizar, [switch]$Desinstalar)
+
+$Url   = '__URL__'
+$Clave = '__CLAVE__'
+
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$Carpeta  = Join-Path $env:LOCALAPPDATA 'DattasoftNotas'
+$Script   = Join-Path $Carpeta 'conector.ps1'
+$Lanzador = Join-Path $Carpeta 'conector.vbs'
+$Estado   = Join-Path $Carpeta 'estado.txt'
+$Bitacora = Join-Path $Carpeta 'conector.log'
+$Tarea    = 'DATTASOFT - Sticky Notes a Mis notas'
+$Notas    = Join-Path $env:LOCALAPPDATA 'Microsoft\OneNote\16.0\Memory'
+
+function Anotar([string]$texto) {
+  $linea = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $texto
+  Add-Content -Path $Bitacora -Value $linea -Encoding UTF8
+  # La bitacora no crece sin fin: se quedan los ultimos 300 renglones.
+  $todo = @(Get-Content -Path $Bitacora -Encoding UTF8)
+  if ($todo.Count -gt 400) { $todo[-300..-1] | Set-Content -Path $Bitacora -Encoding UTF8 }
+}
+
+function Mensaje($err) {
+  # Si el CRM contesto con un error, su explicacion viene en el cuerpo (JSON con "detalle").
+  if ($err.ErrorDetails -and $err.ErrorDetails.Message) {
+    try { return [string](ConvertFrom-Json $err.ErrorDetails.Message).detalle } catch { return [string]$err.ErrorDetails.Message }
+  }
+  return [string]$err.Exception.Message
+}
+
+function Enviar([switch]$Forzar) {
+  if (-not (Test-Path $Notas)) { throw "No encontre la carpeta de Sticky Notes: $Notas" }
+  # Solo las bases que se usaron en los ultimos 45 dias (las viejas traen notas de hace meses).
+  $limite = (Get-Date).AddDays(-45)
+  $archivos = @(Get-ChildItem -Path $Notas -Filter 'notes.sdk_*.db' | Where-Object { $_.LastWriteTime -gt $limite })
+  if ($archivos.Count -eq 0) { return 'No hay notas recientes de Sticky Notes' }
+  $firma = ($archivos | ForEach-Object { $_.Name + '|' + $_.Length + '|' + $_.LastWriteTimeUtc.Ticks }) -join ';'
+  if (-not $Forzar -and (Test-Path $Estado) -and ((Get-Content -Path $Estado -Raw).Trim() -eq $firma)) { return $null }
+  $lista = @()
+  foreach ($a in $archivos) {
+    # Se lee aunque Sticky Notes lo tenga abierto.
+    $fs = [IO.File]::Open($a.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try { $ms = New-Object IO.MemoryStream; $fs.CopyTo($ms); $bytes = $ms.ToArray() } finally { $fs.Close() }
+    $lista += @{ nombre = $a.Name; base64 = [Convert]::ToBase64String($bytes) }
+  }
+  $cuerpo = @{ archivos = $lista } | ConvertTo-Json -Depth 4 -Compress
+  $r = Invoke-RestMethod -Uri $Url -Method Post -Headers @{ Authorization = 'Bearer ' + $Clave } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo)) -TimeoutSec 90 -UseBasicParsing
+  Set-Content -Path $Estado -Value $firma -Encoding UTF8
+  return [string]$r.resumen
+}
+
+if ($Desinstalar) {
+  Unregister-ScheduledTask -TaskName $Tarea -Confirm:$false -ErrorAction SilentlyContinue
+  Remove-Item -Path $Carpeta -Recurse -Force -ErrorAction SilentlyContinue
+  Write-Host 'Listo: se quito el conector de Sticky Notes.' -ForegroundColor Green
+  Read-Host 'Presiona Enter para cerrar' | Out-Null
+  exit 0
+}
+
+if ($Sincronizar) {
+  try {
+    $res = Enviar
+    if ($res) { Anotar ('OK: ' + $res) }
+  } catch {
+    Anotar ('ERROR: ' + (Mensaje $_))
+  }
+  exit 0
+}
+
+# --- Instalacion ---
+try {
+  Write-Host ''
+  Write-Host '  Conector de Sticky Notes -> DATTASOFT (Mis notas)' -ForegroundColor Cyan
+  Write-Host ''
+  New-Item -ItemType Directory -Path $Carpeta -Force | Out-Null
+  if ($PSCommandPath -ne $Script) { Copy-Item -Path $PSCommandPath -Destination $Script -Force }
+  Unblock-File -Path $Script -ErrorAction SilentlyContinue
+  $vbs = 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + $Script + '"" -Sincronizar", 0, False'
+  Set-Content -Path $Lanzador -Value $vbs -Encoding ASCII
+  Remove-Item -Path $Estado -Force -ErrorAction SilentlyContinue
+
+  $accion  = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $Lanzador + '"')
+  $cada5   = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+  $alEntrar = New-ScheduledTaskTrigger -AtLogOn -User ($env:USERDOMAIN + '\' + $env:USERNAME)
+  $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName $Tarea -Action $accion -Trigger @($cada5, $alEntrar) -Settings $ajustes -Description 'Manda tus notas de Sticky Notes a Mis notas del CRM DATTASOFT' -Force | Out-Null
+
+  Write-Host '  Mandando tus notas por primera vez...'
+  $res = Enviar -Forzar
+  Anotar ('Instalado. ' + $res)
+  Write-Host ''
+  Write-Host ('  Listo: ' + $res) -ForegroundColor Green
+  Write-Host '  Desde ahora tus notas llegan solas a Mis notas cada 5 minutos.' -ForegroundColor Green
+  Write-Host ('  (Bitacora: ' + $Bitacora + ')')
+} catch {
+  Write-Host ''
+  Write-Host ('  No se pudo: ' + (Mensaje $_)) -ForegroundColor Red
+  Write-Host '  Mientras tanto puedes usar "Importar archivo" en Mis notas.' -ForegroundColor Yellow
+}
+Write-Host ''
+Read-Host 'Presiona Enter para cerrar' | Out-Null
+`;
+
+/** Texto para meter dentro de comillas simples de PowerShell. */
+const psTexto = (v: string): string => v.replace(/'/g, "''");
+
+/**
+ * El archivo `.ps1` del conector, con la dirección del CRM y la clave de la persona ya puestas.
+ * Va con BOM y saltos CRLF: PowerShell 5 (el de Windows) lee mal los acentos sin BOM.
+ */
+export function instaladorStickyPs1(opts: { url: string; clave: string }): string {
+  const texto = PLANTILLA.replace('__URL__', psTexto(opts.url)).replace('__CLAVE__', psTexto(opts.clave));
+  return '\uFEFF' + texto.replace(/\r?\n/g, '\r\n');
+}

@@ -84,6 +84,43 @@
     </div>
   </div>
 
+  {# 🗒️ Mis notas: solo para quien las prendió en Mi perfil. Pendientes de pasar a ticket. #}
+  {% if notasDash %}
+  <section class="card notas-dash" data-notas-dash aria-labelledby="notas-dash-titulo">
+    <div class="notas-dash__cab">
+      <h2 id="notas-dash-titulo">🗒️ Mis notas <span class="muted">— {{ notasDash.total }} por pasar a ticket</span></h2>
+      <div class="page-head__actions">
+        <button type="button" class="btn btn--sm btn--ghost" data-nota-rapida-abrir title="Nota rápida (Alt+N)">＋ Nota</button>
+        <a class="btn btn--sm btn--secondary" href="/app/notas">Ver todas</a>
+        <button type="button" class="btn btn--sm btn--ghost" data-notas-dash-ocultar title="Ocultar este recuadro hasta mañana">✕ Hoy no</button>
+      </div>
+    </div>
+    {% if notasDash.lista.length %}
+    <div class="notas-dash__lista">
+      {% for n in notasDash.lista %}
+        <div class="notas-dash__mini nota--{{ n.color }}">
+          <a class="notas-dash__abrir" href="/app/notas#nota-{{ n.id }}" title="Abrir la nota">
+            <strong class="sensible">{{ '📌 ' if n.fijada }}{{ n.titulo }}</strong>
+            {% if n.resto %}<span class="notas-dash__resto sensible">{{ n.resto }}</span>{% endif %}
+            <small class="notas-dash__cuando">{{ n.cuando }}{% if n.sticky %} · 🟨 Sticky Notes{% endif %}</small>
+          </a>
+          <button type="button" class="btn btn--sm notas-dash__ticket" data-notas-dash-ticket data-id="{{ n.id }}" data-texto="{{ n.texto }}"
+                  title="Pasar esta nota a ⚡ Captura rápida para volverla ticket">🎫 Ticket</button>
+        </div>
+      {% endfor %}
+    </div>
+    {% if notasDash.total > notasDash.lista.length %}<p class="muted notas-dash__mas"><a href="/app/notas">y {{ notasDash.total - notasDash.lista.length }} más…</a></p>{% endif %}
+    {% else %}
+      <p class="muted">No tienes notas pendientes 🎉. Lo que escribas en Sticky Notes (con el conector) o con <kbd>Alt</kbd>+<kbd>N</kbd> sale aquí.</p>
+    {% endif %}
+    <form method="post" action="/app/tickets/captura" data-notas-dash-form hidden>
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+      <input type="hidden" name="texto" />
+      <input type="hidden" name="notaId" />
+    </form>
+  </section>
+  {% endif %}
+
   {% if backupAtrasado %}
   <div class="alert alert--warn" role="alert">
     <p>⚠️ {% if backupAtrasado.ultimoBackup %}El último backup fue hace <strong>{{ backupAtrasado.dias }} días</strong>{% else %}Nunca se ha descargado un backup{% endif %}

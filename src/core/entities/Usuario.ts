@@ -22,6 +22,17 @@ export interface PerfilAgente {
   disponibleAsignacion: boolean;
 }
 
+/** 🔌 Conector de Sticky Notes de la persona (un programita en su PC que manda sus notas). */
+export interface ConectorSticky {
+  /** SHA-256 (hex) de la clave secreta; la clave solo la tiene el programita. */
+  hash: string;
+  creadoEn: Date;
+  /** Última vez que el programita mandó notas (para ver si sigue funcionando). */
+  ultimaSync: Date | null;
+  /** Qué pasó esa vez («3 nuevas, 1 actualizada» o el error). */
+  ultimoResumen: string | null;
+}
+
 /** Props para construir un {@link Usuario}. */
 export interface UsuarioProps {
   uid: string;
@@ -57,6 +68,11 @@ export interface UsuarioProps {
   contactosSoporte?: { nombre: string; telefono: string }[];
   totpSecreto?: string | null;
   totpActivo?: boolean;
+  /** 🗒️ Usa Mis notas (apagado: no ve notas en el menú, el Dashboard ni Alt+N). */
+  usarNotas?: boolean;
+  /** «AAAA-MM-DD»: de Sticky Notes solo se traen notas cambiadas desde ese día (null = todas). */
+  stickyDesde?: string | null;
+  conectorSticky?: ConectorSticky | null;
   createdAt?: Date;
   updatedAt?: Date;
   lastLoginAt?: Date | null;
@@ -92,6 +108,9 @@ export class Usuario {
   contactosSoporte: { nombre: string; telefono: string }[];
   totpSecreto: string | null;
   totpActivo: boolean;
+  usarNotas: boolean;
+  stickyDesde: string | null;
+  conectorSticky: ConectorSticky | null;
   readonly createdAt: Date;
   updatedAt: Date;
   lastLoginAt: Date | null;
@@ -118,6 +137,9 @@ export class Usuario {
     this.contactosSoporte = (props.contactosSoporte ?? []).filter((c) => c.nombre.trim() || c.telefono.trim());
     this.totpSecreto = props.totpSecreto ?? null;
     this.totpActivo = Boolean(props.totpActivo && props.totpSecreto);
+    this.usarNotas = props.usarNotas === true;
+    this.stickyDesde = props.stickyDesde && /^\d{4}-\d{2}-\d{2}$/.test(props.stickyDesde) ? props.stickyDesde : null;
+    this.conectorSticky = props.conectorSticky?.hash ? props.conectorSticky : null;
     this.createdAt = props.createdAt ?? new Date();
     this.updatedAt = props.updatedAt ?? this.createdAt;
     this.lastLoginAt = props.lastLoginAt ?? null;

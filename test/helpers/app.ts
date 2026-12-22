@@ -92,7 +92,7 @@ export interface TestApp {
  * App con todas las dependencias de infraestructura sustituidas por fakes en memoria.
  * Útil para tests e2e de HTTP sin emulador ni credenciales.
  */
-export function makeTestApp(opts: { usuarios?: { uid: string; email: string; password: string; nombre: string; rol: Usuario['rol']; empresaId?: string }[] } = {}): TestApp {
+export function makeTestApp(opts: { usuarios?: { uid: string; email: string; password: string; nombre: string; rol: Usuario['rol']; empresaId?: string; usarNotas?: boolean }[] } = {}): TestApp {
   const authProvider = new FakeAuthProvider();
   const usuarios: Usuario[] = [];
   for (const u of opts.usuarios ?? []) {
@@ -104,6 +104,7 @@ export function makeTestApp(opts: { usuarios?: { uid: string; email: string; pas
         nombre: u.nombre,
         rol: u.rol,
         ...(u.empresaId ? { empresaId: u.empresaId } : {}),
+        ...(u.usarNotas ? { usarNotas: true } : {}),
       }),
     );
   }

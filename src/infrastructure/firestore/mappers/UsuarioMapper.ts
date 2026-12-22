@@ -34,6 +34,17 @@ export const UsuarioMapper = {
       contactosSoporte: Array.isArray(data.contactosSoporte) ? data.contactosSoporte : [],
       totpSecreto: data.totpSecreto ?? null,
       totpActivo: data.totpActivo === true,
+      usarNotas: data.usarNotas === true,
+      stickyDesde: typeof data.stickyDesde === 'string' ? data.stickyDesde : null,
+      conectorSticky:
+        data.conectorSticky && typeof data.conectorSticky.hash === 'string'
+          ? {
+              hash: data.conectorSticky.hash,
+              creadoEn: fecha(data.conectorSticky.creadoEn) ?? new Date(),
+              ultimaSync: fecha(data.conectorSticky.ultimaSync) ?? null,
+              ultimoResumen: typeof data.conectorSticky.ultimoResumen === 'string' ? data.conectorSticky.ultimoResumen : null,
+            }
+          : null,
       createdAt: fecha(data.createdAt) ?? new Date(),
       updatedAt: fecha(data.updatedAt) ?? new Date(),
       lastLoginAt: fecha(data.lastLoginAt) ?? null,
@@ -62,6 +73,16 @@ export const UsuarioMapper = {
       contactosSoporte: u.contactosSoporte,
       totpSecreto: u.totpSecreto,
       totpActivo: u.totpActivo,
+      usarNotas: u.usarNotas,
+      stickyDesde: u.stickyDesde,
+      conectorSticky: u.conectorSticky
+        ? {
+            hash: u.conectorSticky.hash,
+            creadoEn: Timestamp.fromDate(u.conectorSticky.creadoEn),
+            ultimaSync: u.conectorSticky.ultimaSync ? Timestamp.fromDate(u.conectorSticky.ultimaSync) : null,
+            ultimoResumen: u.conectorSticky.ultimoResumen,
+          }
+        : null,
       createdAt: Timestamp.fromDate(u.createdAt),
       updatedAt: Timestamp.fromDate(u.updatedAt),
       lastLoginAt: u.lastLoginAt ? Timestamp.fromDate(u.lastLoginAt) : null,

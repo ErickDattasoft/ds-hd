@@ -44,6 +44,14 @@ export interface TicketDeNota {
   numero: number;
 }
 
+/** De qué nota de 🗒️ Sticky Notes (Windows) salió esta, para no traerla dos veces. */
+export interface OrigenSticky {
+  /** Id de la nota en Sticky Notes. */
+  id: string;
+  /** Último cambio que se trajo de Sticky Notes (si allá cambia después, se vuelve a traer). */
+  modificadaEn: Date;
+}
+
 /** Nota personal tipo Sticky Notes: solo la ve quien la escribió. */
 export interface NotaPersonal {
   id: string;
@@ -61,6 +69,13 @@ export interface NotaPersonal {
   tickets: TicketDeNota[];
   /** 🖼 Imágenes pegadas en la nota. */
   imagenes: ImagenDeNota[];
+  /** Si vino de Sticky Notes (conector o 📥 importar). */
+  sticky: OrigenSticky | null;
+  /**
+   * Nota de Sticky Notes que ya borraste aquí para siempre: queda solo la marca (sin texto) para
+   * que el conector no la vuelva a traer. No se muestra en ningún lado.
+   */
+  descartada: boolean;
 }
 
 const fechaDe = (v: unknown): Date | null => {
@@ -68,6 +83,12 @@ const fechaDe = (v: unknown): Date | null => {
   if (typeof v !== 'string' || !v) return null;
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const stickyDe = (v: unknown): OrigenSticky | null => {
+  const o = v as { id?: unknown; modificadaEn?: unknown } | null;
+  if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id) return null;
+  return { id: o.id, modificadaEn: fechaDe(o.modificadaEn) ?? new Date(0) };
 };
 
 /** ¿Es un día «AAAA-MM-DD» válido? */
@@ -102,6 +123,8 @@ export function notaDesdeDatos(n: Record<string, unknown> | null | undefined): N
     recordarEn: esDiaRecordatorio(n.recordarEn) ? n.recordarEn : null,
     eliminadaEn: fechaDe(n.eliminadaEn),
     tickets,
+    sticky: stickyDe(n.sticky),
+    descartada: n.descartada === true,
   };
 }
 
@@ -118,6 +141,8 @@ export function notaADatos(n: NotaPersonal): Record<string, unknown> {
     eliminadaEn: n.eliminadaEn ? n.eliminadaEn.toISOString() : null,
     tickets: n.tickets.map((t) => ({ id: t.id, numero: t.numero })),
     imagenes: n.imagenes.map((i) => ({ id: i.id, nombre: i.nombre })),
+    sticky: n.sticky ? { id: n.sticky.id, modificadaEn: n.sticky.modificadaEn.toISOString() } : null,
+    ...(n.descartada ? { descartada: true } : {}),
   };
 }
 

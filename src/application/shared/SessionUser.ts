@@ -36,6 +36,8 @@ export interface SessionUser {
   readonly adminsDelEquipo?: readonly { uid: string; nombre: string }[];
   /** Si lo tiene, solo ve y crea tickets de este distribuidor (ver `alcanceTickets`). */
   readonly distribuidor?: string | null;
+  /** 🗒️ Activó Mis notas en Mi perfil (si no, no ve nada de notas). */
+  readonly usarNotas?: boolean;
 }
 
 /** Empresas a las que el actor puede levantar tickets o ver en el portal. */

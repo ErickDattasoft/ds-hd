@@ -3,13 +3,14 @@
 {% block content %}
   {% set nombresColor = { amarillo: 'Amarillo', verde: 'Verde', rosa: 'Rosa', morado: 'Morado', azul: 'Azul', gris: 'Gris' } %}
   {% macro tarjeta(n, colores, nombresColor) %}
-    <article class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
+    <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
              data-nota data-id="{{ n.id }}" data-color="{{ n.color }}">
       <header class="nota__cab">
         <button type="button" class="nota__fijar" data-nota-fijar aria-pressed="{{ 'true' if n.fijada else 'false' }}"
                 title="{{ 'Desfijar' if n.fijada else 'Fijar hasta arriba' }}" aria-label="Fijar nota">📌</button>
         <span class="nota__estado" data-nota-estado></span>
         <span class="nota__aviso" data-nota-aviso {{ 'hidden' if not n.recordatorio }}>⏰ <span data-nota-aviso-texto>{{ n.recordatorio.texto if n.recordatorio }}</span></span>
+        {% if n.sticky %}<span class="nota__sticky" title="Viene de Sticky Notes (creada el {{ n.creada }}). Si la cambias allá, aquí se actualiza.">🟨</span>{% endif %}
         <time class="nota__cuando" data-nota-cuando>{{ n.cuando }}</time>
       </header>
       <textarea class="nota__texto sensible" data-nota-texto rows="3" placeholder="Escribe una nota…" aria-label="Texto de la nota">{{ n.texto }}</textarea>
@@ -47,6 +48,9 @@
       <strong>📌</strong> la fija arriba, <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
       la pasa a ⚡ Captura rápida. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p>
 
+    {% if activadas %}<p class="alert alert--ok">✅ Listo: Mis notas quedó activado. Tus pendientes salen en el Dashboard; abajo puedes conectar tus Sticky Notes.</p>{% endif %}
+    {% if conectorQuitado %}<p class="alert alert--ok">🔌 Conector quitado: su clave ya no sirve. Para borrarlo de la PC, ejecuta el archivo con <code>-Desinstalar</code> (o borra la tarea «DATTASOFT - Sticky Notes a Mis notas»).</p>{% endif %}
+
     <div class="notas" data-notas-lista>
       {% for n in notas %}{{ tarjeta(n, colores, nombresColor) }}{% endfor %}
     </div>
@@ -59,6 +63,63 @@
       <div class="notas">
         {% for n in conTicket %}{{ tarjeta(n, colores, nombresColor) }}{% endfor %}
       </div>
+    </details>
+    {% endif %}
+
+    {% if sticky.disponible %}
+    <details class="notas__seccion notas-sticky" id="sticky" {{ 'open' if (not sticky.conector) or sticky.conector.conError }}>
+      <summary>🟨 Traer mis notas de Sticky Notes (Windows)
+        {% if sticky.conector %}<span class="badge {{ 'badge--danger' if sticky.conector.conError else 'badge--ok' }}">🔌 {{ 'con error' if sticky.conector.conError else 'conectado' }}</span>{% endif %}</summary>
+      <p class="muted">Sigue usando Sticky Notes en tu pantalla: tus notas llegan aquí con su texto, color y fecha de creación, listas para <strong>🎫 Ticket</strong>.
+        <strong>Sticky Notes manda</strong>: si cambias una nota allá, aquí se actualiza; si la borras allá, aquí va a la papelera (salvo que ya tenga ticket); si la borras aquí, no se vuelve a traer. Las imágenes de Sticky Notes no se traen.</p>
+      <div class="notas-sticky__grid">
+        <div class="card notas-sticky__caja">
+          <h3>🔌 Automático <span class="muted">(recomendado)</span></h3>
+          {% if sticky.conector %}
+            {% set c = sticky.conector %}
+            <p class="{{ 'alert alert--error' if c.conError else ('alert alert--warn' if c.hace and c.hace > 60 else 'notas-sticky__estado') }}">
+              {% if c.ultimaSync %}Última vez que mandó notas: <strong>{{ c.ultimaSync }}</strong> — {{ c.ultimoResumen }}
+                {% if not c.conError and c.hace > 60 %}<br>Hace más de una hora que no manda nada: es normal si no has cambiado notas o la PC estuvo apagada.{% endif %}
+              {% else %}Conector creado el {{ c.creado }}; todavía no manda notas (¿ya lo ejecutaste en tu PC?).{% endif %}
+            </p>
+          {% endif %}
+          <ol class="notas-sticky__pasos">
+            <li>Descarga el conector (trae tu clave personal; no lo compartas).</li>
+            <li>En tu carpeta Descargas: <strong>clic derecho → «Ejecutar con PowerShell»</strong>. Si Windows pregunta, dale «Abrir» / «Más información → Ejecutar de todas formas».</li>
+            <li>Listo: cada 5 minutos, si cambiaste algo en Sticky Notes, llega aquí solo. Sin ventanas y sin instalar nada más.</li>
+          </ol>
+          <div class="notas-sticky__acciones">
+            <form method="post" action="/app/notas/sticky/conector" hx-boost="false">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <button class="btn btn--sm" type="submit"{% if sticky.conector %} data-confirm="Se crea una clave nueva y el conector que ya tienes instalado deja de funcionar hasta que ejecutes el nuevo. ¿Continuar?"{% endif %}>⬇️ {{ 'Volver a descargar (clave nueva)' if sticky.conector else 'Descargar conector' }}</button>
+            </form>
+            {% if sticky.conector %}
+            <form method="post" action="/app/notas/sticky/conector/quitar">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+              <button class="btn btn--sm btn--ghost" type="submit" data-confirm="¿Quitar el conector? Su clave deja de servir y ya no llegarán notas solas.">🔌 Quitar conector</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card notas-sticky__caja" data-sticky-manual>
+          <h3>📥 Importar archivo <span class="muted">(si el conector falla)</span></h3>
+          <ol class="notas-sticky__pasos">
+            <li>Dale <strong>Elegir archivos</strong> y en la barra de dirección pega:
+              <code class="notas-sticky__ruta">%LOCALAPPDATA%\Microsoft\OneNote\16.0\Memory</code></li>
+            <li>Elige los archivos <code>notes.sdk_….db</code> (puedes elegir varios; los repetidos no se duplican).</li>
+          </ol>
+          <div class="notas-sticky__acciones">
+            <input type="file" accept=".db" multiple data-sticky-archivo aria-label="Archivos de Sticky Notes" />
+            <button type="button" class="btn btn--sm" data-sticky-importar>📥 Importar</button>
+          </div>
+          <p class="notas-sticky__resultado" data-sticky-resultado role="status" hidden></p>
+        </div>
+      </div>
+      <label class="field notas-sticky__desde">
+        <span>📅 Traer desde (opcional)</span>
+        <input type="date" value="{{ sticky.desde }}" data-sticky-desde />
+        <small class="muted">Solo se traen notas que cambiaste desde ese día (vacío = todas). Sirve para no traer notas antiguas que ya pasaste a ticket.</small>
+      </label>
     </details>
     {% endif %}
 
@@ -80,7 +141,7 @@
       🗑️ Nota enviada a la papelera <button type="button" class="btn btn--sm" data-nota-deshacer>↩ Deshacer</button>
     </div>
 
-    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [] }, colores, nombresColor) }}</template>
+    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [], sticky: false }, colores, nombresColor) }}</template>
 
     <form method="post" action="/app/tickets/captura" data-nota-ticket-form hidden>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

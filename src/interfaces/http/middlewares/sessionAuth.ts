@@ -69,6 +69,7 @@ function aSessionUser(
     totpActivo: u.totpActivo,
     adminsDelEquipo,
     distribuidor: u.distribuidor,
+    usarNotas: u.usarNotas,
   };
 }
 

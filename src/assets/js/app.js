@@ -4742,6 +4742,71 @@
     if (e.target.closest && e.target.closest('[data-nota-rapida-guardar]')) notaRapidaGuardar();
   });
 
+  // ── 🗒️ Mis notas en el Dashboard: «✕ Hoy no» lo esconde hasta mañana; 🎫 pasa la nota a ⚡ Captura rápida.
+  function notasDashHoy() { return new Date().toLocaleDateString('en-CA'); }
+  function notasDashIniciar() {
+    var caja = document.querySelector('[data-notas-dash]');
+    if (!caja) return;
+    try { caja.hidden = localStorage.getItem('notasDashOculto') === notasDashHoy(); } catch { /* sin storage */ }
+  }
+  document.addEventListener('DOMContentLoaded', notasDashIniciar);
+  document.addEventListener('htmx:afterSettle', notasDashIniciar);
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-notas-dash-ocultar], [data-notas-dash-ticket]');
+    if (!t) return;
+    var caja = t.closest('[data-notas-dash]');
+    if (t.hasAttribute('data-notas-dash-ocultar')) {
+      try { localStorage.setItem('notasDashOculto', notasDashHoy()); } catch { /* sin storage */ }
+      caja.hidden = true;
+      toast('🗒️ Mis notas vuelve a salir mañana (o entra a Mis notas)', 'ok');
+      return;
+    }
+    var f = caja.querySelector('[data-notas-dash-form]');
+    f.querySelector('[name="texto"]').value = t.getAttribute('data-texto') || '';
+    f.querySelector('[name="notaId"]').value = t.getAttribute('data-id') || '';
+    f.submit();
+  });
+
+  // ── 🟨 Traer notas de Sticky Notes: importar los archivos notes.sdk_*.db y «Traer desde» ──
+  function archivoABase64(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), partes = [];
+      for (var i = 0; i < bytes.length; i += 0x8000) partes.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+      return btoa(partes.join(''));
+    });
+  }
+  document.addEventListener('click', async function (e) {
+    var btn = e.target.closest && e.target.closest('[data-sticky-importar]');
+    if (!btn) return;
+    var caja = btn.closest('[data-sticky-manual]');
+    var input = caja.querySelector('[data-sticky-archivo]');
+    var res = caja.querySelector('[data-sticky-resultado]');
+    var files = Array.from(input.files || []);
+    if (!files.length) { input.click(); return; }
+    btn.disabled = true;
+    res.hidden = false;
+    res.textContent = '⏳ Leyendo ' + files.length + ' archivo' + (files.length === 1 ? '' : 's') + '…';
+    try {
+      var archivos = await Promise.all(files.map(function (f) {
+        return archivoABase64(f).then(function (b) { return { nombre: f.name, base64: b }; });
+      }));
+      var d = await notaPost('/app/notas/sticky/importar', { archivos: archivos });
+      if (!d.ok) { res.textContent = '⚠️ ' + (d.detalle || 'No se pudieron leer las notas'); return; }
+      res.textContent = '✅ Listo: ' + d.texto + '.' + (d.resumen.nuevas + d.resumen.actualizadas + d.resumen.aPapelera ? ' Recargando…' : '');
+      if (d.resumen.nuevas + d.resumen.actualizadas + d.resumen.aPapelera) setTimeout(function () { location.reload(); }, 1200);
+    } catch (err) {
+      res.textContent = '⚠️ No se pudieron leer los archivos (' + (err && err.message || err) + ')';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  document.addEventListener('change', async function (e) {
+    var inp = e.target.closest && e.target.closest('[data-sticky-desde]');
+    if (!inp) return;
+    var d = await notaPost('/app/notas/sticky/desde', { desde: inp.value }).catch(function () { return { ok: false }; });
+    toast(d.ok ? (inp.value ? '📅 Se traerán notas cambiadas desde ' + inp.value : '📅 Se traerán todas las notas') : '⚠️ ' + (d.detalle || 'No se guardó'), d.ok ? 'ok' : 'error');
+  });
+
   // ── 🖼 Imágenes en las notas: pegar (Ctrl+V), arrastrar o elegir. Se comprimen como en los tickets.
   function notaComprimir(file) {
     return new Promise(function (ok, mal) {

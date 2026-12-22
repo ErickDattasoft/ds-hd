@@ -69,6 +69,19 @@
     <button class="btn" type="submit">Guardar</button>
   </form>
 
+  <form method="post" action="/app/mi-perfil/notas" class="card" id="notas">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+    <h2>🗒️ Mis notas</h2>
+    {% if notasApagadas %}<p class="alert alert--ok">Mis notas quedó apagado. Tus notas no se borraron: si lo vuelves a prender, ahí siguen.</p>{% endif %}
+    <p class="muted">Notas personales tipo Sticky Notes para apuntar pendientes y volverlos ticket. Solo tú ves las tuyas.
+      Prendido: te aparecen en el menú, en tu Dashboard (pendientes por pasar a ticket), en el botón 🗒️ de arriba y con <kbd>Alt</kbd>+<kbd>N</kbd>,
+      y puedes traer tus notas de Sticky Notes de Windows. Apagado: no ves nada de notas.</p>
+    <input type="hidden" name="usarNotas" value="{{ '0' if usarNotas else '1' }}" />
+    <p>{% if usarNotas %}<span class="badge badge--ok">Prendido</span>{% else %}<span class="badge">Apagado</span>{% endif %}
+      <button class="btn btn--sm {{ 'btn--ghost' if usarNotas else '' }}" type="submit">{{ '⏻ Apagar Mis notas' if usarNotas else '✅ Prender Mis notas' }}</button>
+      {% if usarNotas %}<a class="btn btn--sm btn--secondary" href="/app/notas">Ir a Mis notas</a>{% endif %}</p>
+  </form>
+
   <div class="card" id="whatsapp-modo">
     <h2>📱 WhatsApp en esta computadora</h2>
     <p class="muted">Cómo abrir los botones 💬 de WhatsApp en este navegador — es una preferencia local, cada quien deja la suya.</p>

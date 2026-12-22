@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
 
-const SUP = { uid: 'u-sup', email: 'sup@dattasoft.mx', password: 'super12345', nombre: 'Sup', rol: 'supervisor' as const };
-const AG = { uid: 'u-ag', email: 'ag@dattasoft.mx', password: 'agente12345', nombre: 'Agente', rol: 'agente' as const };
+const SUP = { uid: 'u-sup', email: 'sup@dattasoft.mx', password: 'super12345', nombre: 'Sup', rol: 'supervisor' as const, usarNotas: true };
+const AG = { uid: 'u-ag', email: 'ag@dattasoft.mx', password: 'agente12345', nombre: 'Agente', rol: 'agente' as const, usarNotas: true };
 
 async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, password: string) {
   const agent = request.agent(app);
@@ -213,7 +213,7 @@ describe('🗒️ Mis notas', () => {
 
 describe('🗒️ Mis notas en el respaldo', () => {
   it('el respaldo las lleva y al restaurar regresan', async () => {
-    const ADMIN = { uid: 'u-adm', email: 'adm@dattasoft.mx', password: 'admin12345', nombre: 'Admin', rol: 'admin' as const };
+    const ADMIN = { uid: 'u-adm', email: 'adm@dattasoft.mx', password: 'admin12345', nombre: 'Admin', rol: 'admin' as const, usarNotas: true };
     const t = makeTestApp({ usuarios: [ADMIN] });
     const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
     await agent.post('/app/notas').set('x-csrf-token', csrf).send({ texto: 'EXAMEN FE', color: 'azul' });

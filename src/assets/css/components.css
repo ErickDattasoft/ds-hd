@@ -2401,3 +2401,37 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .empresa-contacto-rol__datos { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
 .empresa-contacto-rol__ayuda { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 720px) { .empresa-contacto-rol { grid-template-columns: 1fr; } }
+
+/* 🗒️ Mis notas en el Dashboard: pendientes por pasar a ticket, como miniaturas de Sticky Notes. */
+.notas-dash { border-top: 4px solid #f5c518; }
+.notas-dash[hidden] { display: none; }
+.notas-dash__cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.notas-dash__cab h2 { margin: 0; }
+.notas-dash__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; margin-top: .6rem; }
+.notas-dash__mini { background: var(--n-bg); color: var(--n-text); border-top: 4px solid var(--n-band); border-radius: 8px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; min-height: 6.5rem; }
+.notas-dash__mini:hover { box-shadow: var(--shadow); }
+.notas-dash__abrir { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: .2rem; padding: .45rem .6rem .2rem; flex: 1; min-width: 0; }
+.notas-dash__abrir strong { font-size: .92rem; line-height: 1.3; overflow-wrap: anywhere; }
+.notas-dash__resto { font-size: .82rem; opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.notas-dash__cuando { font-size: .72rem; opacity: .7; margin-top: auto; }
+.notas-dash__ticket { margin: 0 .5rem .45rem auto; background: color-mix(in srgb, var(--n-band) 35%, transparent); color: inherit; border: 1px solid color-mix(in srgb, var(--n-text) 20%, transparent); }
+.notas-dash__ticket:hover { background: var(--n-band); color: #111; }
+.notas-dash__mas { margin: .4rem 0 0; }
+/* Al abrir una nota desde el Dashboard (#nota-…) se resalta. */
+.nota:target { outline: 3px solid var(--n-band); box-shadow: var(--shadow-lg, var(--shadow)); }
+.nota__sticky { margin-left: auto; margin-right: .35rem; cursor: help; }
+.nota__sticky + .nota__cuando { margin-left: 0; }
+
+/* 🟨 Traer notas de Sticky Notes (conector y archivo) */
+.notas-sticky > p { margin: .5rem 0; }
+.notas-sticky__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; margin-top: .5rem; }
+.notas-sticky__caja h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.notas-sticky__pasos { margin: .3rem 0 .6rem; padding-left: 1.2rem; display: grid; gap: .25rem; font-size: .92rem; }
+.notas-sticky__acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.notas-sticky__acciones form { margin: 0; }
+.notas-sticky__ruta { user-select: all; overflow-wrap: anywhere; }
+.notas-sticky__estado { background: var(--success-weak); color: var(--success); border-radius: 6px; padding: .4rem .6rem; }
+.notas-sticky__resultado { margin: .5rem 0 0; font-weight: 600; }
+.notas-sticky__desde { max-width: 32rem; margin-top: 1rem; }
+/* En celular el recuadro de notas no se come el Dashboard: solo las primeras 4 (el resto en «Ver todas»). */
+@media (max-width: 640px) { .notas-dash__mini:nth-child(n+5) { display: none; } }

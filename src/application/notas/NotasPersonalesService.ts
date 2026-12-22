@@ -5,6 +5,7 @@ import {
   DIAS_PAPELERA_NOTAS,
   MAX_IMAGENES_NOTA,
   MAX_NOTAS,
+  MAX_TEXTO_NOTA,
   TIPOS_IMAGEN_NOTA,
   esColorNota,
   esDiaRecordatorio,
@@ -20,6 +21,7 @@ import { MAX_ADJUNTO_BYTES } from '../../core/entities/AdjuntoTicket.js';
 import type { INotaImagenRepository } from '../../core/ports/repositories/INotaImagenRepository.js';
 import { NotFoundError, ValidationError } from '../../core/errors/DomainError.js';
 import type { BitacoraService } from '../shared/BitacoraService.js';
+import type { NotaSticky } from './stickyNotes.js';
 
 /** Quién usa sus notas (las notas son de esa persona). */
 export interface PersonaNotas {
@@ -47,8 +49,38 @@ export interface NotasDePersona {
   papelera: NotaPersonal[];
 }
 
+/** Qué pasó al traer las notas de 🗒️ Sticky Notes. */
+export interface ResumenSticky {
+  /** Notas que no estaban y se agregaron. */
+  nuevas: number;
+  /** Notas que ya estaban y cambiaron en Sticky Notes (texto o color). */
+  actualizadas: number;
+  /** Borradas en Sticky Notes: aquí se mandaron a la 🗑️ papelera (las que ya tienen ticket no). */
+  aPapelera: number;
+  /** Ya estaban igual (o las borraste aquí y no se vuelven a traer). */
+  sinCambios: number;
+  /** Más viejas que la fecha «Traer desde» que elegiste. */
+  anteriores: number;
+  /** No cupieron: ya tienes el máximo de notas. */
+  sinEspacio: number;
+}
+
+/** El resumen en una frase («3 nuevas, 1 actualizada»). */
+export function textoResumenSticky(r: ResumenSticky): string {
+  const partes = [
+    r.nuevas && `${r.nuevas} nueva${r.nuevas === 1 ? '' : 's'}`,
+    r.actualizadas && `${r.actualizadas} actualizada${r.actualizadas === 1 ? '' : 's'}`,
+    r.aPapelera && `${r.aPapelera} a la papelera`,
+    r.sinEspacio && `${r.sinEspacio} no cupieron (máximo ${MAX_NOTAS} notas)`,
+  ].filter(Boolean);
+  return partes.length ? partes.join(', ') : 'sin cambios';
+}
+
 const porFijadaYFecha = (a: NotaPersonal, b: NotaPersonal): number =>
   Number(b.fijada) - Number(a.fijada) || b.actualizadaEn.getTime() - a.actualizadaEn.getTime();
+
+/** Deja solo la marca de una nota de Sticky Notes borrada aquí (sin texto ni imágenes). */
+const descartar = (n: NotaPersonal): NotaPersonal => ({ ...n, texto: '', imagenes: [], fijada: false, recordarEn: null, descartada: true });
 
 /** Notas personales tipo Sticky Notes (cada quien ve solo las suyas). */
 export class NotasPersonalesService {
@@ -65,10 +97,16 @@ export class NotasPersonalesService {
     await this.bitacora?.registrar({ actor: persona, accion, modulo: 'notas', entidadTipo: 'nota', entidadId: id, resumen });
   }
 
-  /** Quita de la papelera lo que ya cumplió sus días (se hace en cada guardado, sin costo extra). */
+  /**
+   * Quita de la papelera lo que ya cumplió sus días (se hace en cada guardado, sin costo extra).
+   * Las que vinieron de Sticky Notes se quedan como marca sin texto, para no volver a traerlas.
+   */
   private purgar(notas: NotaPersonal[], ahora: Date): NotaPersonal[] {
     const limite = ahora.getTime() - DIAS_PAPELERA_NOTAS * 86_400_000;
-    return notas.filter((n) => !n.eliminadaEn || n.eliminadaEn.getTime() > limite);
+    return notas.flatMap((n) => {
+      if (!n.eliminadaEn || n.eliminadaEn.getTime() > limite || n.descartada) return [n];
+      return n.sticky ? [descartar(n)] : [];
+    });
   }
 
   /**
@@ -93,7 +131,7 @@ export class NotasPersonalesService {
 
   /** Las notas de la persona repartidas en activas, con ticket y papelera (1 lectura). */
   async listarTodo(uid: string): Promise<NotasDePersona> {
-    const notas = this.purgar(await this.repo.obtener(uid), this.clock.now());
+    const notas = this.purgar(await this.repo.obtener(uid), this.clock.now()).filter((n) => !n.descartada);
     const vivas = notas.filter((n) => !n.eliminadaEn).sort(porFijadaYFecha);
     return {
       activas: vivas.filter((n) => !n.tickets.length),
@@ -147,6 +185,8 @@ export class NotasPersonalesService {
           eliminadaEn: null,
           tickets: [],
           imagenes: [],
+          sticky: null,
+          descartada: false,
         };
         notas.push(nota);
       }
@@ -175,7 +215,7 @@ export class NotasPersonalesService {
   /** Saca la nota de la papelera. */
   async restaurar(persona: PersonaNotas, id: string): Promise<NotaPersonal> {
     const nota = await this.modificar(persona.uid, (notas) => {
-      const n = notas.find((x) => x.id === id);
+      const n = notas.find((x) => x.id === id && !x.descartada);
       if (!n) throw new NotFoundError('La nota ya no está en la papelera');
       n.eliminadaEn = null;
       return { ...n };
@@ -187,9 +227,12 @@ export class NotasPersonalesService {
   /** Borra la nota para siempre (solo desde la papelera). */
   async borrarDefinitivo(persona: PersonaNotas, id: string): Promise<void> {
     const borrada = await this.modificar(persona.uid, (notas) => {
-      const i = notas.findIndex((n) => n.id === id && n.eliminadaEn);
-      if (i >= 0) notas.splice(i, 1);
-      return i >= 0;
+      const i = notas.findIndex((n) => n.id === id && n.eliminadaEn && !n.descartada);
+      if (i < 0) return false;
+      // Si vino de Sticky Notes queda la marca: si no, el conector la volvería a traer.
+      if (notas[i]!.sticky) notas[i] = descartar(notas[i]!);
+      else notas.splice(i, 1);
+      return true;
     });
     if (borrada) await this.anotar(persona, 'eliminar_definitivo', id, '❌ Borró una nota para siempre');
   }
@@ -209,6 +252,88 @@ export class NotasPersonalesService {
     });
     if (r) await this.anotar(persona, 'convertir', id, `🎫 Convirtió una nota en el ticket #${ticket.numero}`);
     return r ?? [];
+  }
+
+  /**
+   * 📥 Trae las notas de 🗒️ Sticky Notes (del conector o de un archivo subido a mano):
+   * - las que no estaban se agregan con su texto, color y fecha de creación;
+   * - las que cambiaron allá se actualizan aquí (Sticky Notes manda);
+   * - las borradas allá van a la 🗑️ papelera (salvo las que ya tienen ticket);
+   * - las que borraste aquí no se vuelven a traer.
+   * Si no cambia nada no se escribe (1 sola lectura): el conector puede llamar seguido.
+   * `desde`: no traer notas nuevas cuyo último cambio sea anterior a esa fecha.
+   */
+  async sincronizarSticky(persona: PersonaNotas, sticky: readonly NotaSticky[], desde: Date | null = null): Promise<ResumenSticky> {
+    const aplicar = (notas: NotaPersonal[], ahora: Date): { resumen: ResumenSticky; cambios: boolean } => {
+      const r: ResumenSticky = { nuevas: 0, actualizadas: 0, aPapelera: 0, sinCambios: 0, anteriores: 0, sinEspacio: 0 };
+      const porSticky = new Map(notas.filter((n) => n.sticky).map((n) => [n.sticky!.id, n]));
+      let vivas = notas.filter((n) => !n.eliminadaEn).length;
+      for (const s of sticky) {
+        const n = porSticky.get(s.id);
+        const texto = s.texto.slice(0, MAX_TEXTO_NOTA);
+        if (s.borrada) {
+          if (n && !n.eliminadaEn && !n.tickets.length) {
+            n.eliminadaEn = ahora;
+            vivas--;
+            r.aPapelera++;
+          } else r.sinCambios++;
+          continue;
+        }
+        if (n) {
+          if (n.eliminadaEn || s.modificadaEn.getTime() <= n.sticky!.modificadaEn.getTime()) r.sinCambios++;
+          else if (n.texto !== texto || n.color !== s.color) {
+            n.texto = texto;
+            n.color = s.color;
+            n.actualizadaEn = s.modificadaEn;
+            n.sticky = { id: s.id, modificadaEn: s.modificadaEn };
+            r.actualizadas++;
+          } else r.sinCambios++;
+          continue;
+        }
+        if (desde && s.modificadaEn.getTime() < desde.getTime()) {
+          r.anteriores++;
+          continue;
+        }
+        if (vivas >= MAX_NOTAS) {
+          r.sinEspacio++;
+          continue;
+        }
+        notas.push({
+          id: this.ids.newId(),
+          texto,
+          color: s.color,
+          creadaEn: s.creadaEn,
+          actualizadaEn: s.modificadaEn,
+          fijada: false,
+          recordarEn: null,
+          eliminadaEn: null,
+          tickets: [],
+          imagenes: [],
+          sticky: { id: s.id, modificadaEn: s.modificadaEn },
+          descartada: false,
+        });
+        vivas++;
+        r.nuevas++;
+      }
+      return { resumen: r, cambios: r.nuevas + r.actualizadas + r.aPapelera > 0 };
+    };
+
+    // Ensayo sin escribir: si no hay nada que cambiar, no se gasta la escritura.
+    const ensayo = aplicar(
+      this.purgar(await this.repo.obtener(persona.uid), this.clock.now()).map((n) => ({ ...n })),
+      this.clock.now(),
+    );
+    if (!ensayo.cambios) return ensayo.resumen;
+    const { resumen } = await this.modificar(persona.uid, aplicar);
+    await this.bitacora?.registrar({
+      actor: persona,
+      accion: 'importar',
+      modulo: 'notas',
+      entidadTipo: 'nota',
+      entidadId: persona.uid,
+      resumen: `📥 Trajo notas de Sticky Notes: ${textoResumenSticky(resumen)}`,
+    });
+    return resumen;
   }
 
   /** 🖼 Agrega una imagen a la nota (pegada o elegida). Se guarda aparte; la nota solo la apunta. */

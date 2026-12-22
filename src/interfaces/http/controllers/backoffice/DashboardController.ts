@@ -7,7 +7,7 @@ import type { CumpleanosService } from '../../../../application/dashboard/Cumple
 import type { RespuestasSinLeerService } from '../../../../application/tickets/RespuestasSinLeerService.js';
 import type { ConsumoFirestoreService } from '../../../../application/dashboard/ConsumoFirestoreService.js';
 import type { NotasPersonalesService } from '../../../../application/notas/NotasPersonalesService.js';
-import { diaCorto, hoyMexico } from './NotasController.js';
+import { cuandoNota, diaCorto, hoyMexico } from './NotasController.js';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
@@ -33,7 +33,8 @@ export class DashboardController {
       res.cookie('dash_meses', String(meses), { maxAge: 365 * 86_400_000, sameSite: 'lax', httpOnly: true });
     }
     const verRespuestas = this.respuestas && req.user!.permisos.includes('tickets:leer');
-    const [m, backup, fechasEspeciales, respuestas, consumo, recordatorios] = await Promise.all([
+    const hoy = hoyMexico(new Date());
+    const [m, backup, fechasEspeciales, respuestas, consumo, misNotas] = await Promise.all([
       this.metricas.ejecutar(req.user!, { mesesGrafica: meses }),
       verBackup ? this.backup!.estado().catch(() => null) : Promise.resolve(null),
       // Un fallo aquí (p. ej. cuota) no debe tumbar el tablero entero.
@@ -42,9 +43,14 @@ export class DashboardController {
       verRespuestas ? this.respuestas!.listarPara(req.user!).catch(() => null) : Promise.resolve(null),
       // 📊 Consumo de Firebase de hoy (1 lectura): para ver venir el corte de la cuota.
       this.consumo ? this.consumo.hoy().catch(() => null) : Promise.resolve(null),
-      // ⏰ Notas propias con recordatorio para hoy o atrasado (1 lectura: el documento de sus notas).
-      this.notas ? this.notas.recordatorios(req.user!.uid, hoyMexico(new Date())).catch(() => []) : Promise.resolve([]),
+      // 🗒️ Sus notas (1 lectura: el documento de sus notas), solo si prendió Mis notas en Mi perfil:
+      // el recuadro de pendientes y los ⏰ recordatorios de hoy o atrasados.
+      this.notas && req.user!.usarNotas ? this.notas.listarTodo(req.user!.uid).catch(() => null) : Promise.resolve(null),
     ]);
+    const vivas = misNotas ? [...misNotas.activas, ...misNotas.conTicket] : [];
+    const recordatorios = vivas
+      .filter((n) => n.recordarEn && n.recordarEn <= hoy)
+      .sort((a, b) => a.recordarEn!.localeCompare(b.recordarEn!));
     res.render('pages/backoffice/dashboard', {
       titulo: 'Dashboard',
       m,
@@ -57,9 +63,25 @@ export class DashboardController {
       recordatorios: recordatorios.map((n) => ({
         id: n.id,
         texto: n.texto.trim().split('\n')[0]!.slice(0, 140) || '(nota vacía)',
-        atrasado: n.recordarEn! < hoyMexico(new Date()),
+        atrasado: n.recordarEn! < hoy,
         dia: diaCorto(n.recordarEn!),
       })),
+      // Pendientes de pasar a ticket (sin ticket todavía): 📌 fijadas primero, luego las más nuevas.
+      notasDash: misNotas
+        ? {
+            total: misNotas.activas.length,
+            lista: misNotas.activas.slice(0, 12).map((n) => ({
+              id: n.id,
+              color: n.color,
+              fijada: n.fijada,
+              sticky: !!n.sticky,
+              titulo: n.texto.trim().split('\n')[0]!.slice(0, 80) || '(nota vacía)',
+              resto: n.texto.trim().split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim().slice(0, 160),
+              texto: n.texto,
+              cuando: cuandoNota(n.actualizadaEn, new Date()),
+            })),
+          }
+        : null,
       hoyIso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }),
     });
   };

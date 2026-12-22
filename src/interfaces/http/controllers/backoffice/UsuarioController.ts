@@ -61,6 +61,8 @@ export class UsuarioController {
       firma: usuario?.firma ?? '',
       encabezado: usuario?.encabezado ?? '',
       pred: usuario?.predeterminadosTicket ?? {},
+      usarNotas: usuario?.usarNotas ?? false,
+      notasApagadas: req.query.notas === 'apagadas',
       contactosSoporteTexto: (usuario?.contactosSoporte ?? []).map((c) => `${c.nombre}, ${c.telefono}`).join('\n'),
       config,
       estadosFacturacion: catalogoFacturacion(config.facturacion, usuario?.predeterminadosTicket?.estadoFacturacion || undefined),

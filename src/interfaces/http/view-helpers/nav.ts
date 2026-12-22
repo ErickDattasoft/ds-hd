@@ -63,6 +63,8 @@ export interface NavItem {
   contadorTotal?: number;
   /** Subapartados: el item se vuelve un desplegable en cascada. Cada uno con su permiso. */
   hijos?: NavSubItem[];
+  /** Solo para quien prendió 🗒️ Mis notas en Mi perfil. */
+  soloConNotas?: boolean;
 }
 
 /** Un subapartado de un desplegable del menú lateral. */
@@ -87,7 +89,7 @@ export interface NavSeccion {
 export const NAV_BACKOFFICE: readonly NavItem[] = [
   { etiqueta: 'Dashboard', href: '/app', icono: '📊', permiso: 'dashboard:ver', grupo: 'principal' },
   { etiqueta: 'Calendario', href: '/app/calendario', icono: '📅', permiso: 'dashboard:ver', grupo: 'principal' },
-  { etiqueta: 'Mis notas', href: '/app/notas', icono: '🗒️', permiso: 'dashboard:ver', grupo: 'principal' },
+  { etiqueta: 'Mis notas', href: '/app/notas', icono: '🗒️', permiso: 'dashboard:ver', grupo: 'principal', soloConNotas: true },
   { etiqueta: 'Base de conocimiento', href: '/app/kb', icono: '📚', permiso: 'kb:leer', grupo: 'principal' },
   { etiqueta: 'Versiones', href: '/app/versiones', icono: '🧩', permiso: 'versiones:leer', grupo: 'principal',
     contadorKey: 'versionesNuevas', contadorTitulo: 'Versión nueva publicada por CONTPAQi en {n} de tus sistemas' },
@@ -138,7 +140,7 @@ export const NAV_PORTAL: readonly NavItem[] = [
 export function construirNav(user: SessionUser): NavItem[] {
   const fuente = user.esCliente ? NAV_PORTAL : NAV_BACKOFFICE;
   return fuente
-    .filter((item) => user.permisos.includes(item.permiso))
+    .filter((item) => user.permisos.includes(item.permiso) && (!item.soloConNotas || user.usarNotas))
     .map((item) =>
       item.hijos ? { ...item, hijos: item.hijos.filter((h) => user.permisos.includes(h.permiso)) } : item,
     );

@@ -1,5 +1,5 @@
 import { PORCENTAJE_AVISO } from '../../../application/dashboard/ConsumoFirestoreService.js';
-import { Router, type Request, type Response } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { Container } from '../../../config/container.js';
 import { requireAuth, requireStaff, requirePermission } from '../middlewares/authz.js';
 import { uploadSingleFile } from '../middlewares/uploadSingleFile.js';
@@ -530,6 +530,18 @@ export function backofficeRoutes(container: Container): Router {
   // ── Filtros guardados (búsquedas frecuentes personales) ────────────────────
   // ── 🗒️ Notas personales (tipo Sticky Notes) ─────────────────────────────────
   const notas = () => container.resolve('notasController');
+  // Solo quien prendió 🗒️ Mis notas en Mi perfil las ve (a los demás ni les aparecen).
+  const conNotas: RequestHandler = (req, res, next) => {
+    if (req.user?.usarNotas) return next();
+    if (req.method === 'GET') return res.redirect('/app/mi-perfil#notas');
+    res.status(403).json({ ok: false, detalle: 'Activa 🗒️ Mis notas en Mi perfil' });
+  };
+  r.post('/mi-perfil/notas', (req, res) => notas().activarPost(req, res));
+  r.use('/notas', conNotas);
+  r.post('/notas/sticky/importar', (req, res) => notas().stickyImportarPost(req, res));
+  r.post('/notas/sticky/desde', (req, res) => notas().stickyDesdePost(req, res));
+  r.post('/notas/sticky/conector', (req, res) => notas().conectorDescargaPost(req, res));
+  r.post('/notas/sticky/conector/quitar', (req, res) => notas().conectorQuitarPost(req, res));
   r.get('/notas', (req, res) => notas().vista(req, res));
   r.post('/notas', (req, res) => notas().guardarPost(req, res));
   r.post('/notas/:id/eliminar', (req, res) => notas().eliminarPost(req, res));

@@ -254,6 +254,14 @@ saturar a nadie.
 
 ## 🗒️ Mis notas
 
+**Se prende por persona:** en **Mi perfil → 🗒️ Mis notas → ✅ Prender Mis notas**. Mientras está
+apagado (así viene para todos) no ves nada de notas: ni en el menú, ni en el Dashboard, ni el
+botón 🗒️ de arriba, ni Alt + N. Apagarlo no borra tus notas.
+
+Prendido, tu **Dashboard** muestra arriba el recuadro **«🗒️ Mis notas — N por pasar a ticket»**
+con tus notas pendientes en miniatura (las 📌 fijadas primero): con clic se abre la nota y con
+**🎫 Ticket** pasa directo a ⚡ Captura rápida. **✕ Hoy no** lo esconde hasta mañana.
+
 `/app/notas` es tu borrador personal, como las notas adhesivas (Sticky Notes) de Windows:
 **solo tú ves tus notas** y se guardan solas mientras escribes (el ✓ de arriba de la nota dice
 que ya quedó guardada).
@@ -275,6 +283,27 @@ que ya quedó guardada).
 
 Con **Alt + N** (o el botón **🗒️** de la barra de arriba) se abre una nota sin salir de donde
 estás. Escribe y dale **💾 Guardar** (o **Ctrl + Enter**): queda en *Mis notas*. **Esc** cierra.
+
+### 🟨 Traer tus notas de Sticky Notes (Windows)
+
+Puedes seguir usando Sticky Notes en tu pantalla y que tus notas lleguen solas a *Mis notas* con su
+texto, color y fecha de creación. Abajo de tus notas, en **«🟨 Traer mis notas de Sticky Notes»**:
+
+- **🔌 Automático (recomendado):** dale **⬇️ Descargar conector**. En tu carpeta Descargas, clic
+  derecho al archivo **conector-sticky-notes.ps1 → «Ejecutar con PowerShell»**. Se instala solo
+  (sin permisos de administrador) y cada 5 minutos, si cambiaste algo en Sticky Notes, lo manda al
+  CRM sin abrir ventanas. En la misma sección ves cuándo mandó notas por última vez. El archivo
+  trae tu clave personal: no lo compartas. **Volver a descargar** crea una clave nueva (el conector
+  anterior deja de funcionar); **🔌 Quitar conector** la anula. Para borrarlo de la PC, ejecútalo
+  con `-Desinstalar`.
+- **📥 Importar archivo (si el conector falla):** **Elegir archivos**, pega en la barra de dirección
+  `%LOCALAPPDATA%\Microsoft\OneNote\16.0\Memory`, elige los `notes.sdk_….db` y dale **📥 Importar**.
+- **📅 Traer desde:** si eliges un día, solo se traen las notas que cambiaste desde ese día (para no
+  traer las antiguas que ya pasaste a ticket).
+
+**Sticky Notes manda:** si cambias una nota allá, aquí se actualiza; si la borras allá, aquí va a la
+papelera (salvo que ya tenga ticket); si la borras aquí, no se vuelve a traer. Las notas que vienen
+de Sticky Notes llevan un 🟨 junto a la hora. Las imágenes de Sticky Notes no se traen.
 
 ### De nota a ticket
 

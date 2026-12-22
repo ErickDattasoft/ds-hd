@@ -26,6 +26,7 @@ import { AdjuntoTicketService } from '../application/tickets/AdjuntoTicketServic
 import { FiltrosGuardadosService } from '../application/shared/FiltrosGuardadosService.js';
 import { FiltrosController } from '../interfaces/http/controllers/backoffice/FiltrosController.js';
 import { NotasController } from '../interfaces/http/controllers/backoffice/NotasController.js';
+import { ConectorStickyService } from '../application/notas/ConectorStickyService.js';
 import { NotasPersonalesService } from '../application/notas/NotasPersonalesService.js';
 import { FirestoreNotaPersonalRepository } from '../infrastructure/firestore/FirestoreNotaPersonalRepository.js';
 import type { INotaPersonalRepository } from '../core/ports/repositories/INotaPersonalRepository.js';
@@ -257,6 +258,7 @@ export interface Cradle {
   notasPersonalesService: NotasPersonalesService;
   notaImagenRepo: INotaImagenRepository;
   notasController: NotasController;
+  conectorStickyService: ConectorStickyService;
   respuestaSinLeerRepo: IRespuestaSinLeerRepository;
   respuestasSinLeerService: RespuestasSinLeerService;
   respuestasController: RespuestasController;
@@ -583,7 +585,12 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
       (c: Cradle) =>
         new NotasPersonalesService(c.notaPersonalRepo, c.idGenerator, c.clock, c.bitacoraService, c.notaImagenRepo),
     ).singleton(),
-    notasController: asFunction((c: Cradle) => new NotasController(c.notasPersonalesService, c.clock)).singleton(),
+    conectorStickyService: asFunction(
+      (c: Cradle) => new ConectorStickyService(c.usuarioRepo, c.notasPersonalesService, c.clock),
+    ).singleton(),
+    notasController: asFunction(
+      (c: Cradle) => new NotasController(c.notasPersonalesService, c.clock, c.conectorStickyService, c.usuarioRepo, c.config.baseUrl),
+    ).singleton(),
     respuestaSinLeerRepo: asFunction(
       ({ firestoreDb, cacheColecciones }: Cradle): IRespuestaSinLeerRepository =>
         new FirestoreRespuestaSinLeerRepository(requireFirestore(firestoreDb), cacheColecciones),

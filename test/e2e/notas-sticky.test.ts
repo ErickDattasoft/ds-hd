@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { makeTestApp, cookieValor } from '../helpers/app.js';
+import { stickyDb } from '../helpers/stickyDb.js';
+
+const ERICK = { uid: 'u-erick', email: 'erick@dattasoft.mx', password: 'erick12345', nombre: 'Erick', rol: 'supervisor' as const };
+const AG = { uid: 'u-ag', email: 'ag@dattasoft.mx', password: 'agente12345', nombre: 'Agente', rol: 'agente' as const };
+
+async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, password: string) {
+  const agent = request.agent(app);
+  const page = await agent.get('/login');
+  const csrf = cookieValor(page.headers['set-cookie'] as unknown as string[], 'x-csrf-token')!;
+  await agent.post('/login').type('form').send({ email, password, _csrf: csrf });
+  return { agent, csrf };
+}
+
+const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+
+describe('🗒️ Mis notas solo para quien las prende', () => {
+  it('apagado (lo normal): sin menú, sin 🗒️ ni Alt+N, sin recuadro; prendido: todo aparece', async () => {
+    const t = makeTestApp({ usuarios: [ERICK, AG] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+
+    let dash = await agent.get('/app');
+    expect(dash.text).not.toContain('href="/app/notas"');
+    expect(dash.text).not.toContain('data-nota-rapida');
+    expect(dash.text).not.toContain('data-notas-dash');
+    expect((await agent.get('/app/notas')).headers.location).toBe('/app/mi-perfil#notas');
+    expect((await agent.post('/app/notas').set('x-csrf-token', csrf).send({ texto: 'x' })).status).toBe(403);
+    expect((await agent.get('/app/mi-perfil')).text).toContain('Prender Mis notas');
+
+    const prender = await agent.post('/app/mi-perfil/notas').type('form').send({ _csrf: csrf, usarNotas: '1' });
+    expect(prender.headers.location).toBe('/app/notas?activadas=1');
+    expect((await t.usuarioRepo.findByUid(ERICK.uid))!.usarNotas).toBe(true);
+    await agent.post('/app/notas').set('x-csrf-token', csrf).send({ texto: 'CANUL - ALFONSO\nNo abre' });
+
+    dash = await agent.get('/app');
+    expect(dash.text).toContain('href="/app/notas"');
+    expect(dash.text).toContain('data-nota-rapida');
+    expect(dash.text).toContain('data-notas-dash');
+    expect(dash.text).toContain('CANUL - ALFONSO');
+    expect(dash.text).toContain('por pasar a ticket');
+
+    // Los demás no ven nada.
+    const ag = await login(t.app, AG.email, AG.password);
+    const suyo = await ag.agent.get('/app');
+    expect(suyo.text).not.toContain('data-notas-dash');
+    expect(suyo.text).not.toContain('href="/app/notas"');
+
+    // Apagar no borra las notas.
+    await agent.post('/app/mi-perfil/notas').type('form').send({ _csrf: csrf, usarNotas: '0' });
+    expect((await agent.get('/app')).text).not.toContain('data-notas-dash');
+    expect(t.notaPersonalRepo.porUid.get(ERICK.uid)).toHaveLength(1);
+  });
+});
+
+describe('🟨 Sticky Notes → Mis notas', () => {
+  it('📥 importar a mano los archivos .db (con «Traer desde»)', async () => {
+    const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+    const db = stickyDb([
+      { id: 's1', parrafos: ['TERE CAZOLA 21/12/2026', 'Nóminas no timbra'], color: 'Green', createdAt: Date.UTC(2026, 11, 21), lastModified: Date.UTC(2026, 11, 21) },
+      { id: 's2', parrafos: ['DANIEL INURRETA 08/04/2026'], createdAt: Date.UTC(2026, 3, 8), lastModified: Date.UTC(2026, 3, 8) },
+    ]);
+    expect((await agent.get('/app/notas')).text).toContain('Descargar conector');
+
+    await agent.post('/app/notas/sticky/desde').set('x-csrf-token', csrf).send({ desde: '2026-12-01' });
+    const r = await agent.post('/app/notas/sticky/importar').set('x-csrf-token', csrf).send({ archivos: [{ nombre: 'notes.sdk_x.db', base64: b64(db) }] });
+    expect(r.body).toMatchObject({ ok: true, resumen: { nuevas: 1, anteriores: 1 }, texto: '1 nueva' });
+    expect(t.notaPersonalRepo.porUid.get(ERICK.uid)).toEqual([
+      expect.objectContaining({ texto: 'TERE CAZOLA 21/12/2026\nNóminas no timbra', color: 'verde', sticky: expect.objectContaining({ id: 's1' }) }),
+    ]);
+    const vista = await agent.get('/app/notas');
+    expect(vista.text).toContain('Viene de Sticky Notes');
+
+    const mal = await agent.post('/app/notas/sticky/importar').set('x-csrf-token', csrf).send({ archivos: [{ nombre: 'x.db', base64: b64(new TextEncoder().encode('no soy sqlite'.repeat(60))) }] });
+    expect(mal.status).toBe(422);
+    expect(mal.body.detalle).toMatch(/SQLite/);
+  });
+
+  it('🔌 conector: descarga con clave, manda notas sin sesión, clave mala = 401, quitar lo apaga', async () => {
+    const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+
+    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
+    expect(desc.status).toBe(200);
+    expect(desc.headers['content-disposition']).toContain('conector-sticky-notes.ps1');
+    const ps1 = Buffer.from(desc.body as Buffer).toString('utf8');
+    expect(ps1.charCodeAt(0)).toBe(0xfeff);
+    expect(ps1).toContain('/webhooks/sticky-notes');
+    expect(ps1).toContain('\r\n');
+    const clave = /\$Clave = '([^']+)'/.exec(ps1)![1]!;
+    expect(clave.startsWith(`${ERICK.uid}.`)).toBe(true);
+    const u = (await t.usuarioRepo.findByUid(ERICK.uid))!;
+    expect(u.conectorSticky!.hash).not.toContain(clave.split('.')[1]);
+
+    const db = stickyDb([{ id: 's1', parrafos: ['AVASA', 'Eliminar con QUERY'], color: 'Blue' }]);
+    const api = (c: string) =>
+      request(t.app).post('/webhooks/sticky-notes').set('authorization', `Bearer ${c}`).send({ archivos: [{ nombre: 'n.db', base64: b64(db) }] });
+
+    expect((await api(`${ERICK.uid}.malaclave`)).status).toBe(401);
+    const ok = await api(clave);
+    expect(ok.body).toMatchObject({ ok: true, resumen: '1 nueva' });
+    expect(t.notaPersonalRepo.porUid.get(ERICK.uid)).toEqual([expect.objectContaining({ texto: 'AVASA\nEliminar con QUERY', color: 'azul' })]);
+    expect((await api(clave)).body.resumen).toBe('sin cambios');
+    expect((await t.usuarioRepo.findByUid(ERICK.uid))!.conectorSticky).toMatchObject({ ultimoResumen: 'sin cambios', ultimaSync: expect.any(Date) });
+    expect((await agent.get('/app/notas')).text).toContain('Última vez que mandó notas');
+
+    // Una clave nueva invalida la anterior; quitar el conector también.
+    await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
+    expect((await api(clave)).status).toBe(401);
+    await agent.post('/app/notas/sticky/conector/quitar').type('form').send({ _csrf: csrf });
+    expect((await t.usuarioRepo.findByUid(ERICK.uid))!.conectorSticky).toBeNull();
+  });
+});
