@@ -4826,8 +4826,6 @@
 
   // ── 🔄 Traer de Sticky: abre el enlace dattasoft-notas:// (lo registra el conector en la PC) y
   // espera a que el conector mande las notas; cuando llegan, recarga la página.
-  // El marco con el enlace se queda puesto mientras se espera: si se quita antes, la pregunta
-  // «¿Abrir DATTASOFT?» del navegador se cancela sola cuando la persona tarda en contestar.
   function stickyHora(iso) {
     try { return new Date(iso).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; }
   }
@@ -4838,10 +4836,9 @@
     b.disabled = true;
     b.textContent = '⏳ Esperando a tu PC…';
     toast('🟨 Pidiendo a tu PC las notas de Sticky Notes. Si el navegador pregunta, dale «Abrir».', 'ok');
-    var marco = document.createElement('iframe');
-    marco.hidden = true;
-    marco.src = 'dattasoft-notas://traer-ahora';
-    document.body.appendChild(marco);
+    // Se abre directo en la ventana (no en un marco invisible: Brave y Chrome bloquean sin avisar los
+    // enlaces a programas desde marcos). Como lo atiende un programa de la PC, la página no se va.
+    window.location.href = 'dattasoft-notas://traer-ahora';
     var d = null;
     try {
       for (var i = 0; i < 30; i++) { // hasta 90 s: subir la base de Sticky Notes puede tardar
@@ -4857,7 +4854,7 @@
           return;
         }
       }
-    } finally { marco.remove(); }
+    } catch (err) { console.warn(err); }
     b.disabled = false;
     b.textContent = texto;
     var ultima = d && d.ultimaSync ? 'La última vez que tu PC mandó notas fue el ' + stickyHora(d.ultimaSync) + (d.resumen ? ' (' + d.resumen + ').' : '.') : 'Tu PC todavía no ha mandado notas.';
