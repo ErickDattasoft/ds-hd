@@ -4,7 +4,7 @@ import type { IClock } from '../../core/ports/services/IClock.js';
 import type { Usuario } from '../../core/entities/Usuario.js';
 import { NotFoundError, UnauthorizedError, ValidationError } from '../../core/errors/DomainError.js';
 import { textoResumenSticky, type NotasPersonalesService, type ResumenSticky } from './NotasPersonalesService.js';
-import { leerNotasSticky } from './stickyNotes.js';
+import { leerNotasSticky, type NotaSticky } from './stickyNotes.js';
 import { SqliteInvalidoError } from './lectorSqlite.js';
 
 /** Máximo de archivos y de bytes por envío (las bases de Sticky Notes pesan ~500 KB). */
@@ -70,8 +70,13 @@ export class ConectorStickyService {
     await this.usuarios.save(u);
   }
 
-  /** Lee los archivos y trae sus notas a las de la persona (con su «Traer desde»). */
-  private async traer(u: Usuario, archivos: readonly Uint8Array[]): Promise<ResumenSticky> {
+  /**
+   * Lee los archivos y trae sus notas a las de la persona (con su «Traer desde»).
+   * `soloActual` (conector): Windows guarda copias viejas de Sticky Notes (otra cuenta, otra
+   * instalación) que siguen en la carpeta; solo cuenta la que Sticky Notes usa hoy, la del cambio
+   * más reciente, y lo que ya no está en ella se manda a la papelera.
+   */
+  private async traer(u: Usuario, archivos: readonly Uint8Array[], soloActual = false): Promise<ResumenSticky> {
     if (!archivos.length) throw new ValidationError('No llegó ningún archivo', { archivo: 'Falta' });
     if (archivos.length > MAX_ARCHIVOS_STICKY) throw new ValidationError(`Máximo ${MAX_ARCHIVOS_STICKY} archivos a la vez`);
     if (archivos.reduce((t, a) => t + a.length, 0) > MAX_BYTES_STICKY) {
@@ -79,13 +84,17 @@ export class ConectorStickyService {
     }
     let sticky;
     try {
-      sticky = leerNotasSticky(archivos);
+      if (soloActual) {
+        const porArchivo = archivos.map((a) => leerNotasSticky([a]));
+        const ultimo = (ns: NotaSticky[]) => Math.max(0, ...ns.map((n) => n.modificadaEn.getTime()));
+        sticky = porArchivo.reduce((a, b) => (ultimo(b) > ultimo(a) ? b : a));
+      } else sticky = leerNotasSticky(archivos);
     } catch (err) {
       if (err instanceof SqliteInvalidoError) throw new ValidationError(err.message, { archivo: 'No se pudo leer' });
       throw err;
     }
     const desde = u.stickyDesde ? new Date(`${u.stickyDesde}T06:00:00Z`) : null; // 00:00 de México
-    return this.notas.sincronizarSticky({ uid: u.uid, nombre: u.nombre }, sticky, desde);
+    return this.notas.sincronizarSticky({ uid: u.uid, nombre: u.nombre }, sticky, desde, { quitarAusentes: soloActual });
   }
 
   /** 📥 Importar a mano: la persona subió sus archivos `notes.sdk_*.db` desde la página. */
@@ -120,7 +129,7 @@ export class ConectorStickyService {
       await this.usuarios.save(fresco);
     };
     try {
-      const r = await this.traer(u, archivos);
+      const r = await this.traer(u, archivos, true);
       await anotar(textoResumenSticky(r));
       return r;
     } catch (err) {

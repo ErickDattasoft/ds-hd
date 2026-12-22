@@ -114,4 +114,24 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     await agent.post('/app/notas/sticky/conector/quitar').type('form').send({ _csrf: csrf });
     expect((await t.usuarioRepo.findByUid(ERICK.uid))!.conectorSticky).toBeNull();
   });
+
+  it('🔌 conector con copias viejas en la carpeta: solo cuenta la base actual y lo que ya no está va a la papelera', async () => {
+    const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
+    const clave = /\$Clave = '([^']+)'/.exec(Buffer.from(desc.body as Buffer).toString('utf8'))![1]!;
+    const api = (dbs: Uint8Array[]) =>
+      request(t.app).post('/webhooks/sticky-notes').set('authorization', `Bearer ${clave}`).send({ archivos: dbs.map((d) => ({ nombre: 'n.db', base64: b64(d) })) });
+
+    // Primero (como el primer conector) llegaron notas de la copia vieja: quedaron en Mis notas.
+    const vieja = stickyDb([{ id: 'v1', parrafos: ['GRUPO ROCASA - ya es ticket'], lastModified: Date.UTC(2026, 11, 18) }]);
+    await agent.post('/app/notas/sticky/importar').set('x-csrf-token', csrf).send({ archivos: [{ nombre: 'v.db', base64: b64(vieja) }] });
+
+    const actual = stickyDb([{ id: 'a1', parrafos: ['REPETIDOR - SUBIR MODEM'], lastModified: Date.UTC(2026, 11, 22) }]);
+    const r = await api([vieja, actual]);
+    expect(r.body).toMatchObject({ ok: true, detalle: { nuevas: 1, aPapelera: 1 } });
+    const notas = t.notaPersonalRepo.porUid.get(ERICK.uid)!;
+    expect(notas.find((n) => n.sticky?.id === 'a1')!.eliminadaEn).toBeNull();
+    expect(notas.find((n) => n.sticky?.id === 'v1')!.eliminadaEn).toBeInstanceOf(Date);
+  });
 });

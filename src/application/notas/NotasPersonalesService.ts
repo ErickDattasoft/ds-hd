@@ -259,11 +259,18 @@ export class NotasPersonalesService {
    * - las que no estaban se agregan con su texto, color y fecha de creación;
    * - las que cambiaron allá se actualizan aquí (Sticky Notes manda);
    * - las borradas allá van a la 🗑️ papelera (salvo las que ya tienen ticket);
-   * - las que borraste aquí no se vuelven a traer.
+   * - las que borraste aquí no se vuelven a traer;
+   * - con `quitarAusentes` (llegó la base completa), las que ya no están allá van a la papelera.
    * Si no cambia nada no se escribe (1 sola lectura): el conector puede llamar seguido.
    * `desde`: no traer notas nuevas cuyo último cambio sea anterior a esa fecha.
    */
-  async sincronizarSticky(persona: PersonaNotas, sticky: readonly NotaSticky[], desde: Date | null = null): Promise<ResumenSticky> {
+  async sincronizarSticky(
+    persona: PersonaNotas,
+    sticky: readonly NotaSticky[],
+    desde: Date | null = null,
+    opciones: { quitarAusentes?: boolean } = {},
+  ): Promise<ResumenSticky> {
+    const presentes = new Set(sticky.map((s) => s.id));
     const aplicar = (notas: NotaPersonal[], ahora: Date): { resumen: ResumenSticky; cambios: boolean } => {
       const r: ResumenSticky = { nuevas: 0, actualizadas: 0, aPapelera: 0, sinCambios: 0, anteriores: 0, sinEspacio: 0 };
       const porSticky = new Map(notas.filter((n) => n.sticky).map((n) => [n.sticky!.id, n]));
@@ -314,6 +321,16 @@ export class NotasPersonalesService {
         });
         vivas++;
         r.nuevas++;
+      }
+      // Llegó TODO lo de Sticky Notes (conector): las que ya no están allá van a la papelera
+      // (las que ya tienen ticket se quedan, como al borrarlas allá).
+      if (opciones.quitarAusentes) {
+        for (const n of notas) {
+          if (n.sticky && !n.eliminadaEn && !n.descartada && !n.tickets.length && !presentes.has(n.sticky.id)) {
+            n.eliminadaEn = ahora;
+            r.aPapelera++;
+          }
+        }
       }
       return { resumen: r, cambios: r.nuevas + r.actualizadas + r.aPapelera > 0 };
     };

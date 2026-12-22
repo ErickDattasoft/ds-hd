@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-22",
     "tipo": "arreglo",
     "area": "notas",
+    "texto": "el conector de Sticky Notes solo toma la base que Sticky Notes usa hoy (no las copias viejas de la carpeta) y manda a la papelera las notas que ya no están allá"
+  },
+  {
+    "fecha": "2026-12-22",
+    "tipo": "arreglo",
+    "area": "notas",
     "texto": "el conector de Sticky Notes se baja como .cmd y se instala con doble clic (Windows bloqueaba el .ps1 y la ventana se cerraba sola); ya no dice «conectado» hasta que la PC mande notas y el botón de descarga ya no se queda girando"
   },
   {
