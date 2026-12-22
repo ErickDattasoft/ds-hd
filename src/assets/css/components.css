@@ -2435,3 +2435,10 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .notas-sticky__desde { max-width: 32rem; margin-top: 1rem; }
 /* En celular el recuadro de notas no se come el Dashboard: solo las primeras 4 (el resto en «Ver todas»). */
 @media (max-width: 640px) { .notas-dash__mini:nth-child(n+5) { display: none; } }
+/* ❔ Ayuda de Mis notas: escondida, se abre con clic. */
+.notas__ayuda { position: relative; }
+.notas__ayuda > summary { list-style: none; }
+.notas__ayuda > summary::-webkit-details-marker { display: none; }
+.notas__ayuda-caja { position: absolute; right: 0; top: calc(100% + .4rem); width: min(26rem, 90vw); z-index: 20; font-size: .92rem; box-shadow: var(--shadow-lg, var(--shadow)); }
+.notas__ayuda-caja p { margin: 0; }
+@media (max-width: 640px) { .notas__ayuda-caja { left: 0; right: auto; } }

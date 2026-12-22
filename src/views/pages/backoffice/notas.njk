@@ -42,11 +42,14 @@
       <div class="page-head__actions">
         <input type="search" class="notas__buscar" data-notas-buscar placeholder="🔍 Buscar en mis notas" aria-label="Buscar en mis notas" />
         <button type="button" class="btn" data-nota-nueva>＋ Nota</button>
+        <details class="notas__ayuda">
+          <summary class="btn btn--ghost" title="Cómo funciona" aria-label="Cómo funciona">❔</summary>
+          <div class="card notas__ayuda-caja"><p>Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
+      <strong>📌</strong> la fija arriba, <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
+      la pasa a ⚡ Captura rápida. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
+        </details>
       </div>
     </div>
-    <p class="muted">Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
-      <strong>📌</strong> la fija arriba, <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
-      la pasa a ⚡ Captura rápida. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p>
 
     {% if activadas %}<p class="alert alert--ok">✅ Listo: Mis notas quedó activado. Tus pendientes salen en el Dashboard; abajo puedes conectar tus Sticky Notes.</p>{% endif %}
     {% if conectorQuitado %}<p class="alert alert--ok">🔌 Conector quitado: su clave ya no sirve. Para borrarlo de la PC, ejecuta el archivo con <code>-Desinstalar</code> (o borra la tarea «DATTASOFT - Sticky Notes a Mis notas»).</p>{% endif %}

@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-22",
     "tipo": "arreglo",
     "area": "notas",
+    "texto": "el texto de ayuda de Mis notas ya no se ve siempre; queda escondido en el botón ❔ junto a «＋ Nota»"
+  },
+  {
+    "fecha": "2026-12-22",
+    "tipo": "arreglo",
+    "area": "notas",
     "texto": "el conector de Sticky Notes solo toma la base que Sticky Notes usa hoy (no las copias viejas de la carpeta) y manda a la papelera las notas que ya no están allá"
   },
   {
