@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
     "tipo": "nuevo",
+    "area": "dashboard",
+    "texto": "el recuadro «Mis notas» ya no desaparece con «✕ Hoy no»: «▴ Esconder» lo deja como una sola línea y «▾ Mostrar notas» las regresa cuando quieras (se queda como lo dejaste)"
+  },
+  {
+    "fecha": "2026-12-22",
+    "tipo": "nuevo",
     "area": "notas",
     "texto": "«Traer de Sticky» muestra barra de avance con los segundos y al terminar avisa al centro si llegaron las notas (✅ con el resumen) o si falló (❌ con el motivo)"
   },

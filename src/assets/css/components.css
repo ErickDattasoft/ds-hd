@@ -2421,6 +2421,10 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .notas-dash[hidden] { display: none; }
 .notas-dash { cursor: pointer; }
 .notas-dash:hover { box-shadow: var(--shadow); }
+/* ▴ Esconder: el recuadro se queda como una sola línea (título y botones). */
+.notas-dash--recogido .notas-dash__cuerpo { display: none; }
+.notas-dash--recogido { padding-block: .55rem; }
+.notas-dash--recogido .notas-dash__cab h2 { font-size: 1.05rem; }
 .notas-dash__cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .notas-dash__cab h2 { margin: 0; }
 .notas-dash__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; margin-top: .6rem; }

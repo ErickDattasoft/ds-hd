@@ -260,7 +260,7 @@ botón 🗒️ de arriba, ni Alt + N. Apagarlo no borra tus notas.
 
 Prendido, tu **Dashboard** muestra arriba el recuadro **«🗒️ Mis notas — N por pasar a ticket»**
 con tus notas pendientes en miniatura (las 📌 fijadas primero): con clic se abre la nota y con
-**🎫 Ticket** pasa directo a ⚡ Captura rápida. **✕ Hoy no** lo esconde hasta mañana.
+**🎫 Ticket** pasa directo a ⚡ Captura rápida. **▴ Esconder** lo deja como una sola línea (título y número de notas) y **▾ Mostrar notas** las regresa; se queda como lo dejaste. Un clic en cualquier parte del recuadro abre Mis notas.
 
 `/app/notas` es tu borrador personal, como las notas adhesivas (Sticky Notes) de Windows:
 **solo tú ves tus notas** y se guardan solas mientras escribes (el ✓ de arriba de la nota dice

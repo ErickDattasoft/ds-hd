@@ -4742,17 +4742,30 @@
     if (e.target.closest && e.target.closest('[data-nota-rapida-guardar]')) notaRapidaGuardar();
   });
 
-  // ── 🗒️ Mis notas en el Dashboard: «✕ Hoy no» lo esconde hasta mañana; 🎫 pasa la nota a ⚡ Captura rápida.
-  function notasDashHoy() { return new Date().toLocaleDateString('en-CA'); }
+  // ── 🗒️ Mis notas en el Dashboard: «▴ Esconder» lo deja como una sola línea (se recuerda hasta que
+  // se vuelva a abrir con «▾ Mostrar notas»); 🎫 pasa la nota a ⚡ Captura rápida.
+  function notasDashPintar(caja, recogido) {
+    caja.classList.toggle('notas-dash--recogido', recogido);
+    var b = caja.querySelector('[data-notas-dash-recoger]');
+    if (!b) return;
+    b.textContent = recogido ? '▾ Mostrar notas' : '▴ Esconder';
+    b.title = recogido ? 'Volver a mostrar tus notas aquí' : 'Dejar el recuadro como una sola línea (lo regresas con «▾ Mostrar notas»)';
+    b.setAttribute('aria-expanded', String(!recogido));
+  }
   function notasDashIniciar() {
     var caja = document.querySelector('[data-notas-dash]');
     if (!caja) return;
-    try { caja.hidden = localStorage.getItem('notasDashOculto') === notasDashHoy(); } catch { /* sin storage */ }
+    var recogido = false;
+    try {
+      localStorage.removeItem('notasDashOculto'); // el viejo «✕ Hoy no» ya no existe
+      recogido = localStorage.getItem('notasDashRecogido') === '1';
+    } catch { /* sin storage */ }
+    notasDashPintar(caja, recogido);
   }
   document.addEventListener('DOMContentLoaded', notasDashIniciar);
   document.addEventListener('htmx:afterSettle', notasDashIniciar);
   // ── 🗒️ Recuadro de Mis notas del Dashboard: un clic en cualquier parte abre Mis notas (sobre una
-  // nota, abre esa nota). Los botones (＋ Nota, 🎫 Ticket, ✕ Hoy no) y los enlaces siguen igual.
+  // nota, abre esa nota). Los botones (＋ Nota, 🎫 Ticket, ▴ Esconder) y los enlaces siguen igual.
   document.addEventListener('click', function (e) {
     var caja = e.target.closest && e.target.closest('[data-notas-dash]');
     if (!caja || e.defaultPrevented || e.button !== 0) return;
@@ -4763,13 +4776,13 @@
     if (destino) destino.click(); // como clic al enlace: lo lleva hx-boost (y Ctrl+clic no aplica aquí)
   });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-notas-dash-ocultar], [data-notas-dash-ticket]');
+    var t = e.target.closest && e.target.closest('[data-notas-dash-recoger], [data-notas-dash-ticket]');
     if (!t) return;
     var caja = t.closest('[data-notas-dash]');
-    if (t.hasAttribute('data-notas-dash-ocultar')) {
-      try { localStorage.setItem('notasDashOculto', notasDashHoy()); } catch { /* sin storage */ }
-      caja.hidden = true;
-      toast('🗒️ Mis notas vuelve a salir mañana (o entra a Mis notas)', 'ok');
+    if (t.hasAttribute('data-notas-dash-recoger')) {
+      var recoger = !caja.classList.contains('notas-dash--recogido');
+      try { localStorage.setItem('notasDashRecogido', recoger ? '1' : '0'); } catch { /* sin storage */ }
+      notasDashPintar(caja, recoger);
       return;
     }
     var f = caja.querySelector('[data-notas-dash-form]');

@@ -92,9 +92,10 @@
       <div class="page-head__actions">
         <button type="button" class="btn btn--sm btn--ghost" data-nota-rapida-abrir title="Nota rápida (Alt+N)">＋ Nota</button>
         <a class="btn btn--sm btn--secondary" href="/app/notas">Ver todas</a>
-        <button type="button" class="btn btn--sm btn--ghost" data-notas-dash-ocultar title="Ocultar este recuadro hasta mañana">✕ Hoy no</button>
+        <button type="button" class="btn btn--sm btn--ghost" data-notas-dash-recoger aria-expanded="true" aria-controls="notas-dash-cuerpo" title="Dejar el recuadro como una sola línea (lo regresas con «▾ Mostrar notas»)">▴ Esconder</button>
       </div>
     </div>
+    <div class="notas-dash__cuerpo" id="notas-dash-cuerpo">
     {% if notasDash.lista.length %}
     <div class="notas-dash__lista">
       {% for n in notasDash.lista %}
@@ -113,6 +114,7 @@
     {% else %}
       <p class="muted">No tienes notas pendientes 🎉. Lo que escribas en Sticky Notes (con el conector) o con <kbd>Alt</kbd>+<kbd>N</kbd> sale aquí.</p>
     {% endif %}
+    </div>
     <form method="post" action="/app/tickets/captura" data-notas-dash-form hidden>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
       <input type="hidden" name="texto" />
