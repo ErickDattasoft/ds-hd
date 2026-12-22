@@ -243,6 +243,24 @@ export class NotasPersonalesService {
     if (borrada) await this.anotar(persona, 'eliminar_definitivo', id, '❌ Borró una nota para siempre');
   }
 
+  /** 🗑️ Vacía la papelera: borra para siempre todas las notas que están ahí. Devuelve cuántas. */
+  async vaciarPapelera(persona: PersonaNotas): Promise<number> {
+    const cuantas = await this.modificar(persona.uid, (notas) => {
+      let n = 0;
+      for (let i = notas.length - 1; i >= 0; i--) {
+        const nota = notas[i]!;
+        if (!nota.eliminadaEn || nota.descartada) continue;
+        // Si vino de Sticky Notes queda la marca: si no, el conector la volvería a traer.
+        if (nota.sticky) notas[i] = descartar(nota);
+        else notas.splice(i, 1);
+        n++;
+      }
+      return n;
+    });
+    if (cuantas) await this.anotar(persona, 'eliminar_definitivo', 'papelera', `🗑️ Vació la papelera de notas (${cuantas})`);
+    return cuantas;
+  }
+
   /**
    * 🎫 Anota en la nota el ticket que salió de ella (si la nota ya no existe, no pasa nada).
    * Devuelve las imágenes de la nota si es su PRIMER ticket (para adjuntárselas sin repetirlas

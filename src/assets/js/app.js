@@ -5026,7 +5026,7 @@
   window.addEventListener('pagehide', notasVaciarPendientes);
   document.addEventListener('htmx:beforeRequest', notasVaciarPendientes);
   document.addEventListener('click', async function (e) {
-    var t = e.target.closest && e.target.closest('[data-nota-nueva], [data-nota-color], [data-nota-borrar], [data-nota-ticket], [data-nota-fijar], [data-nota-ver], [data-nota-ocultar], [data-nota-deshacer], [data-nota-restaurar], [data-nota-borrar-definitivo]');
+    var t = e.target.closest && e.target.closest('[data-nota-nueva], [data-nota-color], [data-nota-borrar], [data-nota-ticket], [data-nota-fijar], [data-nota-ver], [data-nota-ocultar], [data-nota-deshacer], [data-nota-restaurar], [data-nota-borrar-definitivo], [data-notas-vaciar]');
     if (!t) return;
     var caja = t.closest('[data-notas]');
     if (!caja) return;
@@ -5063,9 +5063,22 @@
       return;
     }
     if (borrada && t.hasAttribute('data-nota-borrar-definitivo')) {
-      if (!confirm('¿Borrar esta nota para siempre? Ya no se podrá recuperar.')) return;
-      await notaPost('/app/notas/' + encodeURIComponent(borrada.dataset.id) + '/borrar-definitivo');
-      borrada.remove();
+      preguntarAlCentro('¿Borrar esta nota para siempre? Ya no se podrá recuperar.', async function (ok) {
+        if (!ok) return;
+        await notaPost('/app/notas/' + encodeURIComponent(borrada.dataset.id) + '/borrar-definitivo');
+        location.reload();
+      });
+      return;
+    }
+    if (t.hasAttribute('data-notas-vaciar')) {
+      var nPap = caja.querySelectorAll('[data-nota-borrada]').length;
+      preguntarAlCentro('¿Vaciar la papelera? Se borran para siempre ' + nPap + ' nota' + (nPap === 1 ? '' : 's') + '. No se puede deshacer.', async function (ok) {
+        if (!ok) return;
+        t.disabled = true;
+        var rv = await notaPost('/app/notas/papelera/vaciar').catch(function () { return { ok: false }; });
+        if (!rv.ok) { t.disabled = false; alert(rv.detalle || 'No se pudo vaciar la papelera.'); return; }
+        location.reload();
+      });
       return;
     }
     if (t.hasAttribute('data-nota-deshacer')) {

@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
     "tipo": "nuevo",
+    "area": "notas",
+    "texto": "botón «🗑️ Vaciar papelera» en Mis notas; las notas muestran su fecha y hora de creación en formato de 12 horas (p. ej. 22/12/2026 3:16 p.m.), también en el Dashboard"
+  },
+  {
+    "fecha": "2026-12-22",
+    "tipo": "nuevo",
     "area": "dashboard",
     "texto": "el recuadro «Mis notas» ya no desaparece con «✕ Hoy no»: «▴ Esconder» lo deja como una sola línea y «▾ Mostrar notas» las regresa cuando quieras (se queda como lo dejaste)"
   },

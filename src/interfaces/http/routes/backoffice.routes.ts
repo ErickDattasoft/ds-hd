@@ -543,6 +543,7 @@ export function backofficeRoutes(container: Container): Router {
   r.post('/notas/sticky/conector', (req, res) => notas().conectorDescargaPost(req, res));
   r.get('/notas/sticky/estado', (req, res) => notas().stickyEstadoGet(req, res));
   r.post('/notas/sticky/conector/quitar', (req, res) => notas().conectorQuitarPost(req, res));
+  r.post('/notas/papelera/vaciar', (req, res) => notas().vaciarPapeleraPost(req, res));
   r.get('/notas', (req, res) => notas().vista(req, res));
   r.post('/notas', (req, res) => notas().guardarPost(req, res));
   r.post('/notas/:id/eliminar', (req, res) => notas().eliminarPost(req, res));

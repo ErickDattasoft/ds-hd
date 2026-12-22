@@ -17,12 +17,11 @@ export function hoyMexico(ahora: Date): string {
   return ahora.toLocaleDateString('en-CA', { timeZone: ZONA_MEXICO });
 }
 
-/** «15:16» si es de hoy, «3/11/2026» si no (como Sticky Notes), en hora de México. */
-export function cuandoNota(d: Date, ahora: Date): string {
-  const dia = (x: Date) => x.toLocaleDateString('es-MX', { timeZone: ZONA_MEXICO });
-  return dia(d) === dia(ahora)
-    ? d.toLocaleTimeString('es-MX', { timeZone: ZONA_MEXICO, hour: '2-digit', minute: '2-digit', hour12: false })
-    : dia(d);
+/** «22/12/2026 3:16 p.m.»: fecha y hora (12 horas) en hora de México. */
+export function cuandoNota(d: Date): string {
+  const fecha = d.toLocaleDateString('es-MX', { timeZone: ZONA_MEXICO, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const hora = d.toLocaleTimeString('es-MX', { timeZone: ZONA_MEXICO, hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${fecha} ${hora}`;
 }
 
 /** «27 nov» a partir de «2026-11-27». */
@@ -30,9 +29,9 @@ export function diaCorto(dia: string): string {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 }
 
-/** «22/12/2026 10:35» en hora de México. */
+/** «22/12/2026 10:35 a.m.» en hora de México. */
 const fechaHora = (d: Date): string =>
-  d.toLocaleString('es-MX', { timeZone: ZONA_MEXICO, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  d.toLocaleString('es-MX', { timeZone: ZONA_MEXICO, day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 
 /** Los archivos que manda la página o el conector: `{ archivos: [{ nombre, base64 }] }`. */
 function archivosDe(body: unknown): Uint8Array[] {
@@ -81,7 +80,8 @@ export class NotasController {
       id: n.id,
       texto: n.texto,
       color: n.color,
-      cuando: cuandoNota(n.actualizadaEn, ahora),
+      cuando: cuandoNota(n.creadaEn),
+      modificada: cuandoNota(n.actualizadaEn),
       fijada: n.fijada,
       oculta: n.oculta,
       recordarEn: n.recordarEn ?? '',
@@ -93,7 +93,7 @@ export class NotasController {
         : null,
       tickets: n.tickets,
       sticky: !!n.sticky,
-      creada: fechaHora(n.creadaEn),
+      creada: cuandoNota(n.creadaEn),
       imagenes: n.imagenes.map((i) => ({ id: i.id, nombre: i.nombre, url: `/app/notas/imagenes/${encodeURIComponent(i.id)}` })),
       quedanDias,
     };
@@ -207,6 +207,12 @@ export class NotasController {
   borrarDefinitivoPost = async (req: Request, res: Response): Promise<void> => {
     await this.notas.borrarDefinitivo(this.persona(req), str(req.params.id));
     res.json({ ok: true });
+  };
+
+  /** 🗑️ Vacía la papelera de notas. JSON. */
+  vaciarPapeleraPost = async (req: Request, res: Response): Promise<void> => {
+    const borradas = await this.notas.vaciarPapelera(this.persona(req));
+    res.json({ ok: true, borradas });
   };
 
   /** 📥 Importar a mano los archivos `notes.sdk_*.db` de Sticky Notes. JSON. */

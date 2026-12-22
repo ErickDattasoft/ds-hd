@@ -80,7 +80,7 @@ export class DashboardController {
               titulo: n.texto.trim().split('\n')[0]!.slice(0, 80) || '(nota vacía)',
               resto: n.texto.trim().split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim().slice(0, 160),
               texto: n.texto,
-              cuando: cuandoNota(n.actualizadaEn, new Date()),
+              cuando: cuandoNota(n.creadaEn),
             })),
           }
         : null,

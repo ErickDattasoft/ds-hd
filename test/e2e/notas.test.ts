@@ -68,6 +68,17 @@ describe('🗒️ Mis notas', () => {
     await post(`/app/notas/${id}/borrar-definitivo`);
     expect(t.notaPersonalRepo.porUid.get(SUP.uid)).toHaveLength(0);
 
+    // 🗑️ Vaciar papelera: borra todas las de la papelera y deja las activas.
+    const a1 = (await post('/app/notas', { texto: 'a1' })).body.nota.id as string;
+    const a2 = (await post('/app/notas', { texto: 'a2' })).body.nota.id as string;
+    await post('/app/notas', { texto: 'se queda' });
+    await post(`/app/notas/${a1}/eliminar`);
+    await post(`/app/notas/${a2}/eliminar`);
+    expect((await agent.get('/app/notas')).text).toContain('data-notas-vaciar');
+    expect((await post('/app/notas/papelera/vaciar')).body).toEqual({ ok: true, borradas: 2 });
+    expect(t.notaPersonalRepo.porUid.get(SUP.uid)!.map((n) => n.texto)).toEqual(['se queda']);
+    t.notaPersonalRepo.porUid.set(SUP.uid, []);
+
     // Una nota que lleva más de 30 días en la papelera desaparece en el siguiente guardado.
     const vieja = (await post('/app/notas', { texto: 'vieja' })).body.nota.id as string;
     await post(`/app/notas/${vieja}/eliminar`);

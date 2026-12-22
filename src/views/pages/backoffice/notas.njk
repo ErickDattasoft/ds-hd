@@ -11,7 +11,7 @@
         <span class="nota__estado" data-nota-estado></span>
         <span class="nota__aviso" data-nota-aviso {{ 'hidden' if not n.recordatorio }}>⏰ <span data-nota-aviso-texto>{{ n.recordatorio.texto if n.recordatorio }}</span></span>
         {% if n.sticky %}<span class="nota__sticky" title="Viene de Sticky Notes (creada el {{ n.creada }}). Si la cambias allá, aquí se actualiza.">🟨</span>{% endif %}
-        <time class="nota__cuando" data-nota-cuando>{{ n.cuando }}</time>
+        <time class="nota__cuando" data-nota-cuando title="Creada el {{ n.cuando }}{% if n.modificada and n.modificada != n.cuando %} · última modificación {{ n.modificada }}{% endif %}">{{ n.cuando }}</time>
       </header>
       <button type="button" class="nota__velo" data-nota-ver title="Nota oculta: clic para verla (se vuelve a tapar al salir de la página)"><strong>🙈 Nota oculta</strong><span>clic para verla</span></button>
       <textarea class="nota__texto sensible" data-nota-texto rows="3" placeholder="Escribe una nota…" aria-label="Texto de la nota">{{ n.texto }}</textarea>
@@ -137,6 +137,9 @@
 
     <details class="notas__seccion" data-seccion="notas-papelera" data-notas-papelera {{ 'hidden' if not papelera.length }}>
       <summary>🗑️ Papelera <span class="muted">({{ papelera.length }}) — se borran solas a los {{ diasPapelera }} días</span></summary>
+      <div class="notas__papelera-acciones">
+        <button type="button" class="btn btn--sm btn--danger" data-notas-vaciar>🗑️ Vaciar papelera</button>
+      </div>
       <ul class="notas__papelera">
         {% for n in papelera %}
           <li class="nota-borrada nota--{{ n.color }}" data-nota-borrada data-id="{{ n.id }}">
