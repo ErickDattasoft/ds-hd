@@ -4767,6 +4767,12 @@
     f.submit();
   });
 
+  // La descarga del conector no cambia de página: al rato se recarga para mostrar su estado.
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || !e.target.closest || !e.target.closest('[data-sticky-descargar]')) return;
+    toast('⬇️ Descargando el conector… luego dale doble clic en tu carpeta Descargas', 'ok');
+    setTimeout(function () { location.reload(); }, 3000);
+  });
   // ── 🟨 Traer notas de Sticky Notes: importar los archivos notes.sdk_*.db y «Traer desde» ──
   function archivoABase64(file) {
     return file.arrayBuffer().then(function (buf) {

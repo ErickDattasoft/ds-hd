@@ -84,9 +84,11 @@ describe('🟨 Sticky Notes → Mis notas', () => {
 
     const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
     expect(desc.status).toBe(200);
-    expect(desc.headers['content-disposition']).toContain('conector-sticky-notes.ps1');
+    expect(desc.headers['content-disposition']).toContain('conector-sticky-notes.cmd');
     const ps1 = Buffer.from(desc.body as Buffer).toString('utf8');
-    expect(ps1.charCodeAt(0)).toBe(0xfeff);
+    expect([...ps1].every((c) => c.charCodeAt(0) < 128)).toBe(true);
+    expect(ps1.startsWith('<# :')).toBe(true);
+    expect((await agent.get('/app/notas')).text).toContain('falta instalarlo en tu PC');
     expect(ps1).toContain('/webhooks/sticky-notes');
     expect(ps1).toContain('\r\n');
     const clave = /\$Clave = '([^']+)'/.exec(ps1)![1]!;

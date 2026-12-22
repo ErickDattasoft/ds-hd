@@ -67,9 +67,13 @@
     {% endif %}
 
     {% if sticky.disponible %}
-    <details class="notas__seccion notas-sticky" id="sticky" {{ 'open' if (not sticky.conector) or sticky.conector.conError }}>
+    <details class="notas__seccion notas-sticky" id="sticky" {{ 'open' if (not sticky.conector) or sticky.conector.conError or not sticky.conector.ultimaSync }}>
       <summary>🟨 Traer mis notas de Sticky Notes (Windows)
-        {% if sticky.conector %}<span class="badge {{ 'badge--danger' if sticky.conector.conError else 'badge--ok' }}">🔌 {{ 'con error' if sticky.conector.conError else 'conectado' }}</span>{% endif %}</summary>
+        {% if sticky.conector %}
+          {% if sticky.conector.conError %}<span class="badge badge--danger">🔌 con error</span>
+          {% elif sticky.conector.ultimaSync %}<span class="badge badge--ok">🔌 conectado</span>
+          {% else %}<span class="badge badge--warning">⏳ falta instalarlo en tu PC</span>{% endif %}
+        {% endif %}</summary>
       <p class="muted">Sigue usando Sticky Notes en tu pantalla: tus notas llegan aquí con su texto, color y fecha de creación, listas para <strong>🎫 Ticket</strong>.
         <strong>Sticky Notes manda</strong>: si cambias una nota allá, aquí se actualiza; si la borras allá, aquí va a la papelera (salvo que ya tenga ticket); si la borras aquí, no se vuelve a traer. Las imágenes de Sticky Notes no se traen.</p>
       <div class="notas-sticky__grid">
@@ -85,11 +89,11 @@
           {% endif %}
           <ol class="notas-sticky__pasos">
             <li>Descarga el conector (trae tu clave personal; no lo compartas).</li>
-            <li>En tu carpeta Descargas: <strong>clic derecho → «Ejecutar con PowerShell»</strong>. Si Windows pregunta, dale «Abrir» / «Más información → Ejecutar de todas formas».</li>
+            <li>En tu carpeta Descargas, <strong>doble clic a «conector-sticky-notes.cmd»</strong>. Si el navegador avisa que el archivo puede ser peligroso, dale «Conservar»; si Windows dice «Windows protegió su PC», dale <strong>«Más información» → «Ejecutar de todas formas»</strong>. Se abre una ventana que dice cuántas notas mandó.</li>
             <li>Listo: cada 5 minutos, si cambiaste algo en Sticky Notes, llega aquí solo. Sin ventanas y sin instalar nada más.</li>
           </ol>
           <div class="notas-sticky__acciones">
-            <form method="post" action="/app/notas/sticky/conector" hx-boost="false">
+            <form method="post" action="/app/notas/sticky/conector" hx-boost="false" data-no-loading data-sticky-descargar>
               <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
               <button class="btn btn--sm" type="submit"{% if sticky.conector %} data-confirm="Se crea una clave nueva y el conector que ya tienes instalado deja de funcionar hasta que ejecutes el nuevo. ¿Continuar?"{% endif %}>⬇️ {{ 'Volver a descargar (clave nueva)' if sticky.conector else 'Descargar conector' }}</button>
             </form>

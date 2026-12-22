@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
+    "tipo": "arreglo",
+    "area": "notas",
+    "texto": "el conector de Sticky Notes se baja como .cmd y se instala con doble clic (Windows bloqueaba el .ps1 y la ventana se cerraba sola); ya no dice «conectado» hasta que la PC mande notas y el botón de descarga ya no se queda girando"
+  },
+  {
+    "fecha": "2026-12-22",
     "tipo": "nuevo",
     "area": "notas",
     "texto": "Mis notas solo para quien lo prende en Mi perfil; recuadro de pendientes en el Dashboard; traer notas de Sticky Notes con conector automático para Windows o importando el archivo"

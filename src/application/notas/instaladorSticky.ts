@@ -1,7 +1,7 @@
 /**
  * 🔌 Conector de Sticky Notes para Windows: un solo archivo PowerShell que se instala solo.
  *
- * - Doble uso: al abrirlo («clic derecho → Ejecutar con PowerShell») se copia a
+ * - Doble uso: al abrirlo (doble clic al .cmd) se copia como .ps1 a
  *   `%LOCALAPPDATA%\DattasoftNotas`, crea una tarea programada (sin permisos de administrador) y
  *   hace la primera sincronización; la tarea lo vuelve a correr con `-Sincronizar` cada 5 minutos,
  *   sin ventanas (por medio de un .vbs).
@@ -11,9 +11,15 @@
  *
  * Ojo: el texto no lleva acentos graves (`) ni «${» para poder vivir en una plantilla de JS.
  */
-const PLANTILLA = String.raw`# Conector de Sticky Notes -> DATTASOFT (Mis notas)
+const PLANTILLA = String.raw`<# : DATTASOFT - Conector de Sticky Notes. Doble clic para instalar.
+@echo off
+set "CONECTOR_ORIGEN=%~f0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create([IO.File]::ReadAllText($env:CONECTOR_ORIGEN)))"
+exit /b
+#>
+# Conector de Sticky Notes -> DATTASOFT (Mis notas)
 # Manda tus notas de Sticky Notes a Mis notas del CRM cada 5 minutos.
-# Instalar: clic derecho -> "Ejecutar con PowerShell".   Quitar: ejecutar con -Desinstalar
+# Instalar: doble clic al archivo .cmd.   Quitar: conector.ps1 -Desinstalar
 param([switch]$Sincronizar, [switch]$Desinstalar)
 
 $Url   = '__URL__'
@@ -90,7 +96,12 @@ try {
   Write-Host '  Conector de Sticky Notes -> DATTASOFT (Mis notas)' -ForegroundColor Cyan
   Write-Host ''
   New-Item -ItemType Directory -Path $Carpeta -Force | Out-Null
-  if ($PSCommandPath -ne $Script) { Copy-Item -Path $PSCommandPath -Destination $Script -Force }
+  # Se guarda como .ps1 (con BOM) para la tarea programada: el encabezado del .cmd es un comentario.
+  $origen = $env:CONECTOR_ORIGEN
+  if (-not $origen) { $origen = $PSCommandPath }
+  if ($origen -and ($origen -ne $Script)) {
+    [IO.File]::WriteAllText($Script, [IO.File]::ReadAllText($origen), (New-Object Text.UTF8Encoding $true))
+  }
   Unblock-File -Path $Script -ErrorAction SilentlyContinue
   $vbs = 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + $Script + '"" -Sincronizar", 0, False'
   Set-Content -Path $Lanzador -Value $vbs -Encoding ASCII
@@ -122,10 +133,13 @@ Read-Host 'Presiona Enter para cerrar' | Out-Null
 const psTexto = (v: string): string => v.replace(/'/g, "''");
 
 /**
- * El archivo `.ps1` del conector, con la dirección del CRM y la clave de la persona ya puestas.
- * Va con BOM y saltos CRLF: PowerShell 5 (el de Windows) lee mal los acentos sin BOM.
+ * El archivo `.cmd` del conector, con la dirección del CRM y la clave de la persona ya puestas.
+ * Es .cmd y no .ps1 porque Windows trae bloqueados los scripts de PowerShell descargados: el .cmd
+ * se abre con doble clic y llama a PowerShell con permiso solo para él. Todo el archivo también es
+ * PowerShell válido (el encabezado del .cmd va dentro de un comentario «<# … #>»). Sin BOM (cmd no
+ * lo entiende) y con saltos CRLF (cmd los necesita); el texto es ASCII.
  */
-export function instaladorStickyPs1(opts: { url: string; clave: string }): string {
+export function instaladorStickyCmd(opts: { url: string; clave: string }): string {
   const texto = PLANTILLA.replace('__URL__', psTexto(opts.url)).replace('__CLAVE__', psTexto(opts.clave));
-  return '\uFEFF' + texto.replace(/\r?\n/g, '\r\n');
+  return texto.replace(/\r?\n/g, '\r\n');
 }
