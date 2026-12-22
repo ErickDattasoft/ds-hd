@@ -4815,11 +4815,15 @@
 
   // ── 🔄 Traer de Sticky: abre el enlace dattasoft-notas:// (lo registra el conector en la PC) y
   // espera a que el conector mande las notas; cuando llegan, recarga la página.
-  document.addEventListener('click', async function (e) {
-    var b = e.target.closest && e.target.closest('[data-sticky-ahora]');
-    if (!b) return;
+  // El marco con el enlace se queda puesto mientras se espera: si se quita antes, la pregunta
+  // «¿Abrir DATTASOFT?» del navegador se cancela sola cuando la persona tarda en contestar.
+  function stickyHora(iso) {
+    try { return new Date(iso).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; }
+  }
+  async function stickyTraerAhora(b) {
     var antes = b.getAttribute('data-ultima') || '';
-    var texto = b.textContent;
+    var texto = b.getAttribute('data-texto') || b.textContent;
+    b.setAttribute('data-texto', texto);
     b.disabled = true;
     b.textContent = '⏳ Esperando a tu PC…';
     toast('🟨 Pidiendo a tu PC las notas de Sticky Notes. Si el navegador pregunta, dale «Abrir».', 'ok');
@@ -4827,19 +4831,34 @@
     marco.hidden = true;
     marco.src = 'dattasoft-notas://traer-ahora';
     document.body.appendChild(marco);
-    setTimeout(function () { marco.remove(); }, 5000);
-    for (var i = 0; i < 15; i++) {
-      await new Promise(function (r) { setTimeout(r, 3000); });
-      var d = await fetch('/app/notas/sticky/estado', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; });
-      if (d && d.ultimaSync && d.ultimaSync !== antes) {
-        toast('🟨 Sticky Notes: ' + (d.resumen || 'listo'), 'ok');
-        setTimeout(function () { location.reload(); }, 900);
-        return;
+    var d = null;
+    try {
+      for (var i = 0; i < 30; i++) { // hasta 90 s: subir la base de Sticky Notes puede tardar
+        await new Promise(function (r) { setTimeout(r, 3000); });
+        d = await fetch('/app/notas/sticky/estado', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }) || d;
+        if (d && d.ultimaSync && d.ultimaSync !== antes) {
+          var conError = String(d.resumen || '').indexOf('⚠️') === 0;
+          toast('🟨 Sticky Notes: ' + (d.resumen || 'listo'), conError ? 'error' : 'ok');
+          b.setAttribute('data-ultima', d.ultimaSync);
+          if (!conError) { setTimeout(function () { location.reload(); }, 900); return; }
+          b.disabled = false;
+          b.textContent = texto;
+          return;
+        }
       }
-    }
+    } finally { marco.remove(); }
     b.disabled = false;
     b.textContent = texto;
-    alert('No llegó nada de tu PC.\n\nSi es la primera vez que usas este botón, abre «Traer mis notas de Sticky Notes», dale «Volver a descargar» y ejecuta el conector otra vez (el que tienes instalado todavía no trae este botón).\n\nRevisa también que la PC tenga internet.');
+    var ultima = d && d.ultimaSync ? 'La última vez que tu PC mandó notas fue el ' + stickyHora(d.ultimaSync) + (d.resumen ? ' (' + d.resumen + ').' : '.') : 'Tu PC todavía no ha mandado notas.';
+    preguntarAlCentro('No llegó nada de tu PC en 90 segundos.\n\n' + ultima + '\n\n' +
+      'Revisa que: el navegador no se haya quedado preguntando «¿Abrir?» (dale «Abrir» y marca «Permitir siempre»), la PC tenga internet, y que el conector sea el más nuevo (si no, en «Traer mis notas de Sticky Notes» dale «Volver a descargar» y ejecútalo otra vez).\n\n' +
+      'Si sigue sin llegar, en tu PC abre la bitácora: tecla Windows + R, escribe  notepad %LOCALAPPDATA%\\DattasoftNotas\\conector.log  y dale Enter.\n\n¿Lo intento otra vez?', function (ok) {
+      if (ok) stickyTraerAhora(b);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sticky-ahora]');
+    if (b && !b.disabled) stickyTraerAhora(b);
   });
 
   // ── 🖼 Imágenes en las notas: pegar (Ctrl+V), arrastrar o elegir. Se comprimen como en los tickets.

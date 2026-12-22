@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
+    "tipo": "arreglo",
+    "area": "notas",
+    "texto": "«Traer de Sticky» espera hasta 90 s, no cancela la pregunta «¿Abrir?» del navegador, avisa errores del conector y, si no llega nada, explica en ventana al centro cuándo mandó la PC por última vez y cómo ver la bitácora"
+  },
+  {
+    "fecha": "2026-12-22",
     "tipo": "nuevo",
     "area": "notas",
     "texto": "botón 🙈 para ocultar notas personales (salen tapadas y no aparecen en el Dashboard) y botón 🔄 Traer de Sticky para que el conector mande las notas en el momento"
@@ -1112,35 +1118,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "contactos",
-    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "tickets",
-    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "el buscador de contacto del ticket nuevo ya busca por empresa, nombre o correo"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "kb",
-    "texto": "tercera carpeta «🔑 Licencias clientes» (se indexa aparte de Soporte)"
   }
 ];
