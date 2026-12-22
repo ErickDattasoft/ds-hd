@@ -4813,6 +4813,35 @@
     toast(d.ok ? (inp.value ? '📅 Se traerán notas cambiadas desde ' + inp.value : '📅 Se traerán todas las notas') : '⚠️ ' + (d.detalle || 'No se guardó'), d.ok ? 'ok' : 'error');
   });
 
+  // ── 🔄 Traer de Sticky: abre el enlace dattasoft-notas:// (lo registra el conector en la PC) y
+  // espera a que el conector mande las notas; cuando llegan, recarga la página.
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-sticky-ahora]');
+    if (!b) return;
+    var antes = b.getAttribute('data-ultima') || '';
+    var texto = b.textContent;
+    b.disabled = true;
+    b.textContent = '⏳ Esperando a tu PC…';
+    toast('🟨 Pidiendo a tu PC las notas de Sticky Notes. Si el navegador pregunta, dale «Abrir».', 'ok');
+    var marco = document.createElement('iframe');
+    marco.hidden = true;
+    marco.src = 'dattasoft-notas://traer-ahora';
+    document.body.appendChild(marco);
+    setTimeout(function () { marco.remove(); }, 5000);
+    for (var i = 0; i < 15; i++) {
+      await new Promise(function (r) { setTimeout(r, 3000); });
+      var d = await fetch('/app/notas/sticky/estado', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; });
+      if (d && d.ultimaSync && d.ultimaSync !== antes) {
+        toast('🟨 Sticky Notes: ' + (d.resumen || 'listo'), 'ok');
+        setTimeout(function () { location.reload(); }, 900);
+        return;
+      }
+    }
+    b.disabled = false;
+    b.textContent = texto;
+    alert('No llegó nada de tu PC.\n\nSi es la primera vez que usas este botón, abre «Traer mis notas de Sticky Notes», dale «Volver a descargar» y ejecuta el conector otra vez (el que tienes instalado todavía no trae este botón).\n\nRevisa también que la PC tenga internet.');
+  });
+
   // ── 🖼 Imágenes en las notas: pegar (Ctrl+V), arrastrar o elegir. Se comprimen como en los tickets.
   function notaComprimir(file) {
     return new Promise(function (ok, mal) {
@@ -4917,7 +4946,7 @@
   window.addEventListener('pagehide', notasVaciarPendientes);
   document.addEventListener('htmx:beforeRequest', notasVaciarPendientes);
   document.addEventListener('click', async function (e) {
-    var t = e.target.closest && e.target.closest('[data-nota-nueva], [data-nota-color], [data-nota-borrar], [data-nota-ticket], [data-nota-fijar], [data-nota-deshacer], [data-nota-restaurar], [data-nota-borrar-definitivo]');
+    var t = e.target.closest && e.target.closest('[data-nota-nueva], [data-nota-color], [data-nota-borrar], [data-nota-ticket], [data-nota-fijar], [data-nota-ver], [data-nota-ocultar], [data-nota-deshacer], [data-nota-restaurar], [data-nota-borrar-definitivo]');
     if (!t) return;
     var caja = t.closest('[data-notas]');
     if (!caja) return;
@@ -4971,6 +5000,27 @@
       return;
     }
     if (!card2) return;
+    if (t.hasAttribute('data-nota-ver')) {
+      // 🙈 Destapar solo en esta pantalla (al recargar o salir vuelve a salir tapada).
+      card2.classList.add('nota--vista');
+      var taV = card2.querySelector('[data-nota-texto]');
+      notaCrecer(taV);
+      taV.focus();
+      return;
+    }
+    if (t.hasAttribute('data-nota-ocultar')) {
+      var ocultar = t.getAttribute('aria-pressed') !== 'true';
+      var ro = await notaPost('/app/notas', { id: card2.dataset.id, oculta: ocultar }).catch(function () { return { ok: false }; });
+      if (!ro.ok) { notaEstado(card2, '⚠️ No se guardó'); return; }
+      t.setAttribute('aria-pressed', String(ocultar));
+      t.textContent = ocultar ? '👁' : '🙈';
+      t.title = ocultar ? 'Dejar de ocultar' : 'Ocultar: la nota sale tapada y no aparece en el Dashboard';
+      card2.classList.toggle('nota--oculta', ocultar);
+      card2.classList.remove('nota--vista');
+      if (!ocultar) notaCrecer(card2.querySelector('[data-nota-texto]'));
+      toast(ocultar ? '🙈 Nota oculta: ya no sale en el Dashboard' : '👁 La nota ya se ve', 'ok');
+      return;
+    }
     if (t.hasAttribute('data-nota-fijar')) {
       var fijar = t.getAttribute('aria-pressed') !== 'true';
       t.setAttribute('aria-pressed', String(fijar));

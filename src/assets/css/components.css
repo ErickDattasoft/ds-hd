@@ -2303,6 +2303,16 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 
 /* ── 🗒️ Mis notas: fijar, recordatorio, tickets, papelera, deshacer y nota rápida ── */
 .nota__cab { align-items: center; gap: .35rem; }
+/* 🙈 Nota oculta: tapada hasta que le das clic (solo en esa pantalla). */
+.nota__velo { display: none; }
+.nota--oculta:not(.nota--vista) .nota__velo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 4.5rem; width: 100%; margin: .25rem 0;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--n-text) 8%, transparent) 0 8px, transparent 8px 16px);
+  border: 1px dashed color-mix(in srgb, var(--n-text) 35%, transparent); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.nota__velo span { font-weight: 400; font-size: .85rem; opacity: .75; }
+.nota--oculta:not(.nota--vista) .nota__texto,
+.nota--oculta:not(.nota--vista) .nota__imgs,
+.nota--oculta:not(.nota--vista) .nota__tickets { display: none; }
+.nota [data-nota-ocultar][aria-pressed="true"] { opacity: 1; }
 .nota__cuando { margin-left: auto; }
 .nota__fijar { background: none; border: 0; padding: 0 .1rem; cursor: pointer; font-size: .9rem; opacity: .35; filter: grayscale(1); color: inherit; }
 .nota__fijar[aria-pressed="true"] { opacity: 1; filter: none; }

@@ -62,15 +62,17 @@ export class DashboardController {
       consumo,
       recordatorios: recordatorios.map((n) => ({
         id: n.id,
-        texto: n.texto.trim().split('\n')[0]!.slice(0, 140) || '(nota vacía)',
+        // 🙈 Las ocultas recuerdan, pero sin enseñar el texto.
+        texto: n.oculta ? '🙈 Nota oculta' : n.texto.trim().split('\n')[0]!.slice(0, 140) || '(nota vacía)',
         atrasado: n.recordarEn! < hoy,
         dia: diaCorto(n.recordarEn!),
       })),
       // Pendientes de pasar a ticket (sin ticket todavía): 📌 fijadas primero, luego las más nuevas.
+      // Las 🙈 ocultas no salen aquí (son personales, no pendientes de ticket).
       notasDash: misNotas
         ? {
-            total: misNotas.activas.length,
-            lista: misNotas.activas.slice(0, 12).map((n) => ({
+            total: misNotas.activas.filter((n) => !n.oculta).length,
+            lista: misNotas.activas.filter((n) => !n.oculta).slice(0, 12).map((n) => ({
               id: n.id,
               color: n.color,
               fijada: n.fijada,

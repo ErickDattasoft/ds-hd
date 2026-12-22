@@ -107,6 +107,36 @@ describe('🗒️ Mis notas', () => {
     expect((await agent.get('/app')).text).not.toContain('Recordatorios de tus notas');
   });
 
+  it('🙈 ocultar: sale tapada en Mis notas, no sale en el Dashboard y su recordatorio no enseña el texto', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const post = (body: object) => agent.post('/app/notas').set('x-csrf-token', csrf).send(body);
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    const a = (await post({ texto: 'COSA PERSONAL secreta', recordarEn: hoy })).body.nota.id as string;
+    await post({ texto: 'PENDIENTE de trabajo' });
+    const antes = t.notaPersonalRepo.porUid.get(SUP.uid)!.find((n) => n.id === a)!.actualizadaEn.getTime();
+
+    const r = await post({ id: a, oculta: true });
+    expect(r.body.nota.oculta).toBe(true);
+    const guardada = t.notaPersonalRepo.porUid.get(SUP.uid)!.find((n) => n.id === a)!;
+    expect(guardada.oculta).toBe(true);
+    expect(guardada.actualizadaEn.getTime()).toBe(antes); // ocultar no cuenta como cambio
+
+    const vista = await agent.get('/app/notas');
+    expect(vista.text).toMatch(/class="nota nota--amarillo nota--oculta/);
+    expect(vista.text).toContain('🙈 Nota oculta');
+
+    const dash = await agent.get('/app');
+    expect(dash.text).toContain('PENDIENTE de trabajo');
+    expect(dash.text).toContain('1 por pasar a ticket');
+    expect(dash.text).not.toContain('COSA PERSONAL');
+    expect(dash.text).toContain('Recordatorios de tus notas');
+    expect(dash.text).toContain('🙈 Nota oculta');
+
+    await post({ id: a, oculta: false });
+    expect((await agent.get('/app')).text).toContain('COSA PERSONAL');
+  });
+
   it('🎫 la nota que pasa por Captura rápida queda marcada con su ticket y se aparta', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

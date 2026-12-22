@@ -7,7 +7,9 @@
  *   sin ventanas (por medio de un .vbs).
  * - Solo manda los archivos `notes.sdk_*.db` que cambiaron desde la última vez (si nada cambió no
  *   gasta nada) y no instala nada más: PowerShell ya viene en Windows.
- * - `-Desinstalar` quita la tarea y la carpeta.
+ * - Registra el enlace `dattasoft-notas://` (en HKCU, sin administrador): el botón «🔄 Traer
+ *   ahora» de Mis notas lo abre y el conector manda las notas en ese momento (`-Sincronizar -Forzar`).
+ * - `-Desinstalar` quita la tarea, el enlace y la carpeta.
  *
  * Ojo: el texto no lleva acentos graves (`) ni «${» para poder vivir en una plantilla de JS.
  */
@@ -20,7 +22,7 @@ exit /b
 # Conector de Sticky Notes -> DATTASOFT (Mis notas)
 # Manda tus notas de Sticky Notes a Mis notas del CRM cada 5 minutos.
 # Instalar: doble clic al archivo .cmd.   Quitar: conector.ps1 -Desinstalar
-param([switch]$Sincronizar, [switch]$Desinstalar)
+param([switch]$Sincronizar, [switch]$Forzar, [switch]$Desinstalar)
 
 $Url   = '__URL__'
 $Clave = '__CLAVE__'
@@ -30,6 +32,8 @@ $ErrorActionPreference = 'Stop'
 $Carpeta  = Join-Path $env:LOCALAPPDATA 'DattasoftNotas'
 $Script   = Join-Path $Carpeta 'conector.ps1'
 $Lanzador = Join-Path $Carpeta 'conector.vbs'
+$Ahora    = Join-Path $Carpeta 'ahora.vbs'
+$Enlace   = 'HKCU:\Software\Classes\dattasoft-notas'
 $Estado   = Join-Path $Carpeta 'estado.txt'
 $Bitacora = Join-Path $Carpeta 'conector.log'
 $Tarea    = 'DATTASOFT - Sticky Notes a Mis notas'
@@ -74,6 +78,7 @@ function Enviar([switch]$Forzar) {
 
 if ($Desinstalar) {
   Unregister-ScheduledTask -TaskName $Tarea -Confirm:$false -ErrorAction SilentlyContinue
+  Remove-Item -Path $Enlace -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item -Path $Carpeta -Recurse -Force -ErrorAction SilentlyContinue
   Write-Host 'Listo: se quito el conector de Sticky Notes.' -ForegroundColor Green
   Read-Host 'Presiona Enter para cerrar' | Out-Null
@@ -82,7 +87,8 @@ if ($Desinstalar) {
 
 if ($Sincronizar) {
   try {
-    $res = Enviar
+    # -Forzar (boton "Traer de Sticky"): manda aunque nada haya cambiado, para que la pagina lo vea.
+    $res = Enviar -Forzar:$Forzar
     if ($res) { Anotar ('OK: ' + $res) }
   } catch {
     Anotar ('ERROR: ' + (Mensaje $_))
@@ -105,6 +111,12 @@ try {
   Unblock-File -Path $Script -ErrorAction SilentlyContinue
   $vbs = 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + $Script + '"" -Sincronizar", 0, False'
   Set-Content -Path $Lanzador -Value $vbs -Encoding ASCII
+  Set-Content -Path $Ahora -Value ($vbs.Replace('-Sincronizar"', '-Sincronizar -Forzar"')) -Encoding ASCII
+  # Enlace dattasoft-notas:// para el boton "Traer de Sticky" de Mis notas.
+  New-Item -Path ($Enlace + '\shell\open\command') -Force | Out-Null
+  Set-ItemProperty -Path $Enlace -Name '(default)' -Value 'URL:DATTASOFT Mis notas'
+  Set-ItemProperty -Path $Enlace -Name 'URL Protocol' -Value ''
+  Set-ItemProperty -Path ($Enlace + '\shell\open\command') -Name '(default)' -Value ('wscript.exe "' + $Ahora + '"')
   Remove-Item -Path $Estado -Force -ErrorAction SilentlyContinue
 
   $accion  = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $Lanzador + '"')
@@ -119,6 +131,7 @@ try {
   Write-Host ''
   Write-Host ('  Listo: ' + $res) -ForegroundColor Green
   Write-Host '  Desde ahora tus notas llegan solas a Mis notas cada 5 minutos.' -ForegroundColor Green
+  Write-Host '  Si no quieres esperar, usa el boton "Traer de Sticky" en Mis notas.' -ForegroundColor Green
   Write-Host ('  (Bitacora: ' + $Bitacora + ')')
 } catch {
   Write-Host ''

@@ -76,6 +76,11 @@ export interface NotaPersonal {
    * que el conector no la vuelva a traer. No se muestra en ningún lado.
    */
   descartada: boolean;
+  /**
+   * 🙈 Oculta: nota personal que no debe verse en pantalla. En Mis notas sale tapada (se destapa
+   * con un clic) y no sale en el Dashboard.
+   */
+  oculta: boolean;
 }
 
 const fechaDe = (v: unknown): Date | null => {
@@ -125,6 +130,7 @@ export function notaDesdeDatos(n: Record<string, unknown> | null | undefined): N
     tickets,
     sticky: stickyDe(n.sticky),
     descartada: n.descartada === true,
+    oculta: n.oculta === true,
   };
 }
 
@@ -143,6 +149,7 @@ export function notaADatos(n: NotaPersonal): Record<string, unknown> {
     imagenes: n.imagenes.map((i) => ({ id: i.id, nombre: i.nombre })),
     sticky: n.sticky ? { id: n.sticky.id, modificadaEn: n.sticky.modificadaEn.toISOString() } : null,
     ...(n.descartada ? { descartada: true } : {}),
+    ...(n.oculta ? { oculta: true } : {}),
   };
 }
 

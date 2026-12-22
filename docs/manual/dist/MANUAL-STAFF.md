@@ -268,6 +268,10 @@ que ya quedó guardada).
 
 - **＋ Nota** crea una nota nueva; los círculos de colores le cambian el color.
 - **📌** la fija hasta arriba (otra vez 📌 la desfija).
+- **🙈** la oculta, para notas personales que no quieres que se lean en tu pantalla: la nota sale
+  tapada («🙈 Nota oculta») y **no aparece en el recuadro del Dashboard** (si tiene ⏰ recordatorio,
+  sale sin el texto). Con clic encima la ves mientras sigues en la página; al salir o recargar se
+  vuelve a tapar. **👁** la deja de ocultar.
 - **⏰** le pone un recordatorio: ese día la nota sale marcada en rojo y aparece en tu
   **Dashboard** en «⏰ Recordatorios de tus notas». Para quitarlo, borra la fecha.
 - **🖼** le agrega imágenes (también puedes **pegar una captura con Ctrl+V** o arrastrarla a la
@@ -289,13 +293,18 @@ estás. Escribe y dale **💾 Guardar** (o **Ctrl + Enter**): queda en *Mis nota
 Puedes seguir usando Sticky Notes en tu pantalla y que tus notas lleguen solas a *Mis notas* con su
 texto, color y fecha de creación. Abajo de tus notas, en **«🟨 Traer mis notas de Sticky Notes»**:
 
-- **🔌 Automático (recomendado):** dale **⬇️ Descargar conector**. En tu carpeta Descargas, clic
-  derecho al archivo **conector-sticky-notes.ps1 → «Ejecutar con PowerShell»**. Se instala solo
+- **🔌 Automático (recomendado):** dale **⬇️ Descargar conector**. En tu carpeta Descargas, doble
+  clic al archivo **conector-sticky-notes.cmd**. Se instala solo
   (sin permisos de administrador) y cada 5 minutos, si cambiaste algo en Sticky Notes, lo manda al
   CRM sin abrir ventanas. En la misma sección ves cuándo mandó notas por última vez. El archivo
   trae tu clave personal: no lo compartas. **Volver a descargar** crea una clave nueva (el conector
   anterior deja de funcionar); **🔌 Quitar conector** la anula. Para borrarlo de la PC, ejecútalo
   con `-Desinstalar`.
+- **🔄 Traer de Sticky** (arriba, junto a ＋ Nota): si no quieres esperar los 5 minutos, pide al
+  conector de tu PC que mande tus notas en ese momento; cuando llegan, la página se recarga sola.
+  La primera vez el navegador pregunta si abrir el conector: dale **Abrir** y marca **Permitir
+  siempre**. Si dice que no llegó nada, vuelve a descargar el conector y ejecútalo (los instalados
+  antes del 22 de diciembre de 2026 no traen este botón).
 - **📥 Importar archivo (si el conector falla):** **Elegir archivos**, pega en la barra de dirección
   `%LOCALAPPDATA%\Microsoft\OneNote\16.0\Memory`, elige los `notes.sdk_….db` y dale **📥 Importar**.
 - **📅 Traer desde:** si eliges un día, solo se traen las notas que cambiaste desde ese día (para no

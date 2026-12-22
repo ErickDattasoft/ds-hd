@@ -91,6 +91,10 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     expect((await agent.get('/app/notas')).text).toContain('falta instalarlo en tu PC');
     expect(ps1).toContain('/webhooks/sticky-notes');
     expect(ps1).toContain('\r\n');
+    // 🔄 «Traer ahora»: el conector registra el enlace dattasoft-notas:// que manda en el momento.
+    expect(ps1).toContain("'HKCU:\\Software\\Classes\\dattasoft-notas'");
+    expect(ps1).toContain("'-Sincronizar -Forzar\"'");
+    expect((await agent.get('/app/notas/sticky/estado')).body).toEqual({ ok: true, ultimaSync: null, resumen: null });
     const clave = /\$Clave = '([^']+)'/.exec(ps1)![1]!;
     expect(clave.startsWith(`${ERICK.uid}.`)).toBe(true);
     const u = (await t.usuarioRepo.findByUid(ERICK.uid))!;
@@ -107,6 +111,8 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     expect((await api(clave)).body.resumen).toBe('sin cambios');
     expect((await t.usuarioRepo.findByUid(ERICK.uid))!.conectorSticky).toMatchObject({ ultimoResumen: 'sin cambios', ultimaSync: expect.any(Date) });
     expect((await agent.get('/app/notas')).text).toContain('Última vez que mandó notas');
+    expect((await agent.get('/app/notas')).text).toContain('🔄 Traer de Sticky');
+    expect((await agent.get('/app/notas/sticky/estado')).body).toMatchObject({ ok: true, ultimaSync: expect.any(String), resumen: 'sin cambios' });
 
     // Una clave nueva invalida la anterior; quitar el conector también.
     await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });

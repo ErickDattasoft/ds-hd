@@ -3,7 +3,7 @@
 {% block content %}
   {% set nombresColor = { amarillo: 'Amarillo', verde: 'Verde', rosa: 'Rosa', morado: 'Morado', azul: 'Azul', gris: 'Gris' } %}
   {% macro tarjeta(n, colores, nombresColor) %}
-    <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
+    <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ ' nota--oculta' if n.oculta }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
              data-nota data-id="{{ n.id }}" data-color="{{ n.color }}">
       <header class="nota__cab">
         <button type="button" class="nota__fijar" data-nota-fijar aria-pressed="{{ 'true' if n.fijada else 'false' }}"
@@ -13,6 +13,7 @@
         {% if n.sticky %}<span class="nota__sticky" title="Viene de Sticky Notes (creada el {{ n.creada }}). Si la cambias allá, aquí se actualiza.">🟨</span>{% endif %}
         <time class="nota__cuando" data-nota-cuando>{{ n.cuando }}</time>
       </header>
+      <button type="button" class="nota__velo" data-nota-ver title="Nota oculta: clic para verla (se vuelve a tapar al salir de la página)"><strong>🙈 Nota oculta</strong><span>clic para verla</span></button>
       <textarea class="nota__texto sensible" data-nota-texto rows="3" placeholder="Escribe una nota…" aria-label="Texto de la nota">{{ n.texto }}</textarea>
       <div class="nota__imgs" data-nota-imgs>
         {% for i in n.imagenes %}
@@ -30,6 +31,8 @@
           <input type="date" data-nota-recordar value="{{ n.recordarEn }}" aria-label="Día del recordatorio" /></label>
         <label class="btn btn--sm btn--ghost nota__subir" title="Agregar imagen (también puedes pegarla con Ctrl+V o arrastrarla)">🖼
           <input type="file" accept="image/*" multiple data-nota-img-file hidden /></label>
+        <button type="button" class="btn btn--sm btn--ghost" data-nota-ocultar aria-pressed="{{ 'true' if n.oculta else 'false' }}"
+                title="{{ 'Dejar de ocultar' if n.oculta else 'Ocultar: la nota sale tapada y no aparece en el Dashboard' }}" aria-label="Ocultar nota">{{ '👁' if n.oculta else '🙈' }}</button>
         <button type="button" class="btn btn--sm btn--ghost" data-nota-ticket title="Mandar esta nota a ⚡ Captura rápida para volverla pre-ticket">🎫 Ticket</button>
         <button type="button" class="btn btn--sm btn--ghost" data-nota-borrar title="Mandar a la papelera" aria-label="Mandar a la papelera">🗑</button>
       </footer>
@@ -41,11 +44,13 @@
       <h1>🗒️ Mis notas <span class="muted" data-notas-total>({{ notas.length }})</span></h1>
       <div class="page-head__actions">
         <input type="search" class="notas__buscar" data-notas-buscar placeholder="🔍 Buscar en mis notas" aria-label="Buscar en mis notas" />
+        {% if sticky.conector %}<button type="button" class="btn btn--secondary" data-sticky-ahora data-ultima="{{ sticky.conector.ultimaSyncIso }}"
+                title="Pide al conector de tu PC que mande tus notas de Sticky Notes en este momento, sin esperar los 5 minutos. La primera vez el navegador pregunta si abrir el conector: dale «Abrir» y marca «Permitir siempre».">🔄 Traer de Sticky</button>{% endif %}
         <button type="button" class="btn" data-nota-nueva>＋ Nota</button>
         <details class="notas__ayuda">
           <summary class="btn btn--ghost" title="Cómo funciona" aria-label="Cómo funciona">❔</summary>
           <div class="card notas__ayuda-caja"><p>Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
-      <strong>📌</strong> la fija arriba, <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
+      <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
       la pasa a ⚡ Captura rápida. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
         </details>
       </div>
@@ -135,7 +140,7 @@
       <ul class="notas__papelera">
         {% for n in papelera %}
           <li class="nota-borrada nota--{{ n.color }}" data-nota-borrada data-id="{{ n.id }}">
-            <span class="nota-borrada__texto sensible">{{ (n.texto | truncate(160)) or '(vacía)' }}{% if n.imagenes.length %} <span class="muted">🖼 {{ n.imagenes.length }}</span>{% endif %}</span>
+            <span class="nota-borrada__texto sensible">{% if n.oculta %}🙈 Nota oculta{% else %}{{ (n.texto | truncate(160)) or '(vacía)' }}{% endif %}{% if n.imagenes.length %} <span class="muted">🖼 {{ n.imagenes.length }}</span>{% endif %}</span>
             <span class="muted">quedan {{ n.quedanDias }} día{{ 's' if n.quedanDias != 1 }}</span>
             <button type="button" class="btn btn--sm btn--secondary" data-nota-restaurar>↩ Restaurar</button>
             <button type="button" class="btn btn--sm btn--ghost" data-nota-borrar-definitivo title="Borrar para siempre">❌</button>
@@ -148,7 +153,7 @@
       🗑️ Nota enviada a la papelera <button type="button" class="btn btn--sm" data-nota-deshacer>↩ Deshacer</button>
     </div>
 
-    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [], sticky: false }, colores, nombresColor) }}</template>
+    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, oculta: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [], sticky: false }, colores, nombresColor) }}</template>
 
     <form method="post" action="/app/tickets/captura" data-nota-ticket-form hidden>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

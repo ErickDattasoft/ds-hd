@@ -83,6 +83,7 @@ export class NotasController {
       color: n.color,
       cuando: cuandoNota(n.actualizadaEn, ahora),
       fijada: n.fijada,
+      oculta: n.oculta,
       recordarEn: n.recordarEn ?? '',
       recordatorio: n.recordarEn
         ? {
@@ -112,6 +113,7 @@ export class NotasController {
           ? {
               creado: fechaHora(c.creadoEn),
               ultimaSync: c.ultimaSync ? fechaHora(c.ultimaSync) : null,
+              ultimaSyncIso: c.ultimaSync ? c.ultimaSync.toISOString() : '',
               ultimoResumen: c.ultimoResumen,
               conError: !!c.ultimoResumen?.startsWith('⚠️'),
               // Si lleva más de 1 hora sin mandar nada con la PC prendida, algo falla (o la PC está apagada).
@@ -135,11 +137,13 @@ export class NotasController {
     const b = req.body ?? {};
     try {
       const fijada = booleano(b.fijada);
+      const oculta = booleano(b.oculta);
       const nota = await this.notas.guardar(this.persona(req), {
         ...(str(b.id) ? { id: str(b.id) } : {}),
         ...(typeof b.texto === 'string' ? { texto: b.texto } : {}),
         ...(str(b.color) ? { color: str(b.color) } : {}),
         ...(fijada !== undefined ? { fijada } : {}),
+        ...(oculta !== undefined ? { oculta } : {}),
         ...(b.recordarEn !== undefined ? { recordarEn: str(b.recordarEn) || null } : {}),
       });
       res.json({ ok: true, nota: this.vm(nota) });
@@ -225,6 +229,14 @@ export class NotasController {
       const e = errorHttp(err, 'No se pudo guardar');
       res.status(e.status).json({ ok: false, detalle: e.detalle });
     }
+  };
+
+  /** 🔄 Cuándo mandó notas el conector por última vez (la página espera a que cambie tras «Traer ahora»). JSON. */
+  stickyEstadoGet = async (req: Request, res: Response): Promise<void> => {
+    const u = this.usuarios ? await this.usuarios.findByUid(req.user!.uid).catch(() => null) : null;
+    const c = u?.conectorSticky;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, ultimaSync: c?.ultimaSync ? c.ultimaSync.toISOString() : null, resumen: c?.ultimoResumen ?? null });
   };
 
   /** 🔌 Descarga el conector para Windows con una clave NUEVA (la anterior deja de servir). */

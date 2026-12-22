@@ -37,6 +37,8 @@ export interface CambiosNota {
   fijada?: boolean;
   /** «AAAA-MM-DD» o null para quitar el recordatorio. */
   recordarEn?: string | null;
+  /** 🙈 Ocultar / mostrar la nota (no cambia su fecha). */
+  oculta?: boolean;
 }
 
 /** Las notas de una persona, ya repartidas como se muestran. */
@@ -80,7 +82,7 @@ const porFijadaYFecha = (a: NotaPersonal, b: NotaPersonal): number =>
   Number(b.fijada) - Number(a.fijada) || b.actualizadaEn.getTime() - a.actualizadaEn.getTime();
 
 /** Deja solo la marca de una nota de Sticky Notes borrada aquí (sin texto ni imágenes). */
-const descartar = (n: NotaPersonal): NotaPersonal => ({ ...n, texto: '', imagenes: [], fijada: false, recordarEn: null, descartada: true });
+const descartar = (n: NotaPersonal): NotaPersonal => ({ ...n, texto: '', imagenes: [], fijada: false, recordarEn: null, descartada: true, oculta: false });
 
 /** Notas personales tipo Sticky Notes (cada quien ve solo las suyas). */
 export class NotasPersonalesService {
@@ -187,6 +189,7 @@ export class NotasPersonalesService {
           imagenes: [],
           sticky: null,
           descartada: false,
+          oculta: false,
         };
         notas.push(nota);
       }
@@ -194,7 +197,10 @@ export class NotasPersonalesService {
       if (color) nota.color = color;
       if (datos.fijada !== undefined) nota.fijada = datos.fijada;
       if (datos.recordarEn !== undefined) nota.recordarEn = datos.recordarEn;
-      nota.actualizadaEn = ahora;
+      if (datos.oculta !== undefined) nota.oculta = datos.oculta;
+      // Solo ocultar/mostrar no cuenta como cambio (no la sube ni le cambia la hora).
+      const soloOcultar = datos.id && datos.oculta !== undefined && texto === undefined && !color && datos.fijada === undefined && datos.recordarEn === undefined;
+      if (!soloOcultar) nota.actualizadaEn = ahora;
       return { ...nota };
     });
     if (idNueva) await this.anotar(persona, 'crear', nota.id, '🗒️ Creó una nota');
@@ -318,6 +324,7 @@ export class NotasPersonalesService {
           imagenes: [],
           sticky: { id: s.id, modificadaEn: s.modificadaEn },
           descartada: false,
+          oculta: false,
         });
         vivas++;
         r.nuevas++;

@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
+    "tipo": "nuevo",
+    "area": "notas",
+    "texto": "botón 🙈 para ocultar notas personales (salen tapadas y no aparecen en el Dashboard) y botón 🔄 Traer de Sticky para que el conector mande las notas en el momento"
+  },
+  {
+    "fecha": "2026-12-22",
     "tipo": "arreglo",
     "area": "notas",
     "texto": "el texto de ayuda de Mis notas ya no se ve siempre; queda escondido en el botón ❔ junto a «＋ Nota»"
