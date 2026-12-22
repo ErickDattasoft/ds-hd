@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-22",
+    "tipo": "nuevo",
+    "area": "notas",
+    "texto": "«Traer de Sticky» muestra barra de avance con los segundos y al terminar avisa al centro si llegaron las notas (✅ con el resumen) o si falló (❌ con el motivo)"
+  },
+  {
+    "fecha": "2026-12-22",
     "tipo": "arreglo",
     "area": "notas",
     "texto": "«Traer de Sticky» abre el conector directo en la ventana (Brave y Chrome bloqueaban sin avisar el enlace desde el marco invisible y la página se quedaba en «Esperando a tu PC…»)"

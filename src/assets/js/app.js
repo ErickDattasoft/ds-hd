@@ -4829,41 +4829,81 @@
   function stickyHora(iso) {
     try { return new Date(iso).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; }
   }
+  // Aviso al centro con un solo botón (para el resultado de «Traer de Sticky»).
+  function avisarAlCentro(msg) {
+    if (typeof HTMLDialogElement === 'undefined') { window.alert(msg); return; }
+    var dlg = document.createElement('dialog');
+    dlg.className = 'card confirmar-centro';
+    dlg.innerHTML = '<p class="confirmar-centro__texto"></p><div class="confirmar-centro__botones"><button type="button" class="btn" data-si>Aceptar</button></div>';
+    dlg.querySelector('.confirmar-centro__texto').textContent = msg;
+    dlg.addEventListener('click', function (ev) { if (ev.target.closest('[data-si]') || ev.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    dlg.querySelector('[data-si]').focus();
+  }
+  var STICKY_SEGUNDOS = 90; // subir la base de Sticky Notes puede tardar
   async function stickyTraerAhora(b) {
     var antes = b.getAttribute('data-ultima') || '';
     var texto = b.getAttribute('data-texto') || b.textContent;
     b.setAttribute('data-texto', texto);
     b.disabled = true;
-    b.textContent = '⏳ Esperando a tu PC…';
-    toast('🟨 Pidiendo a tu PC las notas de Sticky Notes. Si el navegador pregunta, dale «Abrir».', 'ok');
+    b.classList.add('sticky-ahora--esperando');
+    b.innerHTML = '<span class="sticky-ahora__barra"></span><span class="sticky-ahora__texto"></span>';
+    var barra = b.querySelector('.sticky-ahora__barra');
+    var letrero = b.querySelector('.sticky-ahora__texto');
+    var inicio = Date.now();
+    function pintar() {
+      var seg = Math.min(STICKY_SEGUNDOS, (Date.now() - inicio) / 1000);
+      barra.style.width = (seg / STICKY_SEGUNDOS * 100) + '%';
+      letrero.textContent = '⏳ Esperando a tu PC… ' + Math.floor(seg) + ' s';
+    }
+    pintar();
+    var reloj = setInterval(pintar, 250);
+    function terminar() {
+      clearInterval(reloj);
+      b.classList.remove('sticky-ahora--esperando');
+      b.disabled = false;
+      b.textContent = texto;
+    }
     // Se abre directo en la ventana (no en un marco invisible: Brave y Chrome bloquean sin avisar los
     // enlaces a programas desde marcos). Como lo atiende un programa de la PC, la página no se va.
     window.location.href = 'dattasoft-notas://traer-ahora';
     var d = null;
-    try {
-      for (var i = 0; i < 30; i++) { // hasta 90 s: subir la base de Sticky Notes puede tardar
-        await new Promise(function (r) { setTimeout(r, 3000); });
-        d = await fetch('/app/notas/sticky/estado', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }) || d;
-        if (d && d.ultimaSync && d.ultimaSync !== antes) {
-          var conError = String(d.resumen || '').indexOf('⚠️') === 0;
-          toast('🟨 Sticky Notes: ' + (d.resumen || 'listo'), conError ? 'error' : 'ok');
-          b.setAttribute('data-ultima', d.ultimaSync);
-          if (!conError) { setTimeout(function () { location.reload(); }, 900); return; }
-          b.disabled = false;
-          b.textContent = texto;
+    while (Date.now() - inicio < STICKY_SEGUNDOS * 1000) {
+      await new Promise(function (r) { setTimeout(r, 2000); });
+      d = await fetch('/app/notas/sticky/estado', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }) || d;
+      if (d && d.ultimaSync && d.ultimaSync !== antes) {
+        b.setAttribute('data-ultima', d.ultimaSync);
+        var resumen = String(d.resumen || '');
+        if (resumen.indexOf('⚠️') === 0) {
+          terminar();
+          avisarAlCentro('❌ Tu PC contestó, pero no se pudieron traer las notas:\n\n' + resumen.replace(/^⚠️\s*/, '') + '\n\nSi no sabes qué hacer, mándale foto de este aviso a soporte.');
           return;
         }
+        // Éxito: se recarga para enseñar las notas y el aviso sale ya con la página nueva.
+        clearInterval(reloj);
+        barra.style.width = '100%';
+        letrero.textContent = '✅ ¡Listo!';
+        try { sessionStorage.setItem('stickyAviso', '✅ Listo: llegaron tus notas de Sticky Notes.\n\n' + (resumen || 'Sin cambios.')); } catch { /* sin sessionStorage: solo recarga */ }
+        setTimeout(function () { location.reload(); }, 600);
+        return;
       }
-    } catch (err) { console.warn(err); }
-    b.disabled = false;
-    b.textContent = texto;
+    }
+    terminar();
     var ultima = d && d.ultimaSync ? 'La última vez que tu PC mandó notas fue el ' + stickyHora(d.ultimaSync) + (d.resumen ? ' (' + d.resumen + ').' : '.') : 'Tu PC todavía no ha mandado notas.';
-    preguntarAlCentro('No llegó nada de tu PC en 90 segundos.\n\n' + ultima + '\n\n' +
+    preguntarAlCentro('❌ No llegó nada de tu PC en ' + STICKY_SEGUNDOS + ' segundos.\n\n' + ultima + '\n\n' +
       'Revisa que: el navegador no se haya quedado preguntando «¿Abrir?» (dale «Abrir» y marca «Permitir siempre»), la PC tenga internet, y que el conector sea el más nuevo (si no, en «Traer mis notas de Sticky Notes» dale «Volver a descargar» y ejecútalo otra vez).\n\n' +
       'Si sigue sin llegar, en tu PC abre la bitácora: tecla Windows + R, escribe  notepad %LOCALAPPDATA%\\DattasoftNotas\\conector.log  y dale Enter.\n\n¿Lo intento otra vez?', function (ok) {
       if (ok) stickyTraerAhora(b);
     });
   }
+  // Tras recargar por un «Traer de Sticky» exitoso, se avisa el resultado.
+  (function () {
+    var aviso = null;
+    try { aviso = sessionStorage.getItem('stickyAviso'); sessionStorage.removeItem('stickyAviso'); } catch { /* nada */ }
+    if (aviso) setTimeout(function () { avisarAlCentro(aviso); }, 300);
+  })();
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-sticky-ahora]');
     if (b && !b.disabled) stickyTraerAhora(b);
