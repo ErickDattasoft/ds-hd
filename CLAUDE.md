@@ -43,5 +43,5 @@ Node 22 + Express 5 + TypeScript strict (ESM, imports con `.js`), MVC + SOLID, i
 - **Nunjucks:** `selectattr` no compara valores; un `set` dentro de `for` no sale del ciclo (cuenta con `push` a una lista); `{...}[x]` en línea no funciona (primero `set` el diccionario).
 - **Fechas:** se muestran en hora de México (`ZONA_MEXICO`); un `datetime-local` se interpreta como hora de México.
 - **Firestore:** arreglos dentro de un documento guardan fechas como texto ISO; los contadores del menú tienen caché de 2 min (olvídala con `cacheContadores.delete(container)` tras cambiar lo que cuentan).
-- **CSS nuevo con hx-boost:** no carga hasta F5; díselo al usuario tras desplegar cambios de CSS.
+- **CSS o JS nuevo con hx-boost:** no carga hasta recargar (Ctrl+F5); díselo al usuario tras desplegar cambios de CSS o de app.js (un botón nuevo «no hace nada» hasta recargar).
 - **Correo:** Brevo (`IEmailSender`); el entrante llega por CloudMailin (máx. 512 KB) y respuestas con imagen por la API de Zoho cada 5 min.
