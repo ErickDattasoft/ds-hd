@@ -169,6 +169,35 @@ describe('🗒️ Mis notas', () => {
     expect(bit.some((b) => b.resumen.includes(`#${c.body.numero}`))).toBe(true);
   });
 
+  it('☑ varias notas elegidas llegan juntas a Captura rápida y cada una queda con su propio ticket', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const nueva = async (texto: string) =>
+      (await agent.post('/app/notas').set('x-csrf-token', csrf).send({ texto })).body.nota.id as string;
+    const a = await nueva('EMPRESA X - 27/10/2026\nRevisar timbrado');
+    const b = await nueva('Sin encabezado ni fecha');
+    const c = await nueva('Esta no se eligió');
+    expect((await agent.get('/app/notas')).text).toContain('data-notas-a-ticket');
+
+    const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: '', notaId: `${a},${b}` });
+    expect(rev.text.match(/<tr data-captura-fila data-nota-id="[^"]+"/g)).toEqual([a, b].map((id) => `<tr data-captura-fila data-nota-id="${id}"`));
+    expect(rev.text).toContain('2 elegidas');
+    expect(rev.text.match(/ data-captura-descartar /g)).toHaveLength(2);
+    expect(rev.text).toContain('data-captura-cancelar data-regreso="/app/notas"');
+    expect(rev.text).not.toContain('Esta no se eligió');
+
+    const numeros: Record<string, number> = {};
+    for (const id of [a, b]) {
+      const r = await agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({ tipo: 'General', asunto: 'Revisar algo', estado: 'Resuelto', notaId: id });
+      numeros[id] = r.body.numero;
+    }
+    const guardadas = t.notaPersonalRepo.porUid.get(SUP.uid)!;
+    const de = (id: string) => guardadas.find((n) => n.id === id)!.tickets.map((x) => x.numero);
+    expect(de(a)).toEqual([numeros[a]]);
+    expect(de(b)).toEqual([numeros[b]]);
+    expect(de(c)).toEqual([]);
+  });
+
   it('⚡ Captura rápida: «ALFONSO» en el encabezado sale como distribuidor y el ticket se crea con él', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

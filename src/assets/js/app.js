@@ -361,7 +361,7 @@
   // Se pregunta con una ventana propia al centro de la pantalla (el confirm() del navegador sale
   // arriba y pequeño). Se escucha en captura sobre window para ir antes que todos los demás: el
   // envío se detiene, y si se acepta se vuelve a mandar con el mismo botón.
-  function preguntarAlCentro(msg, alResponder) {
+  function preguntarAlCentro(msg, alResponder, si, no) {
     if (typeof HTMLDialogElement === 'undefined') { alResponder(window.confirm(msg)); return; }
     var dlg = document.createElement('dialog');
     dlg.className = 'card confirmar-centro';
@@ -369,6 +369,8 @@
       '<button type="button" class="btn" data-si>Aceptar</button>' +
       '<button type="button" class="btn btn--ghost" data-no>Cancelar</button></div>';
     dlg.querySelector('.confirmar-centro__texto').textContent = msg;
+    if (si) dlg.querySelector('[data-si]').textContent = si;
+    if (no) dlg.querySelector('[data-no]').textContent = no;
     var respuesta = false;
     dlg.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-si]')) { respuesta = true; dlg.close(); }
@@ -4755,7 +4757,57 @@
     var n = caja.querySelectorAll('[data-notas-lista] [data-nota]').length;
     caja.querySelector('[data-notas-total]').textContent = '(' + n + ')';
     caja.querySelector('[data-notas-vacio]').hidden = n > 0;
+    notasElegidasPintar(caja);
   }
+  // ☑ Varias notas a ticket: cuántas van elegidas y el estado de «Seleccionar todas» (solo cuenta
+  // las que se ven, por si hay una búsqueda).
+  function notasElegidasPintar(caja) {
+    var barra = caja.querySelector('[data-notas-elegir]');
+    if (!barra) return;
+    var todas = Array.prototype.slice.call(caja.querySelectorAll('[data-notas-lista] [data-nota]'));
+    var marcada = function (c) { return c.querySelector('[data-nota-elegir]').checked; };
+    var visibles = todas.filter(function (c) { return !c.hidden; });
+    var n = todas.filter(marcada).length;
+    var v = visibles.filter(marcada).length;
+    barra.hidden = !todas.length;
+    var b = barra.querySelector('[data-notas-a-ticket]');
+    b.disabled = !n;
+    b.textContent = '🎫 Pasar a ticket (' + n + ')';
+    var t = barra.querySelector('[data-notas-elegir-todas]');
+    t.checked = v > 0 && v === visibles.length;
+    t.indeterminate = v > 0 && v < visibles.length;
+  }
+  document.addEventListener('change', function (e) {
+    var c = e.target.closest && e.target.closest('[data-nota-elegir], [data-notas-elegir-todas]');
+    if (!c) return;
+    var caja = c.closest('[data-notas]');
+    if (c.hasAttribute('data-notas-elegir-todas')) {
+      caja.querySelectorAll('[data-notas-lista] [data-nota]').forEach(function (n) {
+        if (!n.hidden) n.querySelector('[data-nota-elegir]').checked = c.checked;
+      });
+    }
+    notasElegidasPintar(caja);
+  });
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-notas-a-ticket]');
+    if (!b) return;
+    var caja = b.closest('[data-notas]');
+    var elegidas = Array.prototype.filter.call(caja.querySelectorAll('[data-notas-lista] [data-nota]'), function (c) {
+      return c.querySelector('[data-nota-elegir]').checked && c.querySelector('[data-nota-texto]').value.trim();
+    });
+    if (!elegidas.length) { avisarAlCentro('Las notas elegidas están vacías.'); return; }
+    if (elegidas.length > 100) { avisarAlCentro('Elige máximo 100 notas a la vez.'); return; }
+    b.disabled = true;
+    // Lo último que se escribió se guarda antes: el servidor lee las notas ya guardadas.
+    await Promise.all(elegidas.filter(function (c) { return notaPendientes.has(c); }).map(function (c) { return notaGuardar(c); }));
+    var f = caja.querySelector('[data-nota-ticket-form]');
+    // Con una sola va su texto, igual que el 🎫 Ticket de la nota.
+    f.querySelector('[name="texto"]').value = elegidas.length === 1 ? elegidas[0].querySelector('[data-nota-texto]').value.trim() : '';
+    f.querySelector('[name="notaId"]').value = elegidas.map(function (c) { return c.dataset.id; }).join(',');
+    f.submit();
+  });
+  // Al regresar con «atrás» el navegador puede traer la página tal como se dejó.
+  window.addEventListener('pageshow', function () { document.querySelectorAll('[data-notas]').forEach(notasElegidasPintar); });
   function notasIniciar() {
     document.querySelectorAll('[data-notas-lista] [data-nota-texto]').forEach(notaCrecer);
   }
@@ -4777,6 +4829,7 @@
       q.closest('[data-notas]').querySelectorAll('[data-notas-lista] [data-nota]').forEach(function (c) {
         c.hidden = !!t && c.querySelector('[data-nota-texto]').value.toLowerCase().indexOf(t) < 0;
       });
+      notasElegidasPintar(q.closest('[data-notas]'));
     }
   });
   // Las notas de una sección plegada («Ya convertidas en ticket») se ajustan al abrirla.
@@ -5316,6 +5369,27 @@
     aviso.textContent = !v ? '⚠️ Escribe el nombre aunque no exista' : existe ? '' : '🆕 Sin empresa creada: se guarda con este nombre';
   });
 
+  // ✕ Descartar un renglón / ✕ Cancelar todo: no se crea el ticket y la nota no se toca.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-captura-descartar], [data-captura-cancelar]');
+    if (!b) return;
+    var caja = b.closest('[data-captura]');
+    var cancelar = caja.querySelector('[data-captura-cancelar]');
+    var salir = function () { location.href = cancelar.getAttribute('data-regreso'); };
+    var creados = caja.querySelectorAll('[data-captura-fila][data-creado]').length;
+    if (b === cancelar) {
+      preguntarAlCentro(creados
+        ? '¿Salir de la captura?\nLos ' + creados + ' ticket(s) ya creados se quedan; los demás no se crean.'
+        : '¿Cancelar todo?\nNo se crea ningún ticket y tus notas de Mis notas no se borran.', function (ok) { if (ok) salir(); },
+        creados ? 'Sí, salir' : 'Sí, cancelar todo', 'Seguir revisando');
+      return;
+    }
+    b.closest('[data-captura-fila]').remove();
+    var quedan = caja.querySelectorAll('[data-captura-fila]').length;
+    if (!quedan) { salir(); return; } // era el último: no queda nada por revisar
+    caja.querySelector('[data-captura-total]').textContent = '(' + quedan + ' nota' + (quedan === 1 ? '' : 's') + ')';
+    toast('✕ Descartada: no se crea su ticket', 'ok');
+  });
   document.addEventListener('click', async function (e) {
     var btn = e.target.closest && e.target.closest('[data-captura-crear]');
     if (!btn) return;
@@ -5327,7 +5401,10 @@
     if (!(await confirmarAlCentro('¿Crear ' + filas.length + ' ticket(s) EN REVISIÓN?\nNo se manda correo a nadie: lo mandas al aceptar cada uno.'))) return;
     var tipo = (document.querySelector('form[action="/app/tickets/captura"] [name="tipo"]') || {}).value || caja.dataset.tipo || '';
     var avance = caja.querySelector('[data-captura-avance]');
+    // Mientras se crean no se puede descartar ni cancelar (el ticket podría ya estar en camino).
+    var otros = caja.querySelectorAll('[data-captura-descartar], [data-captura-cancelar]');
     btn.disabled = true;
+    otros.forEach(function (o) { o.disabled = true; });
     var bien = 0, mal = 0;
     for (var i = 0; i < filas.length; i++) {
       var tr = filas[i];
@@ -5343,13 +5420,14 @@
             tipo: tipo, empresaNombre: v('empresaNombre'), asunto: v('asunto'), descripcion: v('descripcion'),
             fecha: v('fecha'), distribuidor: v('distribuidor'), agenteUid: v('agenteUid'), estado: v('estado'),
             contactoNombre: v('contactoNombre'), contactoCorreo: v('contactoCorreo'), solicitadoPor: v('solicitadoPor'), sistema: v('sistema'),
-            notaId: caja.dataset.notaId || '',
+            notaId: tr.dataset.notaId || '',
           }),
         });
         var d = await r.json().catch(function () { return { ok: false, detalle: 'Respuesta inválida' }; });
         if (!d.ok) throw new Error(d.detalle || 'No se pudo crear');
         tr.dataset.creado = '1';
         tr.classList.add('captura-ok');
+        tr.querySelector('[data-captura-descartar]').remove();
         tr.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = true; });
         res.innerHTML = '';
         var a = document.createElement('a');
@@ -5365,6 +5443,7 @@
     }
     avance.textContent = '✅ ' + bien + ' creado(s)' + (mal ? ' · ❌ ' + mal + ' con error (corrígelos y vuelve a dar clic)' : '');
     btn.disabled = false;
+    otros.forEach(function (o) { o.disabled = false; });
   });
   document.addEventListener('htmx:sendError', function () {
     avisarAlCentro('Se perdió la conexión. Revisa tu internet e intenta de nuevo.');

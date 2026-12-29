@@ -12,7 +12,7 @@
   <form method="post" action="/app/tickets/captura" class="card">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
     {% if notaId %}<input type="hidden" name="notaId" value="{{ notaId }}" />
-    <p class="alert alert--ok">🗒️ Viene de <a href="/app/notas">Mis notas</a>: al crear los tickets, la nota queda marcada con su número 🎫.</p>{% endif %}
+    <p class="alert alert--ok">🗒️ {% if totalNotas > 1 %}Vienen de <a href="/app/notas">Mis notas</a> ({{ totalNotas }} elegidas): al crear los tickets, cada nota queda marcada con el suyo 🎫.{% else %}Viene de <a href="/app/notas">Mis notas</a>: al crear los tickets, la nota queda marcada con su número 🎫.{% endif %}</p>{% endif %}
     <p class="muted">Pega aquí tus notas, todas juntas. Cada nota empieza con su renglón de encabezado,
       por ejemplo <strong>«CANUL Y ASOCIADOS - ALFONSO 28/10/2026»</strong>, y abajo lo que pasó.
       Si alguna no se separa bien, pon una línea con <code>---</code> entre notas.
@@ -38,10 +38,10 @@
   {% if filas %}
     {% set sinEmpresa = [] %}
     {% for f in filas %}{% if not f.empresaId %}{% set _ = sinEmpresa.push(1) %}{% endif %}{% endfor %}
-    <div class="card" data-captura data-tipo="{{ valores.tipo }}" data-nota-id="{{ notaId or '' }}">
-      <h2>Revisa antes de crear <span class="muted">({{ filas.length }} notas)</span></h2>
+    <div class="card" data-captura data-tipo="{{ valores.tipo }}">
+      <h2>Revisa antes de crear <span class="muted" data-captura-total>({{ filas.length }} nota{{ 's' if filas.length != 1 }})</span></h2>
       <p class="muted">Corrige aquí empresa, asunto, fecha, distribuidor, agente y estado; lo demás (tipo, sistema, prioridad…)
-        lo ajustas después en cada ticket con ✏️. Quita la palomita ✓ de lo que no quieras crear.
+        lo ajustas después en cada ticket con ✏️. Si uno ya no lo quieres como ticket, dale <strong>✕ Descartar</strong>: solo se quita de esta tabla.
         <br>Se crean <strong>📝 EN REVISIÓN</strong> y <strong>sin mandar ningún correo</strong>. Los encuentras en <a href="/app/tickets?pre=1">Tickets → 📝 En revisión</a>: ábrelos, revisa la descripción y dale <strong>✅ Aceptar y enviar correo</strong> (o <strong>Aceptar sin correo</strong>).
         {% if sinEmpresa.length %}<br><strong>⚠️ {{ sinEmpresa.length }} sin empresa reconocida</strong>: elígela de la lista o escribe su nombre aunque todavía no la hayas dado de alta (queda como <strong>🆕 Sin empresa creada</strong> y la creas después desde el ticket).{% endif %}
 </p>
@@ -55,7 +55,7 @@
           </tr></thead>
           <tbody>
           {% for f in filas %}
-            <tr data-captura-fila>
+            <tr data-captura-fila data-nota-id="{{ f.notaId }}">
               <td><input type="checkbox" data-c="incluir" checked aria-label="Crear este ticket" /></td>
               <td>
                 <input data-c="empresaNombre" list="captura-empresas" value="{{ f.empresaNombre }}" class="nombre-sensible {{ '' if f.empresaId else 'captura-falta' }}" placeholder="⚠️ ¿Qué empresa?" />
@@ -88,7 +88,8 @@
               <td><select data-c="estado">
                 {% for e in config.estados %}<option value="{{ e }}" {{ 'selected' if e == estadoResuelto }}>{{ e }}</option>{% endfor %}
               </select></td>
-              <td data-c="resultado" class="muted">—</td>
+              <td><span data-c="resultado" class="muted">—</span>
+                <button type="button" class="btn btn--sm btn--ghost captura-descartar" data-captura-descartar title="Quitar de esta tabla: no se crea su ticket y la nota no se borra">✕ Descartar</button></td>
             </tr>
           {% endfor %}
           </tbody>
@@ -96,6 +97,7 @@
       </div>
       <div class="page-head__actions">
         <button class="btn" type="button" data-captura-crear>✅ Crear tickets marcados</button>
+        <button class="btn btn--ghost" type="button" data-captura-cancelar data-regreso="{{ '/app/notas' if notaId else '/app/tickets/captura' }}">✕ Cancelar todo</button>
         <span class="muted" data-captura-avance></span>
       </div>
     </div>

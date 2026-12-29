@@ -110,6 +110,39 @@ export function separarNotas(texto: string): string[] {
   return notas.map((n) => n.join('\n'));
 }
 
+/** Una nota de 🗒️ Mis notas elegida para pasar a ticket. */
+export interface NotaElegida {
+  id: string;
+  texto: string;
+}
+
+/** Junta varias notas en un solo texto, separadas con «---». */
+export function juntarNotas(notas: readonly NotaElegida[]): string {
+  return notas.map((n) => n.texto.trim()).join('\n---\n');
+}
+
+/**
+ * Separa el texto y dice de qué nota de 🗒️ Mis notas salió cada pedazo ('' si no se sabe), para
+ * marcar cada una con su ticket. Si el texto se corrigió a mano, se busca la nota que contiene el
+ * pedazo o, si no, su primer renglón; primero entre las que aún no tienen pedazo.
+ */
+export function separarConOrigen(texto: string, notas: readonly NotaElegida[]): { texto: string; notaId: string }[] {
+  const limpio = (s: string): string => s.replace(/\r/g, '').trim();
+  if (limpio(texto) === limpio(juntarNotas(notas))) {
+    return notas.flatMap((n) => separarNotas(n.texto).map((t) => ({ texto: t, notaId: n.id })));
+  }
+  const usadas = new Set<string>();
+  return separarNotas(texto).map((t) => {
+    const primero = t.split('\n').find((l) => l.trim()) ?? '';
+    const enOrden = [...notas.filter((n) => !usadas.has(n.id)), ...notas.filter((n) => usadas.has(n.id))];
+    const nota =
+      enOrden.find((n) => limpio(n.texto).includes(limpio(t))) ??
+      enOrden.find((n) => limpio(n.texto).split('\n').some((l) => l.trim() === primero.trim()));
+    if (nota) usadas.add(nota.id);
+    return { texto: t, notaId: nota?.id ?? '' };
+  });
+}
+
 /** ¿El texto (ya normalizado) contiene `frase` como palabras completas? */
 const contiene = (texto: string, frase: string): boolean =>
   frase.length > 0 && ` ${texto} `.includes(` ${frase} `);

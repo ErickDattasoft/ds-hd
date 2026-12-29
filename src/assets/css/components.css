@@ -2216,6 +2216,7 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .captura-tabla td:nth-child(3) { min-width: 14rem; }
 .captura-tabla .captura-falta { border-color: var(--warning, #d97706); background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent); }
 .captura-tabla .captura-nueva { border-color: var(--info, #2563eb); background: color-mix(in srgb, var(--info, #2563eb) 12%, transparent); }
+.captura-descartar { display: flex; margin-top: .3rem; }
 .captura-empresa-aviso { font-size: .8rem; margin-top: .15rem; color: var(--warning, #d97706); font-weight: 600; }
 .captura-empresa-aviso.es-nueva { color: var(--info, #2563eb); }
 [data-theme="dark"] .captura-empresa-aviso { color: #fbbf24; }
@@ -2308,6 +2309,13 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 
 /* ── 🗒️ Mis notas: fijar, recordatorio, tickets, papelera, deshacer y nota rápida ── */
 .nota__cab { align-items: center; gap: .35rem; }
+/* ☑ Elegir varias notas para pasarlas juntas a ticket. */
+.nota__elegir, .notas__elegir input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--brand); cursor: pointer; flex: none; }
+.nota:has(.nota__elegir:checked) { outline: 3px solid var(--brand-texto, var(--brand)); outline-offset: 1px; }
+.notas__elegir { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .75rem; padding: .5rem .75rem; position: sticky; top: calc(var(--topbar-h, 3.5rem) + .25rem); z-index: 5;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.notas__elegir[hidden] { display: none; }
+.notas__elegir-todas { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; }
 /* 🙈 Nota oculta: tapada hasta que le das clic (solo en esa pantalla). */
 .nota__velo { display: none; }
 .nota--oculta:not(.nota--vista) .nota__velo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 4.5rem; width: 100%; margin: .25rem 0;

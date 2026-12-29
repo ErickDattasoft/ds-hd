@@ -6,6 +6,7 @@
     <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ ' nota--oculta' if n.oculta }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
              data-nota data-id="{{ n.id }}" data-color="{{ n.color }}">
       <header class="nota__cab">
+        {% if not (n.tickets and n.tickets.length) %}<input type="checkbox" class="nota__elegir" data-nota-elegir autocomplete="off" title="Elegir para pasar a ticket junto con otras" aria-label="Elegir esta nota" />{% endif %}
         <button type="button" class="nota__fijar" data-nota-fijar aria-pressed="{{ 'true' if n.fijada else 'false' }}"
                 title="{{ 'Desfijar' if n.fijada else 'Fijar hasta arriba' }}" aria-label="Fijar nota">📌</button>
         <span class="nota__estado" data-nota-estado></span>
@@ -51,13 +52,19 @@
           <summary class="btn btn--ghost" title="Cómo funciona" aria-label="Cómo funciona">❔</summary>
           <div class="card notas__ayuda-caja"><p>Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
       <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
-      la pasa a ⚡ Captura rápida. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
+      la pasa a ⚡ Captura rápida; para varias, márcalas ☑ y dale <strong>🎫 Pasar a ticket</strong>. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
         </details>
       </div>
     </div>
 
     {% if activadas %}<p class="alert alert--ok">✅ Listo: Mis notas quedó activado. Tus pendientes salen en el Dashboard; abajo puedes conectar tus Sticky Notes.</p>{% endif %}
     {% if conectorQuitado %}<p class="alert alert--ok">🔌 Conector quitado: su clave ya no sirve. Para borrarlo de la PC, ejecuta el archivo con <code>-Desinstalar</code> (o borra la tarea «DATTASOFT - Sticky Notes a Mis notas»).</p>{% endif %}
+
+    <div class="notas__elegir" data-notas-elegir {{ 'hidden' if not notas.length }}>
+      <label class="notas__elegir-todas"><input type="checkbox" data-notas-elegir-todas autocomplete="off" /> <span>Seleccionar todas</span></label>
+      <button type="button" class="btn btn--sm" data-notas-a-ticket disabled>🎫 Pasar a ticket (0)</button>
+      <span class="muted">Marca ☑ las notas que quieras pasar juntas.</span>
+    </div>
 
     <div class="notas" data-notas-lista>
       {% for n in notas %}{{ tarjeta(n, colores, nombresColor) }}{% endfor %}

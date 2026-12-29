@@ -48,7 +48,7 @@ import { ValidationError } from '../../../../core/errors/DomainError.js';
 import { esEstadoCerrado, esEstadoFinal, esEstadoResuelto } from '../../../../core/entities/value-objects/EstadoTicket.js';
 import { contactoDeEmpresa } from '../../../../application/contactos/contactoDeEmpresa.js';
 import { grupoPorDefecto } from '../../../../core/entities/ConfiguracionTickets.js';
-import { descripcionDeNota, interpretarNota, separarNotas } from '../../../../application/tickets/capturaRapida.js';
+import { descripcionDeNota, interpretarNota, juntarNotas, separarConOrigen, separarNotas } from '../../../../application/tickets/capturaRapida.js';
 import { textoOHtmlASeguro } from '../../../../core/entities/value-objects/descripcionHtml.js';
 import { instanteMexico } from '../../../../core/entities/value-objects/horaMexico.js';
 
@@ -416,20 +416,28 @@ export class TicketController {
   /** Separa e interpreta las notas pegadas y muestra la tabla para revisar (no crea nada). */
   capturaRevisarPost = async (req: Request, res: Response): Promise<void> => {
     const b = req.body ?? {};
-    const texto = str(b.texto).slice(0, 200_000);
-    const [d, empresas, contactos] = await Promise.all([
+    // De 🗒️ Mis notas: una nota (su id) o varias elegidas (ids separados por coma).
+    const notaIds = [...new Set(str(b.notaId).split(',').map((x) => x.trim().slice(0, 100)).filter(Boolean))].slice(0, 100);
+    const [d, empresas, contactos, misNotas] = await Promise.all([
       this.datosCaptura(req.user!),
       this.empresasRepo.list({ activa: true }),
       this.contactosRepo.list({ activo: true }),
+      notaIds.length > 1 && this.notasPersonales ? this.notasPersonales.listar(req.user!.uid) : [],
     ]);
+    const elegidas = notaIds.flatMap((id) => misNotas.filter((n) => n.id === id && n.texto.trim()));
+    const texto = (str(b.texto) || juntarNotas(elegidas)).slice(0, 200_000);
+    const pedazos = elegidas.length
+      ? separarConOrigen(texto, elegidas)
+      : separarNotas(texto).map((t) => ({ texto: t, notaId: notaIds.length === 1 ? notaIds[0]! : '' }));
     // Si el formulario no trae el campo (viene de 🗒️ Mis notas), el agente es quien inició
     // sesión; si lo trae vacío es «— Sin asignar —» elegido a propósito.
     const agenteDefecto = typeof b.agenteUid === 'string' ? b.agenteUid : d.agenteDeSesion;
     const tipo = str(b.tipo) || d.config.predeterminados?.tipo || '';
-    const filas = separarNotas(texto)
+    const filas = pedazos
       .slice(0, 100)
-      .map((n) =>
-        interpretarNota(n, {
+      .map(({ texto: n, notaId }) => ({
+        notaId,
+        ...interpretarNota(n, {
           empresas: empresas.map((e) => ({
             id: e.id,
             nombre: e.nombre,
@@ -441,7 +449,7 @@ export class TicketController {
           sistemas: d.config.sistemas,
           distribuidores: d.config.distribuidores ?? [],
         }),
-      )
+      }))
       .map((f) => ({ ...f, agenteUid: f.agenteUid ?? agenteDefecto }));
     res.render('pages/backoffice/tickets/captura', {
       titulo: 'Captura rápida de tickets',
@@ -452,7 +460,8 @@ export class TicketController {
       empresasNombres: empresas.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, 'es')),
       valores: { tipo, agenteUid: agenteDefecto },
       // Si viene de 🗒️ Mis notas: al crear cada ticket se anota en la nota (🎫 #N).
-      notaId: str(b.notaId).slice(0, 100),
+      notaId: notaIds.join(','),
+      totalNotas: notaIds.length,
     });
   };
 

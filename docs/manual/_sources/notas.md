@@ -74,6 +74,10 @@ El botón **🎫 Ticket** de una nota la manda a **⚡ Captura rápida**. Al cre
 queda marcada con su número (**🎫 #1129**, con enlace al ticket) y pasa a la sección
 **«🎫 Ya convertidas en ticket»**, para que no se capture dos veces.
 
+**Varias a la vez:** marca la casilla **☑** de cada nota (o **Seleccionar todas**) y dale
+**🎫 Pasar a ticket (N)**. Llegan juntas a ⚡ Captura rápida, un renglón por nota, y al crear los
+tickets cada nota queda marcada con el suyo y le pasa sus imágenes.
+
 ## ⚡ Captura rápida
 
 `/app/tickets/captura` convierte varias notas en tickets de una vez (útil para el trabajo que
@@ -93,6 +97,8 @@ se hizo por teléfono y se anotó a la carrera).
      **🆕 Sin empresa creada** (ver abajo).
    - **📝 Ver / editar descripción** muestra lo que se guarda en el ticket.
    - La **fecha** del ticket es la de la nota (nunca en el futuro).
+   - **✕ Descartar** quita ese renglón (no se crea su ticket) y sigues con los demás; **✕ Cancelar
+     todo** sale sin crear nada. En los dos casos la nota se queda en Mis notas.
 3. **✅ Crear tickets marcados**. Se crean uno por uno **📝 EN REVISIÓN**, con tu **firma** (la del
    agente asignado) al final de la descripción, y **sin mandar ningún correo**.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { descripcionDeNota, fechaDeTexto, interpretarNota, separarNotas } from '../../src/application/tickets/capturaRapida.js';
+import { descripcionDeNota, fechaDeTexto, interpretarNota, juntarNotas, separarConOrigen, separarNotas } from '../../src/application/tickets/capturaRapida.js';
 
 const CAT = {
   empresas: [
@@ -45,6 +45,18 @@ describe('captura rápida de notas', () => {
     expect(notas[0]).toMatch(/^CANUL/);
     expect(notas[1]).toContain('Se instaló el 22/10/2026');
     expect(notas[2]).toContain('Visor de documentos digitales - Dañado');
+  });
+
+  it('separarConOrigen: cada pedazo sabe de qué nota salió, también si se corrigió el texto', () => {
+    const notas = [
+      { id: 'n1', texto: 'CANUL - 28/10/2026\nuno\n---\nOtra parte' },
+      { id: 'n2', texto: 'Repetida' },
+      { id: 'n3', texto: 'Repetida' },
+    ];
+    const ids = (texto: string) => separarConOrigen(texto, notas).map((x) => x.notaId);
+    expect(ids(juntarNotas(notas))).toEqual(['n1', 'n1', 'n2', 'n3']);
+    expect(ids(juntarNotas(notas).replace(/\n/g, '\r\n'))).toEqual(['n1', 'n1', 'n2', 'n3']);
+    expect(ids('CANUL - 28/10/2026\nuno corregido\n---\nRepetida\n---\nAlgo nuevo')).toEqual(['n1', 'n2', '']);
   });
 
   it('una línea --- también separa', () => {
