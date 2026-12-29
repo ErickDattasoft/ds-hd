@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
+import { Contacto } from '../../src/core/entities/Contacto.js';
 import { Empresa } from '../../src/core/entities/Empresa.js';
 
 const SUP = { uid: 'u-sup', email: 'sup@dattasoft.mx', password: 'super12345', nombre: 'Sup', rol: 'supervisor' as const };
@@ -1084,6 +1085,35 @@ describe('⚡ captura rápida', () => {
     await agent.post(`/app/tickets/${tk.id}/aceptar-revision`).type('form').send({ _csrf: csrf });
     expect(t.ticketStore.tickets.get(tk.id)!.preTicket).toBe(false);
     expect(t.emailSender.enviados).toHaveLength(0);
+  });
+
+  it('el ticket sale con el contacto principal de la empresa y en el grupo Soporte', async () => {
+    const t = makeTestApp({ usuarios: [SUP, AG] });
+    t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'TERE CAZOLA - QROO', contactoPrincipalId: 'c2' }));
+    t.empresaRepo.items.set('e2', new Empresa({ id: 'e2', nombre: 'CANUL Y ASOCIADOS' }));
+    t.contactoRepo.items.set('c1', new Contacto({ id: 'c1', nombre: 'Beto Otro', email: 'beto@tere.mx', empresaId: 'e1' }));
+    t.contactoRepo.items.set('c2', new Contacto({ id: 'c2', nombre: 'Laura Principal', email: 'laura@tere.mx', empresaId: 'e1' }));
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: 'TERE CAZOLA QROO 23/12/2026\nNOMINAS\nNueva empresa' });
+    expect(rev.text).toContain('data-c="contactoCorreo" value="laura@tere.mx"');
+
+    // Empresa corregida a mano en la tabla: llega sin contacto y el servidor pone el suyo.
+    const crear = (empresaNombre: string) =>
+      agent.post('/app/tickets/captura/crear').set('x-csrf-token', csrf).send({ tipo: 'General', empresaNombre, asunto: 'NOMINAS', estado: 'Resuelto' });
+    const id = (await crear('TERE CAZOLA - QROO')).body.id as string;
+    const tk = t.ticketStore.tickets.get(id)!;
+    expect(tk).toMatchObject({ contactoCorreo: 'laura@tere.mx', grupo: 'Soporte' });
+    const sin = t.ticketStore.tickets.get((await crear('CANUL Y ASOCIADOS')).body.id)!;
+    expect(sin.contactoCorreo).toBeNull();
+
+    // Los que ya estaban EN REVISIÓN sin contacto ni grupo: ✏️ Editar los propone.
+    tk.contactoNombre = null;
+    tk.contactoCorreo = null;
+    tk.grupo = null;
+    const editar = await agent.get(`/app/tickets/${id}/editar`);
+    expect(editar.text).toContain('name="contactoCorreo" value="laura@tere.mx"');
+    expect(editar.text).toContain('<option selected>Soporte</option>');
+    expect((await agent.get('/app/tickets/nuevo')).text).toContain('<option selected>Soporte</option>');
   });
 
   it('📝 «Aceptar y enviar correo» le manda el correo al cliente y quita EN REVISIÓN', async () => {

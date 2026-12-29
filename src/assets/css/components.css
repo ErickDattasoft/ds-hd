@@ -59,8 +59,8 @@
 }
 .btn--secondary {
   --_bg: transparent;
-  --_fg: var(--brand);
-  --_bd: var(--brand);
+  --_fg: var(--brand-texto, var(--brand));
+  --_bd: var(--brand-texto, var(--brand));
 }
 .btn--secondary:hover { --_bg: var(--brand-weak); }
 .btn--ghost {
@@ -414,6 +414,8 @@ a.topbar__name:hover { color: var(--color-text); text-decoration: underline; }
   font-size: var(--text-sm);
 }
 .field--check { flex-direction: row; align-items: center; gap: var(--space-2); }
+.field input:not([type]),
+.field input[type="time"],
 .field input[type="text"],
 .field input[type="email"],
 .field input[type="password"],
@@ -2205,6 +2207,9 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .captura-tabla { width: 100%; }
 .captura-tabla thead th { position: static; }
 .captura-tabla input:not([type=checkbox]), .captura-tabla select, .captura-tabla textarea { width: 100%; min-width: 5.5rem; box-sizing: border-box; }
+:where(.captura-tabla) :where(input:not([type=checkbox]), select, textarea) { padding: .45rem .55rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
+/* Formulario de ticket: aire entre un renglón de casillas y el siguiente. */
+#form-ticket .card > .field + .form-grid, #form-ticket .card > .form-grid + .form-grid { margin-top: var(--space-3); }
 /* Que quepan ✉️ y Resultado sin recorrer la tabla a la derecha en escritorio. */
 .captura-tabla th, .captura-tabla td { padding-left: .4rem; padding-right: .4rem; }
 .captura-tabla td:nth-child(2) { min-width: 12rem; }

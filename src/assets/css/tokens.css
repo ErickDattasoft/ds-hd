@@ -111,6 +111,8 @@
        ilegible, así que el botón de peligro usa uno más profundo. */
     --danger-solid: #a8322e;
     --brand-weak: color-mix(in srgb, var(--brand) 22%, #0e1116);
+    /* La marca como TEXTO o contorno sobre fondo oscuro: aclarada, porque tal cual se apaga. */
+    --brand-texto: color-mix(in srgb, var(--brand) 45%, #fff);
     /* Y el relleno va más sutil (14%): es un panel grande, alcanza con teñirlo. */
     --success-weak: color-mix(in srgb, var(--success) 14%, #0e1116);
     --warning-weak: color-mix(in srgb, var(--warning) 14%, #0e1116);
@@ -143,6 +145,7 @@
      ilegible, así que el botón de peligro usa uno más profundo. */
   --danger-solid: #a8322e;
   --brand-weak: color-mix(in srgb, var(--brand) 22%, #0e1116);
+  --brand-texto: color-mix(in srgb, var(--brand) 45%, #fff);
   /* Y el relleno va más sutil (14%): es un panel grande, alcanza con teñirlo. */
   --success-weak: color-mix(in srgb, var(--success) 14%, #0e1116);
   --warning-weak: color-mix(in srgb, var(--warning) 14%, #0e1116);

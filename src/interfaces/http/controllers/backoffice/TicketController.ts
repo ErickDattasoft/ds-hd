@@ -46,6 +46,8 @@ import type { NotasPersonalesService } from '../../../../application/notas/Notas
 import { camposDeError } from '../../support/errores.js';
 import { ValidationError } from '../../../../core/errors/DomainError.js';
 import { esEstadoCerrado, esEstadoFinal, esEstadoResuelto } from '../../../../core/entities/value-objects/EstadoTicket.js';
+import { contactoDeEmpresa } from '../../../../application/contactos/contactoDeEmpresa.js';
+import { grupoPorDefecto } from '../../../../core/entities/ConfiguracionTickets.js';
 import { descripcionDeNota, interpretarNota, separarNotas } from '../../../../application/tickets/capturaRapida.js';
 import { textoOHtmlASeguro } from '../../../../core/entities/value-objects/descripcionHtml.js';
 import { instanteMexico } from '../../../../core/entities/value-objects/horaMexico.js';
@@ -267,7 +269,7 @@ export class TicketController {
       tipo: propios.tipo || general.tipo,
       prioridad: propios.prioridad || general.prioridad,
       sistema: propios.sistema || general.sistema,
-      grupo: propios.grupo || general.grupo,
+      grupo: propios.grupo || grupoPorDefecto(datos.config),
       estadoFacturacion: propios.estadoFacturacion || general.estadoFacturacion,
       asignarAlCreador: propios.asignarAlCreador ?? general.asignarAlCreador,
     };
@@ -428,8 +430,13 @@ export class TicketController {
       .slice(0, 100)
       .map((n) =>
         interpretarNota(n, {
-          empresas: empresas.map((e) => ({ id: e.id, nombre: e.nombre })),
-          contactos: contactos.map((c) => ({ nombre: c.nombre, email: c.email ?? null, empresaId: c.empresaId })),
+          empresas: empresas.map((e) => ({
+            id: e.id,
+            nombre: e.nombre,
+            contactoPrincipalId: e.contactoPrincipalId,
+            contactoAlternativoId: e.contactoAlternativoId,
+          })),
+          contactos: contactos.map((c) => ({ id: c.id, nombre: c.nombre, email: c.email ?? null, empresaId: c.empresaId })),
           agentes: d.agentes,
           sistemas: d.config.sistemas,
           distribuidores: d.config.distribuidores ?? [],
@@ -449,6 +456,16 @@ export class TicketController {
     });
   };
 
+  /** Contacto que le toca a la empresa (principal, alternativo o el que haya); vacío si no tiene. */
+  private async contactoSugerido(empresaId: string): Promise<{ nombre: string; correo: string }> {
+    const [empresa, contactos] = await Promise.all([
+      this.empresasRepo.findById(empresaId),
+      this.contactosRepo.list({ empresaId, activo: true }),
+    ]);
+    const c = empresa ? contactoDeEmpresa(empresa, contactos) : null;
+    return { nombre: c?.nombre ?? '', correo: c?.email ?? '' };
+  }
+
   /** Crea UN ticket de la captura rápida (la página los manda uno por uno). Responde JSON. */
   capturaCrearPost = async (req: Request, res: Response): Promise<void> => {
     const b = req.body ?? {};
@@ -456,6 +473,9 @@ export class TicketController {
     try {
       const empresaNombre = str(b.empresaNombre).trim() || null;
       const empresaId = empresaNombre ? await this.resolverEmpresaId(empresaNombre) : null;
+      // Empresa elegida o corregida en la tabla: el ticket sale con el contacto de ESA empresa.
+      let contacto = { nombre: str(b.contactoNombre), correo: str(b.contactoCorreo) };
+      if (empresaId && !contacto.nombre && !contacto.correo) contacto = await this.contactoSugerido(empresaId);
       const fecha = /^\d{4}-\d{2}-\d{2}$/.test(str(b.fecha)) ? str(b.fecha) : '';
       const ahora = this.clock.now();
       // La fecha de la nota a mediodía (hora de México); nunca en el futuro.
@@ -476,8 +496,8 @@ export class TicketController {
         empresaId,
         empresaNombre,
         empresaPorCrear: !!empresaNombre && !empresaId,
-        contactoNombre: str(b.contactoNombre) || null,
-        contactoCorreo: str(b.contactoCorreo) || null,
+        contactoNombre: contacto.nombre || null,
+        contactoCorreo: contacto.correo || null,
         solicitadoPor: str(b.solicitadoPor) || null,
         // Quien es de un distribuidor siempre crea con el suyo (lo fuerza CrearTicketService).
         distribuidor: str(b.distribuidor).trim() || null,
@@ -545,15 +565,25 @@ export class TicketController {
 
   editarForm = async (req: Request, res: Response): Promise<void> => {
     const d = await this.ver.ejecutar(req.user!, str(req.params.id));
+    const datos = await this.datosFormNuevo(req.user!);
+    const valores = this.valoresDe(d.ticket, d.descripcionHtml);
+    if (!valores.grupo) valores.grupo = grupoPorDefecto(datos.config);
+    // EN REVISIÓN sin contacto (los de antes de que la captura lo pusiera): se propone el de la
+    // empresa; queda en el ticket hasta que se guarda.
+    if (d.ticket.preTicket && d.ticket.empresaId && !valores.contactoNombre && !valores.contactoCorreo) {
+      const c = await this.contactoSugerido(d.ticket.empresaId);
+      valores.contactoNombre = c.nombre;
+      valores.contactoCorreo = c.correo;
+    }
     res.render('pages/backoffice/tickets/form', {
       titulo: `Editar ticket #${d.ticket.numero}`,
       modo: 'editar',
       ticket: d.ticket,
-      ...(await this.datosFormNuevo(req.user!)),
+      ...datos,
       folioSiguiente: null,
       // La descripción va con sus imágenes resueltas para que el editor las muestre; al guardar,
       // las que ya son adjuntos conservan su referencia y no se vuelven a subir.
-      valores: this.valoresDe(d.ticket, d.descripcionHtml),
+      valores,
       errores: {},
     });
   };

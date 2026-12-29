@@ -248,6 +248,11 @@ export const CONFIG_TICKETS_POR_DEFECTO: ConfiguracionTickets = {
   predeterminados: { prioridad: 'Media', estadoFacturacion: 'no_facturado' },
 };
 
+/** Grupo con el que nace un ticket: el predeterminado de Configuración o, si no hay, «Soporte» ('' si no está en el catálogo). */
+export function grupoPorDefecto(config: Pick<ConfiguracionTickets, 'grupos' | 'predeterminados'>): string {
+  return config.predeterminados?.grupo || (config.grupos ?? []).find((g) => /^soporte\b/i.test(g.trim())) || '';
+}
+
 /** El catálogo de distribuidores, normalizado, sin repetidos y con DATTASOFT siempre primero. */
 export function distribuidoresDe(config: Pick<ConfiguracionTickets, 'distribuidores'>): string[] {
   const lista = (config.distribuidores ?? []).map(normalizarDistribuidor);

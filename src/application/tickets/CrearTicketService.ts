@@ -7,7 +7,7 @@ import type { IIdGenerator } from '../../core/ports/services/IIdGenerator.js';
 import type { ILogger } from '../../core/ports/services/ILogger.js';
 import type { IWebhookPublisher } from '../../core/ports/services/IWebhookPublisher.js';
 import { Ticket } from '../../core/entities/Ticket.js';
-import { horasSlaDe } from '../../core/entities/ConfiguracionTickets.js';
+import { grupoPorDefecto, horasSlaDe } from '../../core/entities/ConfiguracionTickets.js';
 import { parsePrioridad } from '../../core/entities/value-objects/Prioridad.js';
 import { ValidationError } from '../../core/errors/DomainError.js';
 import { esEstadoFinal } from '../../core/entities/value-objects/EstadoTicket.js';
@@ -75,7 +75,8 @@ export class CrearTicketService {
       canal: input.canal ?? 'interno',
       sistema: input.sistema ?? null,
       distribuidor: input.actor.distribuidor || input.distribuidor || null,
-      grupo: input.grupo ?? null,
+      // Sin decir grupo (captura rápida, portal, cotización…) entra al de siempre: Soporte.
+      grupo: input.grupo === undefined ? grupoPorDefecto(cfg) || null : input.grupo,
       empresaId: input.empresaId ?? null,
       empresaNombre: input.empresaNombre ?? null,
       contactoId: input.contactoId ?? null,

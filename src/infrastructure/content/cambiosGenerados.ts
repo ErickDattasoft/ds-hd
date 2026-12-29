@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "los avisos y preguntas del CRM salen al centro de la pantalla (ya no los del navegador, arriba); la Captura rápida pone el contacto principal de la empresa y el grupo Soporte; ✏️ Editar resalta como botón en los tickets EN REVISIÓN y las casillas y botones se ven mejor en oscuro"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "notas",
     "texto": "el conector de Sticky Notes se descarga como .zip (Instalar.cmd + conector.ps1) porque Windows Defender marcaba el .cmd anterior como virus y no dejaba ejecutarlo; se extrae y se da doble clic a Instalar.cmd"
@@ -1160,11 +1166,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "contactos",
-    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
   }
 ];

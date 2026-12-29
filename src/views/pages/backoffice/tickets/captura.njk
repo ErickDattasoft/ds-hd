@@ -60,7 +60,7 @@
               <td>
                 <input data-c="empresaNombre" list="captura-empresas" value="{{ f.empresaNombre }}" class="nombre-sensible {{ '' if f.empresaId else 'captura-falta' }}" placeholder="⚠️ ¿Qué empresa?" />
                 <div class="captura-empresa-aviso" data-captura-empresa-aviso>{% if not f.empresaId %}⚠️ Escribe el nombre aunque no exista{% endif %}</div>
-                {% if f.contactoNombre %}<div class="muted nombre-sensible">👤 {{ f.contactoNombre }}</div>{% endif %}
+                <div class="muted nombre-sensible" data-captura-contacto>{% if f.contactoNombre %}👤 {{ f.contactoNombre }} · {{ f.contactoCorreo or 'sin correo' }}{% elif f.empresaId %}👤 Esta empresa no tiene contactos registrados{% endif %}</div>
                 {% if f.solicitadoPor %}<div class="muted nombre-sensible" title="Lo del encabezado que no se reconoció; queda en «Solicitado por»">🗣 {{ f.solicitadoPor }}</div>{% endif %}
                 <input type="hidden" data-c="contactoNombre" value="{{ f.contactoNombre }}" />
                 <input type="hidden" data-c="contactoCorreo" value="{{ f.contactoCorreo }}" />

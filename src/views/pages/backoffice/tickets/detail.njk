@@ -74,9 +74,10 @@
     {% set puedeCorreo = ticket.contactoCorreo and not ticket.empresaPorCrear %}
     <div class="alert revision-aviso">
       <p>📝 <strong>EN REVISIÓN</strong> — viene de la ⚡ Captura rápida y todavía <strong>no se le ha mandado nada al cliente</strong>.
-        Revisa abajo la descripción (lo que le llegaría por correo); si hay que corregir algo, usa <a href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a> y regresa aquí.</p>
+        Revisa abajo la descripción (lo que le llegaría por correo); si hay que corregir algo, dale <strong>✏️ Editar</strong>.</p>
       {% if permisos.editar %}
       <div class="revision-aviso__botones">
+        <a class="btn btn--sm{{ ' btn--secondary' if puedeCorreo }}" href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a>
         {% if puedeCorreo %}
         <form method="post" action="/app/tickets/{{ ticket.id }}/aceptar-revision">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" /><input type="hidden" name="correo" value="1" />
@@ -85,7 +86,7 @@
         {% endif %}
         <form method="post" action="/app/tickets/{{ ticket.id }}/aceptar-revision">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
-          <button class="btn btn--sm {{ 'btn--secondary' if puedeCorreo }}" type="submit">✅ Aceptar sin correo</button>
+          <button class="btn btn--sm btn--secondary" type="submit">✅ Aceptar sin correo</button>
         </form>
         {% if ticket.empresaPorCrear %}<span class="muted">🆕 Sin empresa creada: no se le manda correo al cliente hasta darla de alta.</span>
         {% elif not ticket.contactoCorreo %}<span class="muted">Sin correo de contacto: ponlo con ✏️ Editar si quieres mandarle el correo.</span>{% endif %}

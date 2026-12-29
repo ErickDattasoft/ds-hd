@@ -313,13 +313,17 @@
     var ultimo = 0;
     try { ultimo = Number(localStorage.getItem('ds-ultimo-respaldo')) || 0; } catch { ultimo = 0; }
     var horas = (Date.now() - ultimo) / 3600000;
-    if (ultimo && horas < 4) {
+    if (ultimo && horas < 4 && !link.__aceptado) {
       var hora = new Date(ultimo).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-      if (!window.confirm('Ya descargaste un respaldo hoy a las ' + hora + '.\n\nCada respaldo lee TODA la base de datos (unas 2,000 lecturas de las 50,000 gratis del día; si se acaban, el CRM deja de funcionar hasta las 2:00 AM).\nCon uno al día basta, al final de la jornada.\n\n¿Descargar otro de todos modos?')) {
-        e.preventDefault();
-        return;
-      }
+      e.preventDefault();
+      preguntarAlCentro('Ya descargaste un respaldo hoy a las ' + hora + '.\n\nCada respaldo lee TODA la base de datos (unas 2,000 lecturas de las 50,000 gratis del día; si se acaban, el CRM deja de funcionar hasta las 2:00 AM).\nCon uno al día basta, al final de la jornada.\n\n¿Descargar otro de todos modos?', function (ok) {
+        if (!ok) return;
+        link.__aceptado = true;
+        link.click();
+      });
+      return;
     }
+    link.__aceptado = false;
     try { localStorage.setItem('ds-ultimo-respaldo', String(Date.now())); } catch { /* sin almacenamiento */ }
     fetch('/app/configuracion/backup/imagenes', { headers: { accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -374,6 +378,62 @@
     document.body.appendChild(dlg);
     dlg.showModal();
     dlg.querySelector('[data-si]').focus();
+  }
+  // La misma pregunta, para usarse con await.
+  function confirmarAlCentro(msg) {
+    return new Promise(function (resolver) { preguntarAlCentro(msg, resolver); });
+  }
+  // Aviso al centro con un solo botón (en vez del alert() del navegador).
+  function avisarAlCentro(msg) {
+    if (typeof HTMLDialogElement === 'undefined') { window.alert(msg); return; }
+    // El mismo aviso ya está en pantalla (p. ej. varias peticiones sin internet): no se encima otro.
+    var repetido = Array.prototype.some.call(document.querySelectorAll('dialog.confirmar-centro[open] .confirmar-centro__texto'), function (p) { return p.textContent === msg; });
+    if (repetido) return;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'card confirmar-centro';
+    dlg.innerHTML = '<p class="confirmar-centro__texto"></p><div class="confirmar-centro__botones"><button type="button" class="btn" data-si>Aceptar</button></div>';
+    dlg.querySelector('.confirmar-centro__texto').textContent = msg;
+    dlg.addEventListener('click', function (ev) { if (ev.target.closest('[data-si]') || ev.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    dlg.querySelector('[data-si]').focus();
+  }
+  // Pide un texto al centro (en vez del prompt() del navegador): responde lo escrito, o null si se cancela.
+  function escribirAlCentro(msg, valor, alResponder) {
+    if (typeof HTMLDialogElement === 'undefined') { alResponder(window.prompt(msg, valor)); return; }
+    var dlg = document.createElement('dialog');
+    dlg.className = 'card confirmar-centro';
+    dlg.innerHTML = '<form method="dialog" data-no-loading><label class="field"><span class="confirmar-centro__texto"></span><input type="text" autocomplete="off" /></label>' +
+      '<div class="confirmar-centro__botones"><button type="submit" class="btn">Aceptar</button>' +
+      '<button type="button" class="btn btn--ghost" data-no>Cancelar</button></div></form>';
+    dlg.querySelector('.confirmar-centro__texto').textContent = msg;
+    var campo = dlg.querySelector('input');
+    campo.value = valor;
+    var respuesta = null;
+    dlg.querySelector('form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      respuesta = campo.value;
+      dlg.close();
+    });
+    dlg.addEventListener('click', function (ev) { if (ev.target.closest('[data-no]') || ev.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () { dlg.remove(); alResponder(respuesta); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    campo.focus();
+    campo.select();
+  }
+  // Para los formularios que preguntan desde su propio código: la primera vez detiene el envío y
+  // pregunta; si se acepta, lo repite con el mismo botón y entonces devuelve true.
+  function yaAceptado(form, sub, msg) {
+    if (form.__aceptado) { form.__aceptado = false; return true; }
+    preguntarAlCentro(msg, function (ok) {
+      if (!ok) return;
+      form.__aceptado = true;
+      form.requestSubmit(sub && sub.form === form ? sub : undefined);
+    });
+    return false;
   }
   window.addEventListener('submit', function (e) {
     var form = e.target;
@@ -532,7 +592,7 @@
     var file = input && input.files[0];
     var salida = document.getElementById('resultado-restaurar-backup');
     if (!file || !salida) return;
-    if (!window.confirm('¿Restaurar este backup? Se agregará o actualizará lo que traiga el archivo — no se borra nada existente.')) return;
+    if (!yaAceptado(form, e.submitter, '¿Restaurar este backup? Se agregará o actualizará lo que traiga el archivo — no se borra nada existente.')) return;
     var btn = e.submitter || form.querySelector('button[type="submit"]');
     if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
     var reader = new FileReader();
@@ -708,7 +768,7 @@
         modo === 'sustituir'
           ? 'SUSTITUIR borra de ds-hd lo que marcaste (' + nombres + ') y lo deja como venga en este archivo. No se puede deshacer. ¿Continuar?'
           : '¿Importar ' + nombres + ' de este respaldo? Se agregará y actualizará lo que traiga el archivo (no se borra nada).';
-      if (!window.confirm(aviso)) return;
+      if (!yaAceptado(form, e.submitter, aviso)) return;
     }
     var btn = e.submitter || form.querySelector('button[type="submit"]');
     if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
@@ -1054,7 +1114,7 @@
     if (!btn) return;
     var carpeta = btn.getAttribute('data-kb-recordar');
     if (!window.showDirectoryPicker) {
-      alert(navigator.brave
+      avisarAlCentro(navigator.brave
         ? 'Brave trae apagada la opción de elegir carpetas.\n\n1. Abre en otra pestaña: brave://flags/#file-system-access-api\n2. Ponla en «Enabled» y dale «Relaunch».\n\nO usa Chrome / Edge.'
         : 'Este navegador no deja elegir carpetas. Usa Chrome o Edge.');
       return;
@@ -1071,7 +1131,7 @@
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-      alert(err && err.message ? err.message : 'No se pudo abrir la carpeta');
+      avisarAlCentro(err && err.message ? err.message : 'No se pudo abrir la carpeta');
     }
   });
 
@@ -1096,15 +1156,18 @@
     } else if (quitar) {
       var c = quitar.getAttribute('data-kb-quitar');
       var ids = kbFaltantes[c] || [];
-      if (!ids.length || !confirm('¿Quitar del CRM ' + ids.length + ' archivo(s) que ya no están en la carpeta?')) return;
-      quitar.disabled = true;
-      kbPost('/app/kb/quitar', { carpeta: c, ids: ids }).then(function (d) {
-        if (!d.ok) throw new Error(d.error || 'No se pudo quitar');
-        kbFaltantes[c] = [];
-        kbEstado('<div class="alert alert--ok" role="status">🗑️ ' + d.quitados + ' archivo(s) quitados del CRM.</div>');
-      }).catch(function (err) {
-        quitar.disabled = false;
-        kbEstado('<p class="alert alert--error">' + kbEsc(err.message) + '</p>');
+      if (!ids.length) return;
+      preguntarAlCentro('¿Quitar del CRM ' + ids.length + ' archivo(s) que ya no están en la carpeta?', function (ok) {
+        if (!ok) return;
+        quitar.disabled = true;
+        kbPost('/app/kb/quitar', { carpeta: c, ids: ids }).then(function (d) {
+          if (!d.ok) throw new Error(d.error || 'No se pudo quitar');
+          kbFaltantes[c] = [];
+          kbEstado('<div class="alert alert--ok" role="status">🗑️ ' + d.quitados + ' archivo(s) quitados del CRM.</div>');
+        }).catch(function (err) {
+          quitar.disabled = false;
+          kbEstado('<p class="alert alert--error">' + kbEsc(err.message) + '</p>');
+        });
       });
     }
   });
@@ -2040,14 +2103,17 @@
       catCambio(card);
     } else if (e.target.closest('[data-cat-quitar]') && fila) {
       var nombre = fila.querySelector('[data-cat-valor]').value.trim();
-      if (nombre && !confirm('¿Quitar «' + nombre + '»? Los tickets que ya lo tienen lo conservan.')) return;
-      var eraEstrella = fila.querySelector('[data-cat-estrella].is-on');
-      fila.remove();
-      if (eraEstrella && card.hasAttribute('data-cat-obligatoria')) {
-        var primera = card.querySelector('[data-cat-lista] [data-cat-estrella]');
-        if (primera) primera.classList.add('is-on');
-      }
-      catCambio(card);
+      var quitarFila = function () {
+        var eraEstrella = fila.querySelector('[data-cat-estrella].is-on');
+        fila.remove();
+        if (eraEstrella && card.hasAttribute('data-cat-obligatoria')) {
+          var primera = card.querySelector('[data-cat-lista] [data-cat-estrella]');
+          if (primera) primera.classList.add('is-on');
+        }
+        catCambio(card);
+      };
+      if (!nombre) quitarFila();
+      else preguntarAlCentro('¿Quitar «' + nombre + '»? Los tickets que ya lo tienen lo conservan.', function (ok) { if (ok) quitarFila(); });
     } else if (e.target.closest('[data-cat-agregar]')) {
       var molde = card.querySelector('template[data-cat-molde]');
       var lst = card.querySelector('[data-cat-lista]');
@@ -2113,8 +2179,12 @@
   document.addEventListener('htmx:confirm', function (e) {
     var aviso = document.querySelector('[data-cat-pendiente]');
     if (!aviso || aviso.hidden || !e.detail.triggerEvent || e.detail.elt.closest('[data-cat-form]')) return;
-    if (!confirm('Hay cambios sin guardar en la configuración. ¿Salir sin guardar?')) e.preventDefault();
-    else aviso.hidden = true;
+    e.preventDefault();
+    preguntarAlCentro('Hay cambios sin guardar en la configuración. ¿Salir sin guardar?', function (ok) {
+      if (!ok) return;
+      aviso.hidden = true;
+      e.detail.issueRequest(true);
+    });
   });
   window.addEventListener('beforeunload', function (e) {
     var aviso = document.querySelector('[data-cat-pendiente]');
@@ -3904,12 +3974,15 @@
       sel.form.submit();
     } else if (sel.matches('[data-mover-etapa]')) {
       if (sel.value === 'perdida') {
-        var motivo = prompt('¿Por qué se perdió? (opcional)');
-        if (motivo === null) {
-          sel.value = sel.getAttribute('data-etapa-actual');
-          return;
-        }
-        sel.form.elements.motivoPerdida.value = motivo;
+        escribirAlCentro('¿Por qué se perdió? (opcional)', '', function (motivo) {
+          if (motivo === null) {
+            sel.value = sel.getAttribute('data-etapa-actual');
+            return;
+          }
+          sel.form.elements.motivoPerdida.value = motivo;
+          sel.form.submit();
+        });
+        return;
       }
       sel.form.submit();
     }
@@ -4186,7 +4259,7 @@
       })
       .catch(function () {
         // Sin permiso de portapapeles (o sin HTTPS): al menos déjalo seleccionable a mano.
-        window.prompt('Copia este link:', url);
+        escribirAlCentro('Copia este link:', url, function () {});
       });
   });
 
@@ -4197,10 +4270,17 @@
     if (e.defaultPrevented) return;
     var form = e.target.closest && e.target.closest('[data-prompt-motivo]');
     if (!form) return;
-    var motivo = window.prompt('Motivo (opcional) — ej. "conducta indebida en cámara durante el webinar":', '');
-    if (motivo === null) { e.preventDefault(); return; }
-    var campo = form.querySelector('input[name="motivo"]');
-    if (campo) campo.value = motivo;
+    if (form.__conMotivo) { form.__conMotivo = false; return; }
+    e.preventDefault();
+    var sub = e.submitter;
+    escribirAlCentro('Motivo (opcional) — ej. "conducta indebida en cámara durante el webinar":', '', function (motivo) {
+      if (motivo === null) return;
+      var campo = form.querySelector('input[name="motivo"]');
+      if (campo) campo.value = motivo;
+      form.__conMotivo = true;
+      form.__confirmado = true; // ya se aceptó el data-confirm: no volver a preguntarlo
+      form.requestSubmit(sub && sub.form === form ? sub : undefined);
+    });
   });
 
   function marcarContactado(url) {
@@ -4230,18 +4310,20 @@
         return !chk || !chk.checked;
       });
     if (!pendientes.length) { toast('✅ No hay pendientes de contactar por WhatsApp'); return; }
-    if (!window.confirm('¿Abrir WhatsApp para ' + pendientes.length + ' persona(s) que aún no están marcadas como contactadas? Se abren una por una — hay que darle Enviar en cada una.')) return;
-    elegirWhatsApp(function (modo) {
-      btn.disabled = true;
-      // Espaciadas 500ms para que el navegador no las bloquee como spam de ventanas.
-      pendientes.forEach(function (a, idx) {
-        setTimeout(function () {
-          abrirWhatsApp(a.href, modo);
-          var url = a.getAttribute('data-marcar');
-          var ultimo = idx === pendientes.length - 1;
-          var p = url ? marcarContactado(url) : Promise.resolve();
-          if (ultimo) p.then(function () { window.location.reload(); });
-        }, idx * 500);
+    preguntarAlCentro('¿Abrir WhatsApp para ' + pendientes.length + ' persona(s) que aún no están marcadas como contactadas? Se abren una por una — hay que darle Enviar en cada una.', function (ok) {
+      if (!ok) return;
+      elegirWhatsApp(function (modo) {
+        btn.disabled = true;
+        // Espaciadas 500ms para que el navegador no las bloquee como spam de ventanas.
+        pendientes.forEach(function (a, idx) {
+          setTimeout(function () {
+            abrirWhatsApp(a.href, modo);
+            var url = a.getAttribute('data-marcar');
+            var ultimo = idx === pendientes.length - 1;
+            var p = url ? marcarContactado(url) : Promise.resolve();
+            if (ultimo) p.then(function () { window.location.reload(); });
+          }, idx * 500);
+        });
       });
     });
   });
@@ -4279,7 +4361,7 @@
       var original = copiar.textContent;
       copiar.textContent = '✅ Copiado';
       setTimeout(function () { copiar.textContent = original; }, 1500);
-    }, function () { alert('No se pudo copiar al portapapeles.'); });
+    }, function () { avisarAlCentro('No se pudo copiar al portapapeles.'); });
   });
 
   // ── Favoritas: alternar sin recargar la página ────────────────────────────
@@ -4338,7 +4420,7 @@
       if (!r.ok) throw new Error(String(r.status));
     }).catch(function () {
       pintar(!marcar);
-      alert('No se pudo actualizar la favorita. Intenta de nuevo.');
+      avisarAlCentro('No se pudo actualizar la favorita. Intenta de nuevo.');
     });
   });
 
@@ -4842,19 +4924,6 @@
   function stickyHora(iso) {
     try { return new Date(iso).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' }); } catch { return iso; }
   }
-  // Aviso al centro con un solo botón (para el resultado de «Traer de Sticky»).
-  function avisarAlCentro(msg) {
-    if (typeof HTMLDialogElement === 'undefined') { window.alert(msg); return; }
-    var dlg = document.createElement('dialog');
-    dlg.className = 'card confirmar-centro';
-    dlg.innerHTML = '<p class="confirmar-centro__texto"></p><div class="confirmar-centro__botones"><button type="button" class="btn" data-si>Aceptar</button></div>';
-    dlg.querySelector('.confirmar-centro__texto').textContent = msg;
-    dlg.addEventListener('click', function (ev) { if (ev.target.closest('[data-si]') || ev.target === dlg) dlg.close(); });
-    dlg.addEventListener('close', function () { dlg.remove(); });
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    dlg.querySelector('[data-si]').focus();
-  }
   var STICKY_SEGUNDOS = 90; // subir la base de Sticky Notes puede tardar
   async function stickyTraerAhora(b) {
     var antes = b.getAttribute('data-ultima') || '';
@@ -4994,7 +5063,7 @@
     var b = e.target.closest && e.target.closest('[data-nota-img-quitar]');
     if (!b) return;
     e.preventDefault();
-    if (!confirm('¿Quitar esta imagen de la nota?')) return;
+    if (!(await confirmarAlCentro('¿Quitar esta imagen de la nota?'))) return;
     var s = b.closest('[data-nota-img]');
     var card = b.closest('[data-nota]');
     var d = await notaPost('/app/notas/' + encodeURIComponent(card.dataset.id) + '/imagenes/' + encodeURIComponent(s.getAttribute('data-nota-img')) + '/eliminar').catch(function () { return { ok: false }; });
@@ -5034,7 +5103,7 @@
       t.disabled = true;
       var d = await notaPost('/app/notas', { texto: '' }).catch(function () { return { ok: false }; });
       t.disabled = false;
-      if (!d.ok) { alert(d.detalle || 'No se pudo crear la nota.'); return; }
+      if (!d.ok) { avisarAlCentro(d.detalle || 'No se pudo crear la nota.'); return; }
       var card = caja.querySelector('[data-nota-plantilla]').content.firstElementChild.cloneNode(true);
       card.dataset.id = d.nota.id;
       card.querySelector('[data-nota-cuando]').textContent = d.nota.cuando;
@@ -5058,7 +5127,7 @@
     var borrada = t.closest('[data-nota-borrada]');
     if (borrada && t.hasAttribute('data-nota-restaurar')) {
       var rr = await notaPost('/app/notas/' + encodeURIComponent(borrada.dataset.id) + '/restaurar').catch(function () { return { ok: false }; });
-      if (!rr.ok) { alert(rr.detalle || 'No se pudo restaurar.'); return; }
+      if (!rr.ok) { avisarAlCentro(rr.detalle || 'No se pudo restaurar.'); return; }
       location.reload();
       return;
     }
@@ -5076,7 +5145,7 @@
         if (!ok) return;
         t.disabled = true;
         var rv = await notaPost('/app/notas/papelera/vaciar').catch(function () { return { ok: false }; });
-        if (!rv.ok) { t.disabled = false; alert(rv.detalle || 'No se pudo vaciar la papelera.'); return; }
+        if (!rv.ok) { t.disabled = false; avisarAlCentro(rv.detalle || 'No se pudo vaciar la papelera.'); return; }
         location.reload();
       });
       return;
@@ -5087,7 +5156,7 @@
       if (!ultima) return;
       barra.hidden = true;
       var rd = await notaPost('/app/notas/' + encodeURIComponent(ultima.card.dataset.id) + '/restaurar').catch(function () { return { ok: false }; });
-      if (!rd.ok) { alert(rd.detalle || 'No se pudo deshacer.'); return; }
+      if (!rd.ok) { avisarAlCentro(rd.detalle || 'No se pudo deshacer.'); return; }
       ultima.lista.insertBefore(ultima.card, ultima.siguiente && ultima.siguiente.parentNode === ultima.lista ? ultima.siguiente : null);
       notasContar(caja);
       return;
@@ -5140,7 +5209,7 @@
     }
     if (t.hasAttribute('data-nota-ticket')) {
       var texto = card2.querySelector('[data-nota-texto]').value.trim();
-      if (!texto) { alert('La nota está vacía.'); return; }
+      if (!texto) { avisarAlCentro('La nota está vacía.'); return; }
       if (notaPendientes.has(card2)) await notaGuardar(card2);
       var f = caja.querySelector('[data-nota-ticket-form]');
       f.querySelector('[name="texto"]').value = texto;
@@ -5236,6 +5305,10 @@
     var lista = document.getElementById('captura-empresas');
     var v = inp.value.trim().toLowerCase();
     var existe = !!v && !!lista && Array.prototype.some.call(lista.options, function (o) { return o.value.toLowerCase() === v; });
+    // El contacto era de la empresa anterior: se vacía y al crear se pone el de la nueva.
+    var fila = inp.closest('[data-captura-fila]');
+    ['contactoNombre', 'contactoCorreo'].forEach(function (k) { fila.querySelector('[data-c="' + k + '"]').value = ''; });
+    fila.querySelector('[data-captura-contacto]').textContent = existe ? '👤 Se pondrá el contacto principal de esta empresa' : '';
     inp.classList.toggle('captura-falta', !v);
     inp.classList.toggle('captura-nueva', !!v && !existe);
     if (!aviso) return;
@@ -5250,8 +5323,8 @@
     var filas = Array.prototype.slice.call(caja.querySelectorAll('[data-captura-fila]')).filter(function (tr) {
       return tr.querySelector('[data-c="incluir"]').checked && !tr.dataset.creado;
     });
-    if (!filas.length) { alert('No hay renglones marcados por crear.'); return; }
-    if (!confirm('¿Crear ' + filas.length + ' ticket(s) EN REVISIÓN?\nNo se manda correo a nadie: lo mandas al aceptar cada uno.')) return;
+    if (!filas.length) { avisarAlCentro('No hay renglones marcados por crear.'); return; }
+    if (!(await confirmarAlCentro('¿Crear ' + filas.length + ' ticket(s) EN REVISIÓN?\nNo se manda correo a nadie: lo mandas al aceptar cada uno.'))) return;
     var tipo = (document.querySelector('form[action="/app/tickets/captura"] [name="tipo"]') || {}).value || caja.dataset.tipo || '';
     var avance = caja.querySelector('[data-captura-avance]');
     btn.disabled = true;
@@ -5294,6 +5367,6 @@
     btn.disabled = false;
   });
   document.addEventListener('htmx:sendError', function () {
-    alert('Se perdió la conexión. Revisa tu internet e intenta de nuevo.');
+    avisarAlCentro('Se perdió la conexión. Revisa tu internet e intenta de nuevo.');
   });
 })();

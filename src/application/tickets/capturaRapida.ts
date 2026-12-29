@@ -7,10 +7,12 @@
  * persona revisa y corrige todo en una tabla antes de crear nada.
  */
 
+import { contactoDeEmpresa } from '../contactos/contactoDeEmpresa.js';
+
 /** Lo que se conoce para reconocer los datos de una nota. */
 export interface CatalogosCaptura {
-  empresas: readonly { id: string; nombre: string }[];
-  contactos: readonly { nombre: string; email: string | null; empresaId: string }[];
+  empresas: readonly { id: string; nombre: string; contactoPrincipalId?: string | null; contactoAlternativoId?: string | null }[];
+  contactos: readonly { id?: string; nombre: string; email: string | null; empresaId: string }[];
   agentes: readonly { uid: string; nombre: string }[];
   sistemas: readonly string[];
   /** Distribuidores del catálogo (ALFONSO, TONY…): si el encabezado nombra uno, el ticket es suyo. */
@@ -226,6 +228,13 @@ export function interpretarNota(texto: string, cat: CatalogosCaptura): NotaInter
         }
       }
     }
+  }
+
+  // La nota no nombra a nadie conocido: el contacto principal de la empresa.
+  if (empresa && !contactoNombre) {
+    const c = contactoDeEmpresa(empresa, cat.contactos);
+    contactoNombre = c?.nombre ?? '';
+    contactoCorreo = c?.email ?? '';
   }
 
   // Sistema mencionado en cualquier parte de la nota (el nombre más largo gana).
