@@ -241,7 +241,9 @@ a esa persona le llega «📌 Te asignaron un ticket: #N», con quién se lo asi
 botones: **Abrir ticket**, **📅 Agregar a Google Calendar** y **📅 Outlook / Apple**. La cita sale
 con la **📅 Fecha para atenderlo** del ticket (junto a *Asignado a*); si no tiene, propone la
 siguiente hora hábil y se cambia antes de guardar. Es un aviso interno: el cliente no lo recibe.
-Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola.
+Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola. Los dos botones de
+calendario también están arriba en el detalle del ticket (mientras no esté resuelto o cerrado),
+para los que te asignas tú mismo.
 
 ## Adjuntos
 
@@ -279,6 +281,9 @@ que ya quedó guardada).
   tapada («🙈 Nota oculta») y **no aparece en el recuadro del Dashboard** (si tiene ⏰ recordatorio,
   sale sin el texto). Con clic encima la ves mientras sigues en la página; al salir o recargar se
   vuelve a tapar. **👁** la deja de ocultar.
+- **👤 Personal** (casilla dentro de la nota): márcala en las que **no van a ser ticket**.
+  «Seleccionar todas» no las toma, pierden el ☑ y el botón 🎫 Ticket, y no cuentan ni salen en el
+  recuadro del Dashboard. Aquí las sigues viendo normal; desmárcala para poder pasarla a ticket.
 - **⏰** le pone un recordatorio: ese día la nota sale marcada en rojo y aparece en tu
   **Dashboard** en «⏰ Recordatorios de tus notas». Para quitarlo, borra la fecha.
 - **🖼** le agrega imágenes (también puedes **pegar una captura con Ctrl+V** o arrastrarla a la
@@ -329,7 +334,7 @@ queda marcada con su número (**🎫 #1129**, con enlace al ticket) y pasa a la 
 **«🎫 Ya convertidas en ticket»**, para que no se capture dos veces.
 
 **Varias a la vez:** marca la casilla **☑** de cada nota (o **Seleccionar todas**) y dale
-**🎫 Pasar a ticket (N)**. Llegan juntas a ⚡ Captura rápida, un renglón por nota, y al crear los
+**🎫 Pasar a ticket (N)**. Las 👤 personales nunca se seleccionan. Llegan juntas a ⚡ Captura rápida, un renglón por nota, y al crear los
 tickets cada nota queda marcada con el suyo y le pasa sus imágenes.
 
 ## ⚡ Captura rápida

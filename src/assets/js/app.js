@@ -4761,12 +4761,14 @@
   }
   // ☑ Varias notas a ticket: cuántas van elegidas y el estado de «Seleccionar todas» (solo cuenta
   // las que se ven, por si hay una búsqueda).
+  // 👤 Personal: nunca se elige para ticket.
+  function notaEsPersonal(card) { return card.classList.contains('nota--personal'); }
   function notasElegidasPintar(caja) {
     var barra = caja.querySelector('[data-notas-elegir]');
     if (!barra) return;
     var todas = Array.prototype.slice.call(caja.querySelectorAll('[data-notas-lista] [data-nota]'));
     var marcada = function (c) { return c.querySelector('[data-nota-elegir]').checked; };
-    var visibles = todas.filter(function (c) { return !c.hidden; });
+    var visibles = todas.filter(function (c) { return !c.hidden && !notaEsPersonal(c); });
     var n = todas.filter(marcada).length;
     var v = visibles.filter(marcada).length;
     barra.hidden = !todas.length;
@@ -4783,7 +4785,7 @@
     var caja = c.closest('[data-notas]');
     if (c.hasAttribute('data-notas-elegir-todas')) {
       caja.querySelectorAll('[data-notas-lista] [data-nota]').forEach(function (n) {
-        if (!n.hidden) n.querySelector('[data-nota-elegir]').checked = c.checked;
+        if (!n.hidden && !notaEsPersonal(n)) n.querySelector('[data-nota-elegir]').checked = c.checked;
       });
     }
     notasElegidasPintar(caja);
@@ -4793,7 +4795,7 @@
     if (!b) return;
     var caja = b.closest('[data-notas]');
     var elegidas = Array.prototype.filter.call(caja.querySelectorAll('[data-notas-lista] [data-nota]'), function (c) {
-      return c.querySelector('[data-nota-elegir]').checked && c.querySelector('[data-nota-texto]').value.trim();
+      return !notaEsPersonal(c) && c.querySelector('[data-nota-elegir]').checked && c.querySelector('[data-nota-texto]').value.trim();
     });
     if (!elegidas.length) { avisarAlCentro('Las notas elegidas están vacías.'); return; }
     if (elegidas.length > 100) { avisarAlCentro('Elige máximo 100 notas a la vez.'); return; }
@@ -5121,6 +5123,22 @@
     var card = b.closest('[data-nota]');
     var d = await notaPost('/app/notas/' + encodeURIComponent(card.dataset.id) + '/imagenes/' + encodeURIComponent(s.getAttribute('data-nota-img')) + '/eliminar').catch(function () { return { ok: false }; });
     if (d.ok) s.remove(); else notaEstado(card, '⚠️ No se quitó');
+  });
+
+  // 👤 Personal: no se pasa a ticket; si estaba ☑ elegida, se desmarca.
+  document.addEventListener('change', async function (e) {
+    var ck = e.target.closest && e.target.closest('[data-nota-personal]');
+    if (!ck) return;
+    var card = ck.closest('[data-nota]');
+    var personal = ck.checked;
+    ck.disabled = true;
+    var r = await notaPost('/app/notas', { id: card.dataset.id, personal: personal }).catch(function () { return { ok: false }; });
+    ck.disabled = false;
+    if (!r.ok) { ck.checked = !personal; notaEstado(card, '⚠️ No se guardó'); return; }
+    card.classList.toggle('nota--personal', personal);
+    if (personal) card.querySelector('[data-nota-elegir]').checked = false;
+    notasElegidasPintar(card.closest('[data-notas]'));
+    toast(personal ? '👤 Nota personal: no se pasará a ticket' : '🎫 La nota ya se puede pasar a ticket', 'ok');
   });
 
   // ⏰ Recordatorio: se guarda al elegir el día (vacío = quitarlo).

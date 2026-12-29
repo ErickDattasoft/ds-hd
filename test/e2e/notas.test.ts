@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { notaADatos, notaDesdeDatos } from '../../src/core/entities/NotaPersonal.js';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
 
 const SUP = { uid: 'u-sup', email: 'sup@dattasoft.mx', password: 'super12345', nombre: 'Sup', rol: 'supervisor' as const, usarNotas: true };
@@ -146,6 +147,35 @@ describe('🗒️ Mis notas', () => {
 
     await post({ id: a, oculta: false });
     expect((await agent.get('/app')).text).toContain('COSA PERSONAL');
+  });
+
+  it('👤 personal: no cuenta como pendiente de ticket ni pasa aunque venga entre las elegidas', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    const post = (body: object) => agent.post('/app/notas').set('x-csrf-token', csrf).send(body);
+    const a = (await post({ texto: 'COMPRAR LECHE' })).body.nota.id as string;
+    const b = (await post({ texto: 'EMPRESA X - 27/10/2026\nRevisar timbrado' })).body.nota.id as string;
+    const c = (await post({ texto: 'EMPRESA Y - 27/10/2026\nInstalar nominas' })).body.nota.id as string;
+    const guardada = () => t.notaPersonalRepo.porUid.get(SUP.uid)!.find((n) => n.id === a)!;
+    const antes = guardada().actualizadaEn.getTime();
+
+    expect((await post({ id: a, personal: true })).body.nota.personal).toBe(true);
+    expect(guardada().personal).toBe(true);
+    expect(guardada().actualizadaEn.getTime()).toBe(antes);
+    expect(notaDesdeDatos(notaADatos(guardada()))!.personal).toBe(true); // se conserva al guardar en Firestore
+
+    expect((await agent.get('/app/notas')).text).toMatch(/nota--personal"/);
+    const dash = await agent.get('/app');
+    expect(dash.text).toContain('2 por pasar a ticket');
+    expect(dash.text).not.toContain('COMPRAR LECHE');
+
+    const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: '', notaId: `${a},${b},${c}` });
+    expect(rev.text).toContain('Revisar timbrado');
+    expect(rev.text).toContain('Instalar nominas');
+    expect(rev.text).not.toContain('COMPRAR LECHE');
+
+    await post({ id: a, personal: false });
+    expect((await agent.get('/app')).text).toContain('COMPRAR LECHE');
   });
 
   it('🎫 la nota que pasa por Captura rápida queda marcada con su ticket y se aparta', async () => {

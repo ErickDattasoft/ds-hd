@@ -84,6 +84,7 @@ export class NotasController {
       modificada: cuandoNota(n.actualizadaEn),
       fijada: n.fijada,
       oculta: n.oculta,
+      personal: n.personal === true,
       recordarEn: n.recordarEn ?? '',
       recordatorio: n.recordarEn
         ? {
@@ -138,12 +139,14 @@ export class NotasController {
     try {
       const fijada = booleano(b.fijada);
       const oculta = booleano(b.oculta);
+      const personal = booleano(b.personal);
       const nota = await this.notas.guardar(this.persona(req), {
         ...(str(b.id) ? { id: str(b.id) } : {}),
         ...(typeof b.texto === 'string' ? { texto: b.texto } : {}),
         ...(str(b.color) ? { color: str(b.color) } : {}),
         ...(fijada !== undefined ? { fijada } : {}),
         ...(oculta !== undefined ? { oculta } : {}),
+        ...(personal !== undefined ? { personal } : {}),
         ...(b.recordarEn !== undefined ? { recordarEn: str(b.recordarEn) || null } : {}),
       });
       res.json({ ok: true, nota: this.vm(nota) });

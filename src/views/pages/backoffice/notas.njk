@@ -3,7 +3,7 @@
 {% block content %}
   {% set nombresColor = { amarillo: 'Amarillo', verde: 'Verde', rosa: 'Rosa', morado: 'Morado', azul: 'Azul', gris: 'Gris' } %}
   {% macro tarjeta(n, colores, nombresColor) %}
-    <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ ' nota--oculta' if n.oculta }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
+    <article {% if n.id %}id="nota-{{ n.id }}" {% endif %}class="nota nota--{{ n.color }}{{ ' nota--fijada' if n.fijada }}{{ ' nota--oculta' if n.oculta }}{{ ' nota--personal' if n.personal }}{{ (' nota--recordar-' + n.recordatorio.estado) if n.recordatorio }}"
              data-nota data-id="{{ n.id }}" data-color="{{ n.color }}">
       <header class="nota__cab">
         {% if not (n.tickets and n.tickets.length) %}<input type="checkbox" class="nota__elegir" data-nota-elegir autocomplete="off" title="Elegir para pasar a ticket junto con otras" aria-label="Elegir esta nota" />{% endif %}
@@ -23,6 +23,8 @@
       </div>
       {% if n.tickets and n.tickets.length %}
         <p class="nota__tickets">{% for t in n.tickets %}<a href="/app/tickets/{{ t.id }}" title="Ticket creado con esta nota">🎫 #{{ t.numero }}</a>{% endfor %}</p>
+      {% else %}
+        <label class="nota__personal" title="Márcala si no es para ticket: «Seleccionar todas» no la toma y no sale en el Dashboard"><input type="checkbox" data-nota-personal autocomplete="off" {{ 'checked' if n.personal }} /> <span>👤 Personal</span></label>
       {% endif %}
       <footer class="nota__pie">
         <span class="nota__colores">
@@ -51,7 +53,7 @@
         <details class="notas__ayuda">
           <summary class="btn btn--ghost" title="Cómo funciona" aria-label="Cómo funciona">❔</summary>
           <div class="card notas__ayuda-caja"><p>Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
-      <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
+      <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>👤 Personal</strong> es para las que no van a ser ticket (no se seleccionan ni salen en el Dashboard), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
       la pasa a ⚡ Captura rápida; para varias, márcalas ☑ y dale <strong>🎫 Pasar a ticket</strong>. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
         </details>
       </div>
@@ -63,7 +65,7 @@
     <div class="notas__elegir" data-notas-elegir {{ 'hidden' if not notas.length }}>
       <label class="notas__elegir-todas"><input type="checkbox" data-notas-elegir-todas autocomplete="off" /> <span>Seleccionar todas</span></label>
       <button type="button" class="btn btn--sm" data-notas-a-ticket disabled>🎫 Pasar a ticket (0)</button>
-      <span class="muted">Marca ☑ las notas que quieras pasar juntas.</span>
+      <span class="muted">Marca ☑ las notas que quieras pasar juntas. Las 👤 personales no se seleccionan.</span>
     </div>
 
     <div class="notas" data-notas-lista>
@@ -163,7 +165,7 @@
       🗑️ Nota enviada a la papelera <button type="button" class="btn btn--sm" data-nota-deshacer>↩ Deshacer</button>
     </div>
 
-    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, oculta: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [], sticky: false }, colores, nombresColor) }}</template>
+    <template data-nota-plantilla>{{ tarjeta({ id: '', texto: '', color: 'amarillo', cuando: '', fijada: false, oculta: false, personal: false, recordarEn: '', recordatorio: null, tickets: [], imagenes: [], sticky: false }, colores, nombresColor) }}</template>
 
     <form method="post" action="/app/tickets/captura" data-nota-ticket-form hidden>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}" />

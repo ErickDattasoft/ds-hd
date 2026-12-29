@@ -82,6 +82,11 @@ export interface NotaPersonal {
    */
   oculta: boolean;
   /**
+   * 👤 Personal: nunca se vuelve ticket. No la marca «Seleccionar todas» ni cuenta como «por pasar
+   * a ticket» en el Dashboard.
+   */
+  personal?: boolean;
+  /**
    * La mandaste tú a la papelera (no la sincronización con Sticky Notes): aunque siga en Sticky
    * Notes, el conector no la regresa.
    */
@@ -136,6 +141,7 @@ export function notaDesdeDatos(n: Record<string, unknown> | null | undefined): N
     sticky: stickyDe(n.sticky),
     descartada: n.descartada === true,
     oculta: n.oculta === true,
+    ...(n.personal === true ? { personal: true } : {}),
     ...(n.borradaAMano === true ? { borradaAMano: true } : {}),
   };
 }
@@ -156,6 +162,7 @@ export function notaADatos(n: NotaPersonal): Record<string, unknown> {
     sticky: n.sticky ? { id: n.sticky.id, modificadaEn: n.sticky.modificadaEn.toISOString() } : null,
     ...(n.descartada ? { descartada: true } : {}),
     ...(n.oculta ? { oculta: true } : {}),
+    ...(n.personal ? { personal: true } : {}),
     ...(n.borradaAMano && n.eliminadaEn ? { borradaAMano: true } : {}),
   };
 }

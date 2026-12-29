@@ -68,11 +68,11 @@ export class DashboardController {
         dia: diaCorto(n.recordarEn!),
       })),
       // Pendientes de pasar a ticket (sin ticket todavía): 📌 fijadas primero, luego las más nuevas.
-      // Las 🙈 ocultas no salen aquí (son personales, no pendientes de ticket).
+      // Las 🙈 ocultas y las 👤 personales no salen aquí (no son pendientes de ticket).
       notasDash: misNotas
         ? {
-            total: misNotas.activas.filter((n) => !n.oculta).length,
-            lista: misNotas.activas.filter((n) => !n.oculta).slice(0, 12).map((n) => ({
+            total: misNotas.activas.filter((n) => !n.oculta && !n.personal).length,
+            lista: misNotas.activas.filter((n) => !n.oculta && !n.personal).slice(0, 12).map((n) => ({
               id: n.id,
               color: n.color,
               fijada: n.fijada,

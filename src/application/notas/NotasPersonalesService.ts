@@ -39,6 +39,8 @@ export interface CambiosNota {
   recordarEn?: string | null;
   /** 🙈 Ocultar / mostrar la nota (no cambia su fecha). */
   oculta?: boolean;
+  /** 👤 Personal: no se pasa a ticket (no cambia su fecha). */
+  personal?: boolean;
 }
 
 /** Las notas de una persona, ya repartidas como se muestran. */
@@ -212,9 +214,10 @@ export class NotasPersonalesService {
       if (datos.fijada !== undefined) nota.fijada = datos.fijada;
       if (datos.recordarEn !== undefined) nota.recordarEn = datos.recordarEn;
       if (datos.oculta !== undefined) nota.oculta = datos.oculta;
-      // Solo ocultar/mostrar no cuenta como cambio (no la sube ni le cambia la hora).
-      const soloOcultar = datos.id && datos.oculta !== undefined && texto === undefined && !color && datos.fijada === undefined && datos.recordarEn === undefined;
-      if (!soloOcultar) nota.actualizadaEn = ahora;
+      if (datos.personal !== undefined) nota.personal = datos.personal;
+      // Solo ocultar/mostrar o marcarla personal no cuenta como cambio (no la sube ni le cambia la hora).
+      const soloMarcar = datos.id && (datos.oculta !== undefined || datos.personal !== undefined) && texto === undefined && !color && datos.fijada === undefined && datos.recordarEn === undefined;
+      if (!soloMarcar) nota.actualizadaEn = ahora;
       return { ...nota };
     });
     if (idNueva) await this.anotar(persona, 'crear', nota.id, '🗒️ Creó una nota');

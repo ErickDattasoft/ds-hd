@@ -2319,6 +2319,11 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .notas__elegir[hidden] { display: none; }
 .notas__elegir-todas { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; }
 /* 🙈 Nota oculta: tapada hasta que le das clic (solo en esa pantalla). */
+/* 👤 Personal: no se pasa a ticket (sin ☑ ni 🎫). */
+.nota__personal { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; font-size: .85rem; cursor: pointer; opacity: .75; }
+.nota__personal input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--brand); cursor: pointer; }
+.nota--personal .nota__personal { opacity: 1; font-weight: 700; }
+.nota--personal .nota__elegir, .nota--personal [data-nota-ticket] { display: none; }
 .nota__velo { display: none; }
 .nota--oculta:not(.nota--vista) .nota__velo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 4.5rem; width: 100%; margin: .25rem 0;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--n-text) 8%, transparent) 0 8px, transparent 8px 16px);

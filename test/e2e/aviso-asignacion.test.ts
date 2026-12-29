@@ -80,6 +80,17 @@ describe('correo «📌 Te asignaron el ticket»', () => {
     expect(delCliente()[0]!.cc?.map((c) => c.email)).toEqual(['soporte@dattasoft.mx']);
   });
 
+  it('el detalle del ticket trae los botones de calendario mientras no esté resuelto', async () => {
+    const { agent, csrf, crear } = await entrar();
+    const id = await crear({ agendaFecha: '2099-01-05', agendaHora: '10:00' });
+    const abierto = await agent.get(`/app/tickets/${id}`);
+    expect(abierto.text).toContain('calendar.google.com');
+    expect(abierto.text).toContain('20990105T160000Z');
+    expect(abierto.text).toContain('/calendario.ics');
+    await agent.post(`/app/tickets/${id}/estado`).type('form').send({ _csrf: csrf, estado: 'Resuelto' });
+    expect((await agent.get(`/app/tickets/${id}`)).text).not.toContain('calendar.google.com');
+  });
+
   it('botón Outlook / Apple: baja el .ics solo con sesión', async () => {
     const { t, agent, crear } = await entrar();
     const id = await crear();

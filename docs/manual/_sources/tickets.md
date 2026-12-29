@@ -126,7 +126,9 @@ a esa persona le llega «📌 Te asignaron un ticket: #N», con quién se lo asi
 botones: **Abrir ticket**, **📅 Agregar a Google Calendar** y **📅 Outlook / Apple**. La cita sale
 con la **📅 Fecha para atenderlo** del ticket (junto a *Asignado a*); si no tiene, propone la
 siguiente hora hábil y se cambia antes de guardar. Es un aviso interno: el cliente no lo recibe.
-Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola.
+Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola. Los dos botones de
+calendario también están arriba en el detalle del ticket (mientras no esté resuelto o cerrado),
+para los que te asignas tú mismo.
 
 ## Adjuntos
 

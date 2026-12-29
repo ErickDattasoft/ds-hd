@@ -10,7 +10,7 @@ import type { CrearTicketService } from '../../../../application/tickets/CrearTi
 import type { ActualizarEstadoTicketService } from '../../../../application/tickets/ActualizarEstadoTicketService.js';
 import type { AsignarAgenteService } from '../../../../application/tickets/AsignarAgenteService.js';
 import { RegistrarNotaService } from '../../../../application/tickets/RegistrarNotaService.js';
-import { archivoIcs } from '../../../../application/shared/calendario.js';
+import { archivoIcs, linkGoogleCalendar } from '../../../../application/shared/calendario.js';
 import { citaDeTicket } from '../../../../application/tickets/avisoAsignacion.js';
 import type { ReenviarCorreoTicketService } from '../../../../application/tickets/ReenviarCorreoTicketService.js';
 import type { AdjuntoTicketService } from '../../../../application/tickets/AdjuntoTicketService.js';
@@ -57,6 +57,9 @@ import { instanteMexico } from '../../../../core/entities/value-objects/horaMexi
 /** Valores de casillas con el mismo `name` (llegan como string o como arreglo). */
 const casillas = (v: unknown): string[] =>
   ([] as unknown[]).concat(v ?? []).map((x) => String(x).trim()).filter(Boolean);
+/** Dirección del CRM según la petición (para los enlaces de la cita). */
+const urlBase = (req: Request): string => `${req.protocol}://${req.get('host') ?? ''}`;
+
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /** Estados de facturación como opciones de `<select>`. */
@@ -428,7 +431,7 @@ export class TicketController {
       this.contactosRepo.list({ activo: true }),
       notaIds.length > 1 && this.notasPersonales ? this.notasPersonales.listar(req.user!.uid) : [],
     ]);
-    const elegidas = notaIds.flatMap((id) => misNotas.filter((n) => n.id === id && n.texto.trim()));
+    const elegidas = notaIds.flatMap((id) => misNotas.filter((n) => n.id === id && n.texto.trim() && !n.personal));
     const texto = (str(b.texto) || juntarNotas(elegidas)).slice(0, 200_000);
     const pedazos = elegidas.length
       ? separarConOrigen(texto, elegidas)
@@ -713,6 +716,11 @@ export class TicketController {
       titulo: `Ticket #${d.ticket.numero}`,
       vm: ticketVM(d.ticket, ahora),
       ticket: d.ticket,
+      // 📅 Agregar a calendario: solo mientras hay algo que atender.
+      googleCalendar:
+        esEstadoFinal(d.ticket.estado) || d.ticket.eliminadoPorAdmin
+          ? null
+          : linkGoogleCalendar(citaDeTicket(d.ticket, urlBase(req), ahora)),
       descripcionHtml: d.descripcionHtml,
       // La conversación con el cliente y las notas internas van en lugares distintos de la página.
       notas: d.notas
@@ -877,10 +885,9 @@ export class TicketController {
   calendarioIcs = async (req: Request, res: Response): Promise<void> => {
     const { ticket } = await this.ver.ejecutar(req.user!, str(req.params.id));
     const ahora = this.clock.now();
-    const base = `${req.protocol}://${req.get('host') ?? ''}`;
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="ticket-${ticket.numero}.ics"`);
-    res.send(archivoIcs(citaDeTicket(ticket, base, ahora), ahora));
+    res.send(archivoIcs(citaDeTicket(ticket, urlBase(req), ahora), ahora));
   };
 
   /**

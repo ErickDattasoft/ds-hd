@@ -58,6 +58,10 @@
     </div>
     <div class="page-head__actions">
       {% if permisos.editar and not ticket.eliminadoPorAdmin %}<a class="btn btn--sm" href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a>{% endif %}
+      {% if googleCalendar %}
+        <a class="btn btn--sm btn--ghost" href="{{ googleCalendar }}" target="_blank" rel="noopener" title="{{ 'Abre tu Google Calendar con la fecha programada del ticket' if vm.agenda and not vm.agenda.vencida else 'Abre tu Google Calendar; sin fecha programada propone la siguiente hora hábil (la cambias antes de guardar)' }}">📅 Agregar a Google Calendar</a>
+        <a class="btn btn--sm btn--ghost" href="/app/tickets/{{ ticket.id }}/calendario.ics" hx-boost="false" download title="Baja la cita para Outlook o Apple">📅 Outlook / Apple</a>
+      {% endif %}
       <a class="btn btn--sm btn--ghost" href="/app/tickets/{{ ticket.id }}/imprimir?auto=1" target="_blank" rel="noopener">🖨️ Imprimir</a>
       {% if cotizacionLigada %}
         <a class="btn btn--sm btn--ghost" href="/app/cotizaciones/{{ cotizacionLigada.id }}" title="Cotización hecha desde este ticket">🧾 Cotización: {{ cotizacionLigada.folio }}</a>
