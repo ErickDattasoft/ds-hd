@@ -26,10 +26,13 @@ describe('siguienteHoraHabil (hora de México, lunes a viernes 9 a 18)', () => {
 });
 
 describe('correo de asignación', () => {
-  it('la cita usa la fecha programada; si ya pasó, la siguiente hora hábil', () => {
+  it('la cita usa siempre la fecha y hora del ticket, aunque ya hayan pasado (y el correo lo dice)', () => {
     const agenda = (fecha: string) => ({ agenda: { fecha, hora: '10:00', recordatorioWhatsapp: false } });
     expect(citaDeTicket(ticket(agenda('2026-12-31')), BASE, AHORA).inicio.toISOString()).toBe('2026-12-31T16:00:00.000Z');
-    expect(citaDeTicket(ticket(agenda('2026-12-01')), BASE, AHORA).inicio.toISOString()).toBe('2026-12-29T22:00:00.000Z');
+    expect(citaDeTicket(ticket(agenda('2026-12-01')), BASE, AHORA).inicio.toISOString()).toBe('2026-12-01T16:00:00.000Z');
+    const correo = (f: string) => correoAsignacion(ticket(agenda(f)), [], { asignadoPor: 'GABY', baseUrl: BASE, ahora: AHORA }).html;
+    expect(correo('2026-12-01')).toContain('Esa fecha ya pasó');
+    expect(correo('2026-12-31')).not.toContain('Esa fecha ya pasó');
   });
 
   it('trae quién asignó, los botones y todo escapado', () => {

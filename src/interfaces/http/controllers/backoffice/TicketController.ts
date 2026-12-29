@@ -46,7 +46,7 @@ import { ticketVM, type TicketVM } from '../../presenters/TicketPresenter.js';
 import type { RespuestasSinLeerService } from '../../../../application/tickets/RespuestasSinLeerService.js';
 import type { NotasPersonalesService } from '../../../../application/notas/NotasPersonalesService.js';
 import { camposDeError } from '../../support/errores.js';
-import { ValidationError } from '../../../../core/errors/DomainError.js';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../../core/errors/DomainError.js';
 import { esEstadoCerrado, esEstadoFinal, esEstadoResuelto } from '../../../../core/entities/value-objects/EstadoTicket.js';
 import { contactoDeEmpresa } from '../../../../application/contactos/contactoDeEmpresa.js';
 import { grupoPorDefecto } from '../../../../core/entities/ConfiguracionTickets.js';
@@ -880,6 +880,19 @@ export class TicketController {
       console.warn('No se pudo mandar el aviso de asignación', ticketId, String(e));
     });
   }
+
+  /** «📌 Mandar aviso al agente»: su correo con los botones de calendario (nada al cliente). */
+  avisarAgentePost = async (req: Request, res: Response): Promise<void> => {
+    const id = str(req.params.id);
+    try {
+      const nombre = await this.asignar.recordar({ actor: req.user!, ticketId: id });
+      res.redirect(`/app/tickets/${id}?aviso=agente-avisado&a=${encodeURIComponent(nombre)}`);
+    } catch (err) {
+      if (err instanceof ForbiddenError || err instanceof NotFoundError) throw err;
+      console.warn('No se pudo mandar el aviso al agente', id, String(err));
+      res.redirect(`/app/tickets/${id}?aviso=agente-no-avisado`);
+    }
+  };
 
   /** Cita del ticket en .ics (botón «📅 Outlook / Apple» del correo de asignación). */
   calendarioIcs = async (req: Request, res: Response): Promise<void> => {

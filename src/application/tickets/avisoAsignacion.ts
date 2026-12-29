@@ -34,8 +34,8 @@ export function siguienteHoraHabil(ahora: Date): Date {
 const urlTicket = (t: Pick<Ticket, 'id'>, baseUrl: string): string => `${baseUrl.replace(/\/+$/, '')}/app/tickets/${t.id}`;
 
 /**
- * Cita de 1 hora para atender el ticket: a la hora de «📅 Programar atención» si está programado
- * (y no ha pasado); si no, la siguiente hora hábil.
+ * Cita de 1 hora para atender el ticket: siempre a la fecha y hora de «📅 Programar atención» si
+ * las tiene (aunque ya hayan pasado); si no, la siguiente hora hábil.
  */
 export function citaDeTicket(ticket: Ticket, baseUrl: string, ahora: Date): CitaCalendario {
   const programada = ticket.fechaHoraProgramada;
@@ -43,7 +43,7 @@ export function citaDeTicket(ticket: Ticket, baseUrl: string, ahora: Date): Cita
   return {
     uid: `ticket-${ticket.id}`,
     titulo: `🎫 #${ticket.numero}${ticket.empresaNombre ? ` ${ticket.empresaNombre}` : ''} — ${ticket.asunto}`,
-    inicio: programada && programada > ahora ? programada : siguienteHoraHabil(ahora),
+    inicio: programada ?? siguienteHoraHabil(ahora),
     duracionMs: HORA_MS,
     detalle: [
       `Ticket: ${urlTicket(ticket, baseUrl)}`,
@@ -73,11 +73,25 @@ const fila = (k: string, v: string | null | undefined): string =>
 export function correoAsignacion(
   ticket: Ticket,
   eventos: readonly EventoTicket[],
-  opts: { asignadoPor: string; baseUrl: string; ahora: Date },
+  opts: {
+    asignadoPor: string;
+    baseUrl: string;
+    ahora: Date;
+    /** Mandado a mano con «📌 Mandar aviso al agente»: a otro (`otro`) o a uno mismo (`propio`). */
+    recordatorio?: 'otro' | 'propio';
+  },
 ): { asunto: string; html: string } {
   const cita = citaDeTicket(ticket, opts.baseUrl, opts.ahora);
   const url = urlTicket(ticket, opts.baseUrl);
-  const programado = ticket.fechaHoraProgramada !== null && cita.inicio.getTime() === ticket.fechaHoraProgramada?.getTime();
+  const programado = ticket.fechaHoraProgramada !== null;
+  const yaPaso = programado && cita.inicio < opts.ahora;
+  const quien = `<strong>${esc(opts.asignadoPor)}</strong>`;
+  const motivo =
+    opts.recordatorio === 'propio'
+      ? 'Tienes asignado este ticket.'
+      : opts.recordatorio === 'otro'
+        ? `${quien} te recuerda que tienes asignado este ticket.`
+        : `${quien} te asignó este ticket para que le des seguimiento.`;
   const cuando = esc(FMT_CITA.format(cita.inicio));
   const descripcion = opts.baseUrl
     ? imagenesParaCorreo(ticket.descripcion, opts.baseUrl).html
@@ -85,13 +99,13 @@ export function correoAsignacion(
   return {
     // A propósito sin «Ticket #N» junto: contestar este aviso interno NO debe publicarse en la
     // conversación que ve el cliente (ver numeroTicketDeAsunto).
-    asunto: `📌 Te asignaron un ticket: #${ticket.numero}${ticket.empresaNombre ? ` — ${ticket.empresaNombre}` : ''} — ${ticket.asunto}`,
-    html: `<p style="background:#e0e7ff;color:#3730a3;padding:10px 14px;border-radius:6px;font-family:sans-serif;font-size:15px">📌 <strong>${esc(opts.asignadoPor)}</strong> te asignó este ticket para que le des seguimiento.</p>
+    asunto: `📌 ${opts.recordatorio ? 'Tienes asignado' : 'Te asignaron'} un ticket: #${ticket.numero}${ticket.empresaNombre ? ` — ${ticket.empresaNombre}` : ''} — ${ticket.asunto}`,
+    html: `<p style="background:#e0e7ff;color:#3730a3;padding:10px 14px;border-radius:6px;font-family:sans-serif;font-size:15px">📌 ${motivo}</p>
     <h2 style="font-family:sans-serif">#${ticket.numero} — ${esc(ticket.asunto)}</h2>
     <div>${boton('🎫 Abrir ticket', url, '#4f46e5')}${boton('📅 Agregar a Google Calendar', linkGoogleCalendar(cita), '#15803d')}${boton('📅 Outlook / Apple', `${url}/calendario.ics`, '#475569')}</div>
     <p style="font-family:sans-serif;font-size:13px;color:#64748b;margin:4px 0 16px">${
       programado
-        ? `Atención programada: <strong>${cuando}</strong>`
+        ? `Atención programada: <strong>${cuando}</strong>${yaPaso ? ' ⚠️ Esa fecha ya pasó: cámbiala antes de guardar.' : ''}`
         : `Sin fecha programada: el calendario propone <strong>${cuando}</strong>; cámbiala antes de guardar.`
     }</p>
     <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px">

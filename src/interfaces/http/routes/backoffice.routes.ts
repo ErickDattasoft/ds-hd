@@ -310,6 +310,9 @@ export function backofficeRoutes(container: Container): Router {
     await tickets().ponerEnRevisionPost(req, res);
     olvidarContadores();
   });
+  r.post('/tickets/:id/avisar-agente', requirePermission('tickets:editar'), (req, res) =>
+    tickets().avisarAgentePost(req, res),
+  );
   r.post('/tickets/:id/reenviar-correo', requirePermission('tickets:editar'), (req, res) =>
     tickets().reenviarCorreoPost(req, res),
   );

@@ -128,7 +128,8 @@ con la **📅 Fecha para atenderlo** del ticket (junto a *Asignado a*); si no ti
 siguiente hora hábil y se cambia antes de guardar. Es un aviso interno: el cliente no lo recibe.
 Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola. Los dos botones de
 calendario también están arriba en el detalle del ticket (mientras no esté resuelto o cerrado),
-para los que te asignas tú mismo.
+para los que te asignas tú mismo. Junto a ellos, **📌 Mandar aviso al agente** le manda ese mismo
+correo al agente asignado (aunque seas tú), para recordarle el ticket; al cliente no le llega nada.
 
 ## Adjuntos
 

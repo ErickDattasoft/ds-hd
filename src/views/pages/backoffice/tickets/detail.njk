@@ -59,8 +59,9 @@
     <div class="page-head__actions">
       {% if permisos.editar and not ticket.eliminadoPorAdmin %}<a class="btn btn--sm" href="/app/tickets/{{ ticket.id }}/editar">✏️ Editar</a>{% endif %}
       {% if googleCalendar %}
-        <a class="btn btn--sm btn--ghost" href="{{ googleCalendar }}" target="_blank" rel="noopener" title="{{ 'Abre tu Google Calendar con la fecha programada del ticket' if vm.agenda and not vm.agenda.vencida else 'Abre tu Google Calendar; sin fecha programada propone la siguiente hora hábil (la cambias antes de guardar)' }}">📅 Agregar a Google Calendar</a>
+        <a class="btn btn--sm btn--ghost" href="{{ googleCalendar }}" target="_blank" rel="noopener" title="{{ 'Abre tu Google Calendar con la fecha y hora programadas del ticket' if vm.agenda else 'Abre tu Google Calendar; sin fecha programada propone la siguiente hora hábil (la cambias antes de guardar)' }}">📅 Agregar a Google Calendar</a>
         <a class="btn btn--sm btn--ghost" href="/app/tickets/{{ ticket.id }}/calendario.ics" hx-boost="false" download title="Baja la cita para Outlook o Apple">📅 Outlook / Apple</a>
+        {% if permisos.editar and ticket.agenteAsignadoUid %}<button type="submit" form="avisar-agente" class="btn btn--sm btn--ghost" title="Le manda a {{ ticket.agenteAsignadoNombre }} un correo con los datos del ticket y los botones de calendario. Al cliente no le llega nada.">📌 Mandar aviso al agente</button>{% endif %}
       {% endif %}
       <a class="btn btn--sm btn--ghost" href="/app/tickets/{{ ticket.id }}/imprimir?auto=1" target="_blank" rel="noopener">🖨️ Imprimir</a>
       {% if cotizacionLigada %}
@@ -109,6 +110,10 @@
     <p class="alert alert--ok">✅ Revisión aceptada (sin correo al cliente).</p>
   {% elif aviso == 'correo-reenviado' %}
     <p class="alert alert--ok">✉️ Correo reenviado{% if avisoDetalle %} a {{ avisoDetalle }}{% endif %}.</p>
+  {% elif aviso == 'agente-avisado' %}
+    <p class="alert alert--ok">📌 Aviso enviado por correo a {{ avisoDetalle or 'el agente' }}. Al cliente no se le mandó nada.</p>
+  {% elif aviso == 'agente-no-avisado' %}
+    <p class="alert alert--error">No se pudo mandar el aviso: revisa que el ticket tenga un agente activo e inténtalo otra vez.</p>
   {% elif aviso == 'correo-sin-destinatario' %}
     <p class="alert alert--warn">No se pudo reenviar: el ticket no tiene correo de contacto y no hay correos de notificación configurados.</p>
   {% endif %}
@@ -405,6 +410,12 @@
             </form>
           {% endif %}
         </details>
+      {% endif %}
+
+      {% if permisos.editar and googleCalendar and ticket.agenteAsignadoUid %}
+        <form id="avisar-agente" method="post" action="/app/tickets/{{ ticket.id }}/avisar-agente" hidden>
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
+        </form>
       {% endif %}
 
       {% if permisos.liberarFolio %}

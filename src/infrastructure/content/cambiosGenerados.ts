@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "botón «📌 Mandar aviso al agente» en el ticket (le manda solo a él el correo con los botones de calendario, aunque seas tú mismo); el calendario usa siempre la fecha y hora del ticket, aunque ya hayan pasado"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "nuevo",
     "area": "notas",
     "texto": "casilla «👤 Personal» en Mis notas para las que no van a ser ticket («Seleccionar todas» no las toma y no salen en el Dashboard); botones «📅 Agregar a Google Calendar» y «📅 Outlook / Apple» dentro del ticket"
   },

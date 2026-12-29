@@ -91,6 +91,28 @@ describe('correo «📌 Te asignaron el ticket»', () => {
     expect((await agent.get(`/app/tickets/${id}`)).text).not.toContain('calendar.google.com');
   });
 
+  it('📌 Mandar aviso al agente: le llega solo al agente, aunque sea uno mismo; nada al cliente', async () => {
+    const { t, agent, csrf, crear, deAsignacion } = await entrar();
+    const mio = await crear({ agenteUid: SUP.uid, agendaFecha: '2020-01-05', agendaHora: '10:00' });
+    expect((await agent.get(`/app/tickets/${mio}`)).text).toContain('Mandar aviso al agente');
+    t.emailSender.enviados.length = 0;
+    const r = await agent.post(`/app/tickets/${mio}/avisar-agente`).type('form').send({ _csrf: csrf });
+    expect(r.headers.location).toContain('agente-avisado');
+    expect(t.emailSender.enviados).toHaveLength(1);
+    const correo = deAsignacion()[0]!;
+    expect(correo.para.map((p) => p.email)).toEqual([SUP.email]);
+    expect(correo.cc ?? []).toEqual([]);
+    expect(correo.asunto).toContain('Tienes asignado un ticket');
+    expect(correo.html).toContain('20200105T160000Z');
+
+    const sinAgente = await crear({ agenteUid: '' });
+    expect((await agent.get(`/app/tickets/${sinAgente}`)).text).not.toContain('Mandar aviso al agente');
+    t.emailSender.enviados.length = 0;
+    const no = await agent.post(`/app/tickets/${sinAgente}/avisar-agente`).type('form').send({ _csrf: csrf });
+    expect(no.headers.location).toContain('agente-no-avisado');
+    expect(t.emailSender.enviados).toHaveLength(0);
+  });
+
   it('botón Outlook / Apple: baja el .ics solo con sesión', async () => {
     const { t, agent, crear } = await entrar();
     const id = await crear();

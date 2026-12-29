@@ -9,6 +9,7 @@ import type { IWebhookPublisher } from '../../core/ports/services/IWebhookPublis
 import type { Ticket } from '../../core/entities/Ticket.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../core/errors/DomainError.js';
 import { registrarEvento } from './efectos.js';
+import { ticketVisiblePara } from './alcance.js';
 import { correoAsignacion } from './avisoAsignacion.js';
 import { esEstadoFinal } from '../../core/entities/value-objects/EstadoTicket.js';
 import type { Usuario } from '../../core/entities/Usuario.js';
@@ -89,13 +90,40 @@ export class AsignarAgenteService {
     return agente ? this.enviarAviso(ticket, agente, input.actor) : false;
   }
 
+  /**
+   * «📌 Mandar aviso al agente» del detalle: manda a propósito ese mismo correo al agente asignado,
+   * aunque sea quien lo pide. Nunca le llega al cliente. Devuelve el nombre del agente.
+   */
+  async recordar(input: { actor: SessionUser; ticketId: string }): Promise<string> {
+    if (!input.actor.permisos.includes('tickets:editar')) throw new ForbiddenError('No puedes mandar avisos de tickets');
+    const ticket = await this.tickets.findById(input.ticketId);
+    if (!ticket) throw new NotFoundError('Ticket', input.ticketId);
+    if (!ticketVisiblePara(ticket, input.actor)) throw new ForbiddenError('Solo puedes avisar de tickets asignados a ti');
+    const agente = ticket.agenteAsignadoUid ? await this.usuarios.findByUid(ticket.agenteAsignadoUid) : null;
+    if (!agente?.activo) throw new ValidationError('El ticket no tiene un agente activo asignado', { agenteUid: 'Sin agente' });
+    await this.mandarCorreo(ticket, agente, input.actor, agente.uid === input.actor.uid ? 'propio' : 'otro');
+    await registrarEvento(this.tickets, this.ids, ticket.id, {
+      tipo: 'correo',
+      resumen: `📌 Aviso del ticket a ${agente.nombre} (interno)`,
+      actor: input.actor,
+      at: this.clock.now(),
+    });
+    return agente.nombre;
+  }
+
   private async enviarAviso(ticket: Ticket, agente: Usuario, actor: SessionUser): Promise<boolean> {
     // Sin correo si se lo asignó uno mismo: ya sabe.
     if (agente.uid === actor.uid) return false;
+    await this.mandarCorreo(ticket, agente, actor);
+    return true;
+  }
+
+  private async mandarCorreo(ticket: Ticket, agente: Usuario, actor: SessionUser, recordatorio?: 'otro' | 'propio'): Promise<void> {
     const { asunto, html } = correoAsignacion(ticket, await this.tickets.listarEventos(ticket.id), {
       asignadoPor: actor.nombre,
       baseUrl: this.baseUrl,
       ahora: this.clock.now(),
+      ...(recordatorio ? { recordatorio } : {}),
     });
     await this.email.enviar({
       para: [{ email: agente.email.value, nombre: agente.nombre }],
@@ -103,6 +131,5 @@ export class AsignarAgenteService {
       html,
       tags: ['ticket-asignado', `ticket-${ticket.numero}`],
     });
-    return true;
   }
 }
