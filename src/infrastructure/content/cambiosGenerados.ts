@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "nuevo",
+    "area": "empresas",
+    "texto": "botón 🗑️ junto a cada contacto en la ficha de la empresa para mandarlo a la papelera; avisa si es el contacto principal"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "ui",
     "texto": "las casillas de teléfono y de enlaces ya se ven como las demás en oscuro (salían grises)"

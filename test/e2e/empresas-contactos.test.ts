@@ -17,6 +17,24 @@ async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, 
 }
 
 describe('empresas y contactos', () => {
+  it('🗑️ en la ficha de la empresa manda el contacto a la papelera y regresa a la ficha; sin permiso no sale', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN, AGENTE] });
+    await t.empresaRepo.save(new Empresa({ id: 'e1', nombre: 'ACME', contactoPrincipalId: 'c1' }));
+    t.contactoRepo.items.set('c1', new Contacto({ id: 'c1', nombre: 'Ana Principal', empresaId: 'e1' }));
+    t.contactoRepo.items.set('c2', new Contacto({ id: 'c2', nombre: 'Beto Sobra', empresaId: 'e1' }));
+    const { agent, csrf } = await login(t.app, ADMIN.email, ADMIN.password);
+    const ficha = await agent.get('/app/empresas/e1');
+    expect(ficha.text).toContain('action="/app/contactos/c2/archivar"');
+    expect(ficha.text.match(/Es el contacto PRINCIPAL/g)).toHaveLength(1);
+    const r = await agent.post('/app/contactos/c2/archivar').type('form').send({ _csrf: csrf, archivar: 'true', volver: '/app/empresas/e1' });
+    expect(r.headers.location).toBe('/app/empresas/e1');
+    expect(t.contactoRepo.items.get('c2')!.activo).toBe(false);
+    expect((await agent.get('/app/empresas/e1')).text).not.toContain('Beto Sobra');
+
+    const ag = await login(t.app, AGENTE.email, AGENTE.password);
+    expect((await ag.agent.get('/app/empresas/e1')).text).not.toContain('/archivar"');
+  });
+
   it('✏️ renombrar a un nombre que solo tiene una empresa archivada sí se deja; con una activa no', async () => {
     const t = makeTestApp({ usuarios: [ADMIN] });
     await t.empresaRepo.save(new Empresa({ id: 'e1', nombre: 'REFACCIONARIA PATY' }));

@@ -30,6 +30,8 @@ Cada contacto pertenece a una empresa (`empresaId` obligatorio). Un contacto mar
 eso se configura al invitarlo desde [Usuarios y permisos](usuarios-y-permisos.md), no desde
 aquí directamente.
 
+- **Borrar un contacto**: **🗑️** en su renglón, en Contactos o en la ficha de la empresa. Va a la
+  Papelera (se puede recuperar) y sus tickets no se borran.
 - **Nuevo contacto** (`/app/contactos/nuevo`): elige la empresa a la que pertenece.
 - **Archivar**: igual que empresas, va a la papelera y es reversible.
 
