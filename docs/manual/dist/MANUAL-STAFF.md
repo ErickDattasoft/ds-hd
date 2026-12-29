@@ -293,13 +293,14 @@ estás. Escribe y dale **💾 Guardar** (o **Ctrl + Enter**): queda en *Mis nota
 Puedes seguir usando Sticky Notes en tu pantalla y que tus notas lleguen solas a *Mis notas* con su
 texto, color y fecha de creación. Abajo de tus notas, en **«🟨 Traer mis notas de Sticky Notes»**:
 
-- **🔌 Automático (recomendado):** dale **⬇️ Descargar conector**. En tu carpeta Descargas, doble
-  clic al archivo **conector-sticky-notes.cmd**. Se instala solo
+- **🔌 Automático (recomendado):** dale **⬇️ Descargar conector**. En tu carpeta Descargas, clic
+  derecho a **conector-sticky-notes.zip** → **Extraer todo…**, y en la carpeta que se abre doble
+  clic a **Instalar.cmd**. Se instala solo
   (sin permisos de administrador) y cada 5 minutos, si cambiaste algo en Sticky Notes, lo manda al
   CRM sin abrir ventanas. En la misma sección ves cuándo mandó notas por última vez. El archivo
   trae tu clave personal: no lo compartas. **Volver a descargar** crea una clave nueva (el conector
-  anterior deja de funcionar); **🔌 Quitar conector** la anula. Para borrarlo de la PC, ejecútalo
-  con `-Desinstalar`.
+  anterior deja de funcionar); **🔌 Quitar conector** la anula. Para borrarlo de la PC, ejecuta
+  `conector.ps1 -Desinstalar`.
 - **🔄 Traer de Sticky** (arriba, junto a ＋ Nota): si no quieres esperar los 5 minutos, pide al
   conector de tu PC que mande tus notas en ese momento; cuando llegan, la página se recarga sola.
   La primera vez el navegador pregunta si abrir el conector: dale **Abrir** y marca **Permitir

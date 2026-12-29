@@ -6,7 +6,7 @@ import type { IClock } from '../../../../core/ports/services/IClock.js';
 import type { IUsuarioRepository } from '../../../../core/ports/repositories/IUsuarioRepository.js';
 import { textoResumenSticky } from '../../../../application/notas/NotasPersonalesService.js';
 import type { ConectorStickyService } from '../../../../application/notas/ConectorStickyService.js';
-import { instaladorStickyCmd } from '../../../../application/notas/instaladorSticky.js';
+import { instaladorStickyZip } from '../../../../application/notas/instaladorSticky.js';
 import { DomainError } from '../../../../core/errors/DomainError.js';
 import { invalidarCacheUsuario } from '../../middlewares/sessionAuth.js';
 
@@ -249,10 +249,10 @@ export class NotasController {
   conectorDescargaPost = async (req: Request, res: Response): Promise<void> => {
     const clave = await this.conector!.generarClave(req.user!.uid);
     const base = (this.baseUrl || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-    res.setHeader('Content-Type', 'application/octet-stream');
-    res.setHeader('Content-Disposition', 'attachment; filename="conector-sticky-notes.cmd"');
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="conector-sticky-notes.zip"');
     res.setHeader('Cache-Control', 'no-store');
-    res.send(instaladorStickyCmd({ url: `${base}/webhooks/sticky-notes`, clave }));
+    res.send(Buffer.from(instaladorStickyZip({ url: `${base}/webhooks/sticky-notes`, clave })));
   };
 
   /** Quita el conector (su clave deja de servir). */

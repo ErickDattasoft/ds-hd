@@ -7,6 +7,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "notas",
+    "texto": "el conector de Sticky Notes se descarga como .zip (Instalar.cmd + conector.ps1) porque Windows Defender marcaba el .cmd anterior como virus y no dejaba ejecutarlo; se extrae y se da doble clic a Instalar.cmd"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "arreglo",
+    "area": "notas",
     "texto": "las notas recientes de Sticky Notes ya no se van solas a la papelera (el conector ahora manda también el archivo -wal, donde Sticky guarda lo más reciente); las que se fueron por error regresan solas en la siguiente sincronización y las copias repetidas en la papelera se ven una sola vez"
   },
   {
@@ -1160,17 +1166,5 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "arreglo",
     "area": "contactos",
     "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "arreglo",
-    "area": "tickets",
-    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
-  },
-  {
-    "fecha": "2026-10-27",
-    "tipo": "nuevo",
-    "area": "tickets",
-    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
   }
 ];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
+import { strFromU8, unzipSync } from 'fflate';
 import { stickyDb, stickyDbConWal } from '../helpers/stickyDb.js';
 import { leerNotasSticky } from '../../src/application/notas/stickyNotes.js';
 
@@ -16,6 +17,25 @@ async function login(app: ReturnType<typeof makeTestApp>['app'], email: string, 
 }
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+
+/** Baja el ZIP del conector y devuelve sus archivos como texto. */
+async function bajarConector(agent: ReturnType<typeof request.agent>, csrf: string) {
+  const res = await agent
+    .post('/app/notas/sticky/conector')
+    .type('form')
+    .send({ _csrf: csrf })
+    .buffer(true)
+    .parse((r, cb) => {
+      const trozos: Buffer[] = [];
+      r.on('data', (c: Buffer) => trozos.push(c));
+      r.on('end', () => cb(null, Buffer.concat(trozos)));
+    });
+  const crudos = unzipSync(new Uint8Array(res.body as Buffer));
+  const archivos = Object.fromEntries(Object.entries(crudos).map(([k, v]) => [k.split('/').pop()!, strFromU8(v)]));
+  const conBom = [...(crudos['conector-sticky-notes/conector.ps1'] ?? []).slice(0, 3)].join(',') === '239,187,191';
+  const ps1 = archivos['conector.ps1'] ?? '';
+  return { res, archivos, ps1, conBom, clave: /\$Clave = '([^']+)'/.exec(ps1)?.[1] ?? '' };
+}
 
 describe('🗒️ Mis notas solo para quien las prende', () => {
   it('apagado (lo normal): sin menú, sin 🗒️ ni Alt+N, sin recuadro; prendido: todo aparece', async () => {
@@ -83,12 +103,16 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
     const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
 
-    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
+    const { res: desc, archivos, ps1, conBom, clave } = await bajarConector(agent, csrf);
     expect(desc.status).toBe(200);
-    expect(desc.headers['content-disposition']).toContain('conector-sticky-notes.cmd');
-    const ps1 = Buffer.from(desc.body as Buffer).toString('utf8');
-    expect([...ps1].every((c) => c.charCodeAt(0) < 128)).toBe(true);
-    expect(ps1.startsWith('<# :')).toBe(true);
+    expect(desc.headers['content-disposition']).toContain('conector-sticky-notes.zip');
+    expect(Object.keys(archivos).sort()).toEqual(['Instalar.cmd', 'LEEME.txt', 'conector.ps1']);
+    expect(archivos['Instalar.cmd']).toContain('-ExecutionPolicy Bypass -File "%~dp0conector.ps1"');
+    expect(archivos['Instalar.cmd']).toContain('\r\n');
+    expect(conBom).toBe(true);
+    expect(ps1.replace(/^\uFEFF/, '').startsWith('# Conector')).toBe(true);
+    expect([...ps1.replace(/^\uFEFF/, '')].every((c) => c.charCodeAt(0) < 128)).toBe(true);
+    expect(ps1).not.toContain('CONECTOR_ORIGEN');
     expect((await agent.get('/app/notas')).text).toContain('falta instalarlo en tu PC');
     expect(ps1).toContain('/webhooks/sticky-notes');
     expect(ps1).toContain('\r\n');
@@ -96,7 +120,6 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     expect(ps1).toContain("'HKCU:\\Software\\Classes\\dattasoft-notas'");
     expect(ps1).toContain("'-Sincronizar -Forzar\"'");
     expect((await agent.get('/app/notas/sticky/estado')).body).toEqual({ ok: true, ultimaSync: null, resumen: null });
-    const clave = /\$Clave = '([^']+)'/.exec(ps1)![1]!;
     expect(clave.startsWith(`${ERICK.uid}.`)).toBe(true);
     const u = (await t.usuarioRepo.findByUid(ERICK.uid))!;
     expect(u.conectorSticky!.hash).not.toContain(clave.split('.')[1]);
@@ -125,8 +148,7 @@ describe('🟨 Sticky Notes → Mis notas', () => {
   it('🔌 conector con copias viejas en la carpeta: solo cuenta la base actual y lo que ya no está va a la papelera', async () => {
     const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
     const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
-    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
-    const clave = /\$Clave = '([^']+)'/.exec(Buffer.from(desc.body as Buffer).toString('utf8'))![1]!;
+    const { clave } = await bajarConector(agent, csrf);
     const api = (dbs: Uint8Array[]) =>
       request(t.app).post('/webhooks/sticky-notes').set('authorization', `Bearer ${clave}`).send({ archivos: dbs.map((d) => ({ nombre: 'n.db', base64: b64(d) })) });
 
@@ -159,9 +181,8 @@ describe('🟨 Sticky Notes → Mis notas', () => {
 
     const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
     const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
-    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
-    const clave = /\$Clave = '([^']+)'/.exec(Buffer.from(desc.body as Buffer).toString('utf8'))![1]!;
-    expect(Buffer.from(desc.body as Buffer).toString('utf8')).toContain("-wal");
+    const { clave, ps1 } = await bajarConector(agent, csrf);
+    expect(ps1).toContain("-wal");
     const api = (archivos: Uint8Array[]) =>
       request(t.app).post('/webhooks/sticky-notes').set('authorization', `Bearer ${clave}`).send({ archivos: archivos.map((d) => ({ nombre: 'n.db', base64: b64(d) })) });
 
