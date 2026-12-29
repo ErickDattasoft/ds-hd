@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "arreglo",
+    "area": "ui",
+    "texto": "las casillas de teléfono y de enlaces ya se ven como las demás en oscuro (salían grises)"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "arreglo",
     "area": "cotizaciones",
     "texto": "quien no tiene permiso de editar empresas ya no les cambia el RFC al cotizar (el RFC que escribe se queda solo en la cotización)"
   },

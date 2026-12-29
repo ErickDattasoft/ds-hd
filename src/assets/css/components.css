@@ -416,6 +416,8 @@ a.topbar__name:hover { color: var(--color-text); text-decoration: underline; }
 .field--check { flex-direction: row; align-items: center; gap: var(--space-2); }
 .field input:not([type]),
 .field input[type="time"],
+.field input[type="tel"],
+.field input[type="url"],
 .field input[type="text"],
 .field input[type="email"],
 .field input[type="password"],
