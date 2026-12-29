@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "arreglo",
+    "area": "cotizaciones",
+    "texto": "quien no tiene permiso de editar empresas ya no les cambia el RFC al cotizar (el RFC que escribe se queda solo en la cotización)"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "nuevo",
     "area": "notas",
     "texto": "pasar varias notas a ticket a la vez desde Mis notas (casilla ☑ en cada nota, «Seleccionar todas» y «🎫 Pasar a ticket»); en Captura rápida, «✕ Descartar» quita un renglón y «✕ Cancelar todo» sale sin crear tickets, sin borrar las notas"

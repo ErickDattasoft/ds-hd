@@ -169,9 +169,11 @@ export class CotizacionService {
 
   /**
    * El RFC capturado en la cotización pasa a la empresa si es distinto (como el viejo), para no
-   * tener que capturarlo dos veces.
+   * tener que capturarlo dos veces. Solo si quien cotiza puede editar empresas: si no, el RFC se
+   * queda nada más en la cotización.
    */
   private async sincronizarRfcEmpresa(actor: SessionUser, empresa: Empresa, rfc: string | null): Promise<void> {
+    if (!actor.permisos.includes('empresas:editar')) return;
     const nuevo = (rfc ?? '').trim().toUpperCase();
     if (!nuevo || nuevo === (empresa.rfc ?? '')) return;
     empresa.rfc = nuevo;

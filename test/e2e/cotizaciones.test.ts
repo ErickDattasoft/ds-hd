@@ -42,6 +42,27 @@ describe('cotizaciones', () => {
     expect(folios[1]).toMatch(/-0002$/);
   });
 
+  it('quien no puede editar empresas cotiza, pero no cambia los datos de la empresa (ni el RFC)', async () => {
+    const VENTAS = { uid: 'u-v', email: 'ventas@dattasoft.mx', password: 'ventas12345', nombre: 'Ventas', rol: 'ventas' as const };
+    const t = makeTestApp({ usuarios: [ADMIN, VENTAS] });
+    t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'ACME', rfc: 'ACM010101AA1' }));
+    const admin = await login(t.app, ADMIN.email, ADMIN.password);
+    // 🔐 Permisos por apartado: se desmarca «Empresas · Editar» y «Contactos · Editar».
+    await admin.agent.post('/app/usuarios/permisos').type('form').send({ _csrf: admin.csrf, o: ['u-v|empresas|editar', 'u-v|contactos|editar'] });
+
+    const { agent, csrf } = await login(t.app, VENTAS.email, VENTAS.password);
+    expect((await agent.get('/app/empresas/e1')).status).toBe(200);
+    expect((await agent.get('/app/empresas/e1/editar')).status).toBe(403);
+    expect((await agent.post('/app/empresas/e1').type('form').send({ _csrf: csrf, nombre: 'OTRA' })).status).toBe(403);
+    expect((await agent.get('/app/contactos/nuevo')).status).toBe(403);
+    const res = await agent.post('/app/cotizaciones').type('form').send({
+      _csrf: csrf, empresaId: 'e1', rfc: 'XXX010101XX1', concepto_descripcion: 'Licencia', concepto_cantidad: '1', concepto_precio: '100',
+    });
+    expect(res.status).toBe(302);
+    expect([...t.cotizacionRepo.items.values()][0]!.rfc).toBe('XXX010101XX1');
+    expect(t.empresaRepo.items.get('e1')).toMatchObject({ nombre: 'ACME', rfc: 'ACM010101AA1' });
+  });
+
   it('la calculadora produce un resultado y permite crear la cotización', async () => {
     const t = makeTestApp({ usuarios: [ADMIN] });
     t.empresaRepo.items.set('e1', new Empresa({ id: 'e1', nombre: 'ACME' }));

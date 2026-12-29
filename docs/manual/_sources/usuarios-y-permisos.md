@@ -55,6 +55,10 @@ que cambiaste. Los administradores tienen todo siempre, salvo la base de conocim
 la ve el propietario de la KB y ahí decide quién la ve, admins incluidos. Lo más fino (eliminar, aprobar
 cotizaciones…) sigue en *Permisos avanzados* de cada usuario.
 
+**Para que alguien no cambie datos de las empresas:** en su fila desmarca *Empresas · Editar* y
+*Contactos · Editar* y deja *Ver*. Podrá consultarlas, cotizar y facturar tickets, pero no
+modificarlas; el RFC que escriba en una cotización se queda solo en esa cotización.
+
 ## Secciones visibles
 
 En la ficha de un usuario que no es administrador aparece **👁️ Secciones visibles**, con una
