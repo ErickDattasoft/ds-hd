@@ -32,6 +32,9 @@ export interface ReenviarCorreoInput {
   /** Se pidió a propósito para el cliente (📝 «Aceptar y enviar correo»): aunque en Configuración
    * esté apagado «🆕 Ticket nuevo» para el cliente, a él sí le llega. */
   alCliente?: boolean;
+  /** El agente recibe aparte su correo «📌 Te asignaron el ticket»: no va en copia de este (salvo
+   * que sea quien hace la acción, a quien no se le manda aquel). */
+  agenteAparte?: boolean;
 }
 
 /** Caso de uso: reenviar al cliente el correo con el resumen actual del ticket. */
@@ -84,12 +87,15 @@ export class ReenviarCorreoTicketService {
     const agente = ticket.agenteAsignadoUid
       ? await this.usuarios.findByUid(ticket.agenteAsignadoUid)
       : null;
+    const aparte = input.agenteAparte && agente && agente.uid !== input.actor.uid ? agente.email.value.toLowerCase() : null;
     const dest = destinatariosTicket(
       soloEquipo ? { contactoCorreo: null, contactoNombre: null } : ticket,
-      copias,
-      copiaAgenteSiQuiere(cfg, agente?.email.value ?? input.actor.email, 'nuevo'),
+      aparte ? copias.filter((c) => c.toLowerCase() !== aparte) : copias,
+      aparte ? null : copiaAgenteSiQuiere(cfg, agente?.email.value ?? input.actor.email, 'nuevo'),
       cfg.correosNotificacion,
     );
+    // El único que lo iba a recibir era el agente, y él ya tiene su propio correo.
+    if (aparte && dest.para.length === 0) return { enviadoA: [] };
 
     const [eventos, adjuntos] = await Promise.all([
       this.tickets.listarEventos(ticket.id),

@@ -276,6 +276,7 @@ export function backofficeRoutes(container: Container): Router {
   r.get('/tickets/exportar', leerTickets, (req, res) => tickets().exportarExcel(req, res));
   r.get('/tickets/:id', leerTickets, (req, res) => tickets().detalleView(req, res));
   r.get('/tickets/:id/notas/conteo', leerTickets, (req, res) => tickets().notasConteoJson(req, res));
+  r.get('/tickets/:id/calendario.ics', leerTickets, (req, res) => tickets().calendarioIcs(req, res));
   r.get('/tickets/:id/imprimir', leerTickets, (req, res) => tickets().imprimirView(req, res));
   r.get('/tickets/:id/editar', requirePermission('tickets:editar'), (req, res) => tickets().editarForm(req, res));
   r.post('/tickets/:id/editar', requirePermission('tickets:editar'), (req, res) => tickets().editarPost(req, res));

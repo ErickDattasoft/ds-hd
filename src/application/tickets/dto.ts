@@ -79,8 +79,8 @@ export interface AsignarAgenteInput {
   agenteUid: string;
   /** Ignora el límite de capacidad del agente. */
   forzar?: boolean;
-  /** `false` = no mandar el correo «asignado a ti» (p. ej. al crear el ticket con «Enviar
-   * correo al cliente», donde el agente ya va en copia de ese correo). */
+  /** `false` = no mandar el correo «📌 Te asignaron el ticket» aquí: quien llama lo manda después
+   * con `avisar()`, cuando el ticket ya tiene todo (p. ej. su fecha programada). */
   notificar?: boolean;
 }
 

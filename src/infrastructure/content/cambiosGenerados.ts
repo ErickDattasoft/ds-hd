@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "a quien le asignan un ticket le llega su propio correo «📌 Te asignaron un ticket», con quién se lo asignó y botones para abrirlo y agregarlo a Google Calendar u Outlook / Apple (ya no va en copia del correo del cliente); la fecha y hora para atenderlo quedan a la vista junto a «Asignado a»"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "nuevo",
     "area": "empresas",
     "texto": "botón 🗑️ junto a cada contacto en la ficha de la empresa para mandarlo a la papelera; avisa si es el contacto principal"
   },

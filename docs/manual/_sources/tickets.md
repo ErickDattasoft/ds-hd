@@ -121,6 +121,13 @@ la asignación); **Cambiar estado** avanza el ciclo de vida; **Agregar nota** de
 del trabajo — marca la nota como **pública** (la ve el cliente en su portal) o **interna**
 (solo staff). Al cerrar puedes marcarlo para **facturar**.
 
+**📌 Correo al agente:** cuando alguien le asigna un ticket a otra persona (al crearlo o después),
+a esa persona le llega «📌 Te asignaron un ticket: #N», con quién se lo asignó, los datos y tres
+botones: **Abrir ticket**, **📅 Agregar a Google Calendar** y **📅 Outlook / Apple**. La cita sale
+con la **📅 Fecha para atenderlo** del ticket (junto a *Asignado a*); si no tiene, propone la
+siguiente hora hábil y se cambia antes de guardar. Es un aviso interno: el cliente no lo recibe.
+Si después cambia la fecha en el CRM, la cita ya guardada no se mueve sola.
+
 ## Adjuntos
 
 En el detalle del ticket se suben imágenes, PDF y XML (o se pega una imagen con Ctrl+V). El

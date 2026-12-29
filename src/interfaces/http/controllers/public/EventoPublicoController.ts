@@ -3,6 +3,7 @@ import type { EventoService } from '../../../../application/eventos/EventoServic
 import { ConflictError } from '../../../../core/errors/DomainError.js';
 import type { Evento } from '../../../../core/entities/Evento.js';
 import { ZONA_MEXICO } from '../../../../core/entities/value-objects/horaMexico.js';
+import { archivoIcs, linkGoogleCalendar, type CitaCalendario } from '../../../../application/shared/calendario.js';
 import { camposDeError } from '../../support/errores.js';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -16,33 +17,28 @@ const clientIp = (req: Request): string => {
 /** Duración supuesta del evento para el calendario (no se captura la hora de fin). */
 const DURACION_MS = 2 * 60 * 60 * 1000;
 
-const fechaIcs = (d: Date): string => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const escaparIcs = (t: string): string => t.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-
 /** Dónde es: el lugar (presencial) o la liga (webinar), para el calendario. */
 const ubicacion = (e: Evento): string =>
   e.tipo === 'presencial'
     ? [e.lugarNombre, e.lugarDireccion].filter(Boolean).join(', ')
     : (e.urlWebinar ?? '');
 
-/** Link de «Agregar a Google Calendar». */
-export const linkGoogleCalendar = (e: Evento): string => {
-  const p = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: e.titulo,
-    dates: `${fechaIcs(e.fechaHora)}/${fechaIcs(new Date(e.fechaHora.getTime() + DURACION_MS))}`,
-    details: e.descripcion ?? '',
-    location: ubicacion(e),
-  });
-  return `https://calendar.google.com/calendar/render?${p.toString()}`;
-};
+/** El evento como cita, para «Agregar a calendario». */
+const citaDeEvento = (e: Evento): CitaCalendario => ({
+  uid: e.id,
+  titulo: e.titulo,
+  inicio: e.fechaHora,
+  duracionMs: DURACION_MS,
+  detalle: e.descripcion ?? '',
+  lugar: ubicacion(e),
+});
 
 /** Datos que comparten la página general y la invitación personal. */
 /** Quien tiene sesión con permiso de eventos está revisando, no es el invitado. */
 const esStaff = (req: Request): boolean => Boolean(req.user?.permisos?.includes('eventos:gestionar'));
 
 const vistaContenido = (e: Evento) => ({
-  googleCalendar: linkGoogleCalendar(e),
+  googleCalendar: linkGoogleCalendar(citaDeEvento(e)),
   fechaIso: e.fechaHora.toISOString(),
 });
 
@@ -110,28 +106,9 @@ export class EventoPublicoController {
   /** Archivo .ics para agregar el evento a Outlook / Apple / cualquier calendario. */
   calendarioIcs = async (req: Request, res: Response): Promise<void> => {
     const e = await this.eventos.obtener(str(req.params.id));
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//DATTASOFT//Eventos//ES',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      `UID:${e.id}@dattasoft`,
-      `DTSTAMP:${fechaIcs(new Date())}`,
-      `DTSTART:${fechaIcs(e.fechaHora)}`,
-      `DTEND:${fechaIcs(new Date(e.fechaHora.getTime() + DURACION_MS))}`,
-      `SUMMARY:${escaparIcs(e.titulo)}`,
-      e.descripcion ? `DESCRIPTION:${escaparIcs(e.descripcion)}` : '',
-      ubicacion(e) ? `LOCATION:${escaparIcs(ubicacion(e))}` : '',
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ]
-      .filter(Boolean)
-      .join('\r\n');
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="evento.ics"');
-    res.send(ics);
+    res.send(archivoIcs(citaDeEvento(e)));
   };
 
   // ── Invitación personal (link con token) ───────────────────────────────

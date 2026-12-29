@@ -855,6 +855,7 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
           c.emailSender,
           c.webhookPublisher,
           c.logger,
+          c.config.baseUrl,
         ),
     ).singleton(),
     redactorIA: asFunction(() => new WorkersAIRedactor()).singleton(),

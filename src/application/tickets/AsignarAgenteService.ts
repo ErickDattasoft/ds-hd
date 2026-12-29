@@ -9,7 +9,10 @@ import type { IWebhookPublisher } from '../../core/ports/services/IWebhookPublis
 import type { Ticket } from '../../core/entities/Ticket.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../core/errors/DomainError.js';
 import { registrarEvento } from './efectos.js';
-import { historialActividadHtml } from './historialCorreo.js';
+import { correoAsignacion } from './avisoAsignacion.js';
+import { esEstadoFinal } from '../../core/entities/value-objects/EstadoTicket.js';
+import type { Usuario } from '../../core/entities/Usuario.js';
+import type { SessionUser } from '../shared/SessionUser.js';
 import type { AsignarAgenteInput } from './dto.js';
 
 /** Caso de uso: asignar un ticket a un agente técnico, respetando su capacidad. */
@@ -23,6 +26,7 @@ export class AsignarAgenteService {
     private readonly email: IEmailSender,
     private readonly webhooks: IWebhookPublisher,
     private readonly logger: ILogger,
+    private readonly baseUrl = '',
   ) {}
 
   async ejecutar(input: AsignarAgenteInput): Promise<Ticket> {
@@ -67,18 +71,38 @@ export class AsignarAgenteService {
       payload: { id: ticket.id, numero: ticket.numero, agenteUid: agente.uid, agenteNombre: agente.nombre },
     });
 
-    // Sin correo si se lo asignó uno mismo (ya sabe) o si quien llama lo pidió (ver `notificar`).
-    if (input.notificar !== false && agente.uid !== input.actor.uid) {
-      const historial = historialActividadHtml(await this.tickets.listarEventos(ticket.id), 'interno');
-      await this.email.enviar({
-        para: [{ email: agente.email.value, nombre: agente.nombre }],
-        asunto: `Ticket #${ticket.numero} asignado a ti`,
-        html: `<p>Se te asignó el ticket <strong>#${ticket.numero} — ${ticket.asunto}</strong> (prioridad ${ticket.prioridad}).</p>${historial}`,
-        tags: ['ticket-asignado', `ticket-${ticket.numero}`],
-      });
-    }
+    if (input.notificar !== false) await this.enviarAviso(ticket, agente, input.actor);
 
     this.logger.info('Ticket asignado', { numero: ticket.numero, agente: agente.uid, por: input.actor.uid });
     return ticket;
+  }
+
+  /**
+   * Manda al agente del ticket su correo «📌 Te asignaron el ticket» (con botones de calendario).
+   * Devuelve `false` si no tocaba: sin agente, se lo asignó uno mismo o el ticket ya está
+   * resuelto/cerrado.
+   */
+  async avisar(input: { actor: SessionUser; ticketId: string }): Promise<boolean> {
+    const ticket = await this.tickets.findById(input.ticketId);
+    if (!ticket?.agenteAsignadoUid || esEstadoFinal(ticket.estado)) return false;
+    const agente = await this.usuarios.findByUid(ticket.agenteAsignadoUid);
+    return agente ? this.enviarAviso(ticket, agente, input.actor) : false;
+  }
+
+  private async enviarAviso(ticket: Ticket, agente: Usuario, actor: SessionUser): Promise<boolean> {
+    // Sin correo si se lo asignó uno mismo: ya sabe.
+    if (agente.uid === actor.uid) return false;
+    const { asunto, html } = correoAsignacion(ticket, await this.tickets.listarEventos(ticket.id), {
+      asignadoPor: actor.nombre,
+      baseUrl: this.baseUrl,
+      ahora: this.clock.now(),
+    });
+    await this.email.enviar({
+      para: [{ email: agente.email.value, nombre: agente.nombre }],
+      asunto,
+      html,
+      tags: ['ticket-asignado', `ticket-${ticket.numero}`],
+    });
+    return true;
   }
 }

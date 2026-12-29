@@ -10,6 +10,8 @@ import type { CrearTicketService } from '../../../../application/tickets/CrearTi
 import type { ActualizarEstadoTicketService } from '../../../../application/tickets/ActualizarEstadoTicketService.js';
 import type { AsignarAgenteService } from '../../../../application/tickets/AsignarAgenteService.js';
 import { RegistrarNotaService } from '../../../../application/tickets/RegistrarNotaService.js';
+import { archivoIcs } from '../../../../application/shared/calendario.js';
+import { citaDeTicket } from '../../../../application/tickets/avisoAsignacion.js';
 import type { ReenviarCorreoTicketService } from '../../../../application/tickets/ReenviarCorreoTicketService.js';
 import type { AdjuntoTicketService } from '../../../../application/tickets/AdjuntoTicketService.js';
 import type { ActualizarGestionTicketService } from '../../../../application/tickets/ActualizarGestionTicketService.js';
@@ -355,7 +357,7 @@ export class TicketController {
             actor: req.user!,
             ticketId: ticket.id,
             agenteUid: str(b.agenteUid),
-            // El agente ya va en copia del correo del ticket nuevo (con o sin cliente): un solo correo.
+            // Su correo «📌 Te asignaron el ticket» sale abajo, ya con todo guardado.
             notificar: false,
           })
           .catch(() => {});
@@ -363,10 +365,12 @@ export class TicketController {
       await this.subirAdjuntosIniciales(req.user!, ticket.id, b.adjuntosNuevos);
       // Casilla "Enviar correo al cliente" (como en el CRM viejo): el correo con la descripción y
       // sus imágenes. Si no hay a quién mandarlo, el ticket igual queda creado.
-      // Un solo correo al crear: al cliente con copia a la lista de «Correos de notificación»
-      // (Configuración → Tickets) y al agente; sin la casilla, ese mismo correo solo al equipo.
+      // Va con copia a la lista de «Correos de notificación» (Configuración → Tickets); sin la
+      // casilla, ese mismo correo solo al equipo. El agente recibe en su lugar «📌 Te asignaron el
+      // ticket»; si ese no salió, va en copia como los demás: siempre un solo correo por persona.
+      const agenteAparte = await this.asignar.avisar({ actor: req.user!, ticketId: ticket.id }).catch(() => false);
       await this.reenviarCorreo
-        .ejecutar({ actor: req.user!, ticketId: ticket.id, esReenvio: false, soloEquipo: b.enviarCorreo !== 'on' })
+        .ejecutar({ actor: req.user!, ticketId: ticket.id, esReenvio: false, soloEquipo: b.enviarCorreo !== 'on', agenteAparte })
         .catch(() => {});
 
       res.redirect(b.guardarYNuevo === '1' ? '/app/tickets/nuevo?ok=1' : `/app/tickets/${ticket.id}`);
@@ -633,13 +637,15 @@ export class TicketController {
       if (str(b.estado) && str(b.estado) !== ticket.estado && actor.permisos.includes('tickets:cambiar_estado')) {
         await this.cambiarEstado.ejecutar({ actor, ticketId: id, nuevoEstado: str(b.estado) });
       }
+      let agenteNuevo = false;
       if (
         b.agenteUid !== undefined &&
         str(b.agenteUid) &&
         str(b.agenteUid) !== (ticket.agenteAsignadoUid ?? '') &&
         actor.permisos.includes('tickets:asignar')
       ) {
-        await this.asignar.ejecutar({ actor, ticketId: id, agenteUid: str(b.agenteUid), forzar: true });
+        await this.asignar.ejecutar({ actor, ticketId: id, agenteUid: str(b.agenteUid), forzar: true, notificar: false });
+        agenteNuevo = true;
       }
       if (esEstadoFacturacion(b.estadoFacturacion) && valorFacturacion(b.estadoFacturacion) !== ticket.facturacion.estado) {
         await this.facturar.ejecutar({ actor, ticketId: id, estado: valorFacturacion(b.estadoFacturacion) });
@@ -661,6 +667,9 @@ export class TicketController {
       }
       // 📝 «💾 Guardar y enviar correo» / «💾 Guardar sin correo» de un ticket EN REVISIÓN.
       const aceptar = str(b.aceptarRevision);
+      // El aviso al agente va hasta aquí para que lleve la fecha programada recién guardada. Con
+      // «Guardar y enviar correo» lo manda la aceptación, para que no le llegue dos veces.
+      if (agenteNuevo && !(ticket.preTicket && aceptar === 'correo')) await this.avisarAgente(actor, id);
       if (ticket.preTicket && (aceptar === 'correo' || aceptar === 'sin')) {
         res.redirect(await this.aceptarRevisionYDestino(actor, id, aceptar === 'correo'));
         return;
@@ -857,6 +866,23 @@ export class TicketController {
     return v.startsWith('/app/tickets') && !v.startsWith('//') ? v : null;
   }
 
+  /** Correo «📌 Te asignaron el ticket»; si falla no detiene lo que ya se guardó. */
+  private async avisarAgente(actor: SessionUser, ticketId: string): Promise<void> {
+    await this.asignar.avisar({ actor, ticketId }).catch((e: unknown) => {
+      console.warn('No se pudo mandar el aviso de asignación', ticketId, String(e));
+    });
+  }
+
+  /** Cita del ticket en .ics (botón «📅 Outlook / Apple» del correo de asignación). */
+  calendarioIcs = async (req: Request, res: Response): Promise<void> => {
+    const { ticket } = await this.ver.ejecutar(req.user!, str(req.params.id));
+    const ahora = this.clock.now();
+    const base = `${req.protocol}://${req.get('host') ?? ''}`;
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="ticket-${ticket.numero}.ics"`);
+    res.send(archivoIcs(citaDeTicket(ticket, base, ahora), ahora));
+  };
+
   /**
    * Acepta la revisión (y, si se pidió, primero manda el correo al cliente; si no se puede, el
    * ticket sigue en revisión). Devuelve a dónde redirigir con su aviso.
@@ -865,11 +891,12 @@ export class TicketController {
     let enviadoA: string[] = [];
     if (conCorreo) {
       try {
-        ({ enviadoA } = await this.reenviarCorreo.ejecutar({ actor, ticketId: id, esReenvio: false, alCliente: true }));
+        ({ enviadoA } = await this.reenviarCorreo.ejecutar({ actor, ticketId: id, esReenvio: false, alCliente: true, agenteAparte: true }));
       } catch (err) {
         if (!(err instanceof ValidationError)) throw err;
         return `/app/tickets/${id}?aviso=correo-sin-destinatario`;
       }
+      await this.avisarAgente(actor, id);
     }
     await this.editar.aceptarRevision({ actor, ticketId: id, conCorreo });
     return conCorreo
