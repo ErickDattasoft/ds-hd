@@ -81,6 +81,11 @@ export interface NotaPersonal {
    * con un clic) y no sale en el Dashboard.
    */
   oculta: boolean;
+  /**
+   * La mandaste tú a la papelera (no la sincronización con Sticky Notes): aunque siga en Sticky
+   * Notes, el conector no la regresa.
+   */
+  borradaAMano?: boolean;
 }
 
 const fechaDe = (v: unknown): Date | null => {
@@ -131,6 +136,7 @@ export function notaDesdeDatos(n: Record<string, unknown> | null | undefined): N
     sticky: stickyDe(n.sticky),
     descartada: n.descartada === true,
     oculta: n.oculta === true,
+    ...(n.borradaAMano === true ? { borradaAMano: true } : {}),
   };
 }
 
@@ -150,6 +156,7 @@ export function notaADatos(n: NotaPersonal): Record<string, unknown> {
     sticky: n.sticky ? { id: n.sticky.id, modificadaEn: n.sticky.modificadaEn.toISOString() } : null,
     ...(n.descartada ? { descartada: true } : {}),
     ...(n.oculta ? { oculta: true } : {}),
+    ...(n.borradaAMano && n.eliminadaEn ? { borradaAMano: true } : {}),
   };
 }
 

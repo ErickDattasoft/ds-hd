@@ -61,6 +61,8 @@ export interface ResumenSticky {
   aPapelera: number;
   /** Ya estaban igual (o las borraste aquí y no se vuelven a traer). */
   sinCambios: number;
+  /** Estaban en la papelera por error (siguen en Sticky Notes): regresaron. */
+  recuperadas?: number;
   /** Más viejas que la fecha «Traer desde» que elegiste. */
   anteriores: number;
   /** No cupieron: ya tienes el máximo de notas. */
@@ -73,10 +75,14 @@ export function textoResumenSticky(r: ResumenSticky): string {
     r.nuevas && `${r.nuevas} nueva${r.nuevas === 1 ? '' : 's'}`,
     r.actualizadas && `${r.actualizadas} actualizada${r.actualizadas === 1 ? '' : 's'}`,
     r.aPapelera && `${r.aPapelera} a la papelera`,
+    r.recuperadas && `${r.recuperadas} regresaron de la papelera`,
     r.sinEspacio && `${r.sinEspacio} no cupieron (máximo ${MAX_NOTAS} notas)`,
   ].filter(Boolean);
   return partes.length ? partes.join(', ') : 'sin cambios';
 }
+
+/** El texto de la nota sin espacios de más (para reconocer copias). */
+const claveTexto = (n: NotaPersonal): string => n.texto.trim().replace(/\s+/g, ' ');
 
 const porFijadaYFecha = (a: NotaPersonal, b: NotaPersonal): number =>
   Number(b.fijada) - Number(a.fijada) || b.actualizadaEn.getTime() - a.actualizadaEn.getTime();
@@ -105,7 +111,13 @@ export class NotasPersonalesService {
    */
   private purgar(notas: NotaPersonal[], ahora: Date): NotaPersonal[] {
     const limite = ahora.getTime() - DIAS_PAPELERA_NOTAS * 86_400_000;
+    // Copias en la papelera de una nota viva con el mismo texto: sobran (pasaba cuando Sticky
+    // Notes le cambiaba el id a una nota, o cuando una nota regresaba de la papelera).
+    const vivas = new Set(notas.filter((n) => !n.eliminadaEn && !n.descartada).map(claveTexto).filter(Boolean));
+    const sobra = (n: NotaPersonal): boolean =>
+      !!n.eliminadaEn && !n.descartada && !n.tickets.length && !n.imagenes.length && vivas.has(claveTexto(n));
     return notas.flatMap((n) => {
+      if (sobra(n)) return n.sticky ? [descartar(n)] : [];
       if (!n.eliminadaEn || n.eliminadaEn.getTime() > limite || n.descartada) return [n];
       return n.sticky ? [descartar(n)] : [];
     });
@@ -138,9 +150,11 @@ export class NotasPersonalesService {
     return {
       activas: vivas.filter((n) => !n.tickets.length),
       conTicket: vivas.filter((n) => n.tickets.length),
+      // Si la misma nota quedó dos veces en la papelera, se ve una (la más reciente).
       papelera: notas
         .filter((n) => n.eliminadaEn)
-        .sort((a, b) => b.eliminadaEn!.getTime() - a.eliminadaEn!.getTime()),
+        .sort((a, b) => b.eliminadaEn!.getTime() - a.eliminadaEn!.getTime())
+        .filter((n, i, lista) => !claveTexto(n) || lista.findIndex((x) => claveTexto(x) === claveTexto(n)) === i),
     };
   }
 
@@ -213,6 +227,7 @@ export class NotasPersonalesService {
       const nota = notas.find((n) => n.id === id);
       if (!nota || nota.eliminadaEn) return false;
       nota.eliminadaEn = ahora;
+      nota.borradaAMano = true;
       return true;
     });
     if (cambio) await this.anotar(persona, 'archivar', id, '🗑️ Mandó una nota a la papelera');
@@ -224,6 +239,7 @@ export class NotasPersonalesService {
       const n = notas.find((x) => x.id === id && !x.descartada);
       if (!n) throw new NotFoundError('La nota ya no está en la papelera');
       n.eliminadaEn = null;
+      n.borradaAMano = false;
       return { ...n };
     });
     await this.anotar(persona, 'restaurar', id, '↩ Restauró una nota de la papelera');
@@ -310,6 +326,13 @@ export class NotasPersonalesService {
           } else r.sinCambios++;
           continue;
         }
+        if (n && n.eliminadaEn && opciones.quitarAusentes && !n.descartada && !n.borradaAMano) {
+          // Sigue en Sticky Notes y no la borraste tú: la papelera fue un error (antes no se leía
+          // el -wal y las notas recientes parecían borradas). Regresa.
+          n.eliminadaEn = null;
+          vivas++;
+          r.recuperadas = (r.recuperadas ?? 0) + 1;
+        }
         if (n) {
           if (n.eliminadaEn || s.modificadaEn.getTime() <= n.sticky!.modificadaEn.getTime()) r.sinCambios++;
           else if (n.texto !== texto || n.color !== s.color) {
@@ -357,7 +380,7 @@ export class NotasPersonalesService {
           }
         }
       }
-      return { resumen: r, cambios: r.nuevas + r.actualizadas + r.aPapelera > 0 };
+      return { resumen: r, cambios: r.nuevas + r.actualizadas + r.aPapelera + (r.recuperadas ?? 0) > 0 };
     };
 
     // Ensayo sin escribir: si no hay nada que cambiar, no se gasta la escritura.

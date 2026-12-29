@@ -165,3 +165,63 @@ export function leerTablaSqlite(bytes: Uint8Array, tabla: string): ValorSqlite[]
   if (!maestro || typeof maestro[3] !== 'number') throw new SqliteInvalidoError(`El archivo no tiene la tabla «${tabla}»`);
   return renglones(l, maestro[3]);
 }
+
+/** ¿Es un archivo `-wal` de SQLite (bitácora de escritura adelantada)? */
+export function esWalSqlite(bytes: Uint8Array): boolean {
+  if (bytes.length < 32) return false;
+  const magia = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+  return magia === 0x377f0682 || magia === 0x377f0683;
+}
+
+/**
+ * Aplica el `-wal` sobre la base, como lo hace SQLite al abrirla: los cambios recientes (p. ej.
+ * las notas que se acaban de escribir en Sticky Notes) viven en el `-wal` hasta que SQLite los
+ * pasa al `.db`. Solo cuentan los marcos con la «sal» del encabezado, sumas válidas y hasta el
+ * último marco de confirmación (commit); un `-wal` vacío, viejo o de otra base se ignora.
+ */
+export function aplicarWalSqlite(db: Uint8Array, wal: Uint8Array): Uint8Array {
+  if (!esWalSqlite(wal) || db.length < 100) return db;
+  const vw = new DataView(wal.buffer, wal.byteOffset, wal.byteLength);
+  const tamPagina = vw.getUint32(8);
+  const rawDb = new DataView(db.buffer, db.byteOffset, db.byteLength).getUint16(16);
+  if (tamPagina !== (rawDb === 1 ? 65536 : rawDb)) return db;
+  const bigEndian = vw.getUint32(0) === 0x377f0683;
+  const sal1 = vw.getUint32(16);
+  const sal2 = vw.getUint32(20);
+  // Suma de verificación de SQLite: pares de enteros de 32 bits, acumulados.
+  let s0 = 0;
+  let s1 = 0;
+  const sumar = (ini: number, fin: number): void => {
+    for (let i = ini; i < fin; i += 8) {
+      s0 = (s0 + vw.getUint32(i, !bigEndian) + s1) >>> 0;
+      s1 = (s1 + vw.getUint32(i + 4, !bigEndian) + s0) >>> 0;
+    }
+  };
+  sumar(0, 24);
+  if (s0 !== vw.getUint32(24) || s1 !== vw.getUint32(28)) return db;
+  const confirmadas = new Map<number, number>(); // página → inicio de sus datos en el -wal
+  const pendientes = new Map<number, number>();
+  let paginasDb = 0;
+  for (let p = 32; p + 24 + tamPagina <= wal.length; p += 24 + tamPagina) {
+    if (vw.getUint32(p + 8) !== sal1 || vw.getUint32(p + 12) !== sal2) break;
+    sumar(p, p + 8);
+    sumar(p + 24, p + 24 + tamPagina);
+    if (s0 !== vw.getUint32(p + 16) || s1 !== vw.getUint32(p + 20)) break;
+    const pagina = vw.getUint32(p);
+    if (pagina < 1) break;
+    pendientes.set(pagina, p + 24);
+    const tamTrasCommit = vw.getUint32(p + 4);
+    if (tamTrasCommit > 0) {
+      for (const [k, v] of pendientes) confirmadas.set(k, v);
+      pendientes.clear();
+      paginasDb = tamTrasCommit;
+    }
+  }
+  if (!confirmadas.size) return db;
+  const out = new Uint8Array(paginasDb * tamPagina);
+  out.set(db.subarray(0, Math.min(db.length, out.length)));
+  for (const [pagina, ini] of confirmadas) {
+    if (pagina <= paginasDb) out.set(wal.subarray(ini, ini + tamPagina), (pagina - 1) * tamPagina);
+  }
+  return out;
+}

@@ -4,6 +4,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 /** Cambios del CRM desde que entró a producción, del más reciente al más viejo. */
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
+    "fecha": "2026-12-29",
+    "tipo": "arreglo",
+    "area": "notas",
+    "texto": "las notas recientes de Sticky Notes ya no se van solas a la papelera (el conector ahora manda también el archivo -wal, donde Sticky guarda lo más reciente); las que se fueron por error regresan solas en la siguiente sincronización y las copias repetidas en la papelera se ven una sola vez"
+  },
+  {
     "fecha": "2026-12-22",
     "tipo": "nuevo",
     "area": "notas",
@@ -1148,5 +1154,23 @@ export const CAMBIOS_CRM: CambioCRM[] = [
     "tipo": "nuevo",
     "area": "tickets",
     "texto": "conversación tipo chat y buzón 🔔 de respuestas de clientes"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "arreglo",
+    "area": "contactos",
+    "texto": "el contador del menú y del dashboard ya no cuenta los contactos de la papelera"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "🖼️ Imagen en la respuesta agrega la captura a la respuesta (ya no recarga ni borra lo escrito)"
+  },
+  {
+    "fecha": "2026-10-27",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "agente predeterminado y predeterminados del CRM viejo en el ticket nuevo"
   }
 ];

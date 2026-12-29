@@ -4,12 +4,15 @@ import type { IClock } from '../../core/ports/services/IClock.js';
 import type { Usuario } from '../../core/entities/Usuario.js';
 import { NotFoundError, UnauthorizedError, ValidationError } from '../../core/errors/DomainError.js';
 import { textoResumenSticky, type NotasPersonalesService, type ResumenSticky } from './NotasPersonalesService.js';
-import { leerNotasSticky, type NotaSticky } from './stickyNotes.js';
+import { juntarWalSticky, leerNotasSticky, type NotaSticky } from './stickyNotes.js';
 import { SqliteInvalidoError } from './lectorSqlite.js';
 
-/** Máximo de archivos y de bytes por envío (las bases de Sticky Notes pesan ~500 KB). */
-export const MAX_ARCHIVOS_STICKY = 10;
-export const MAX_BYTES_STICKY = 8 * 1024 * 1024;
+/**
+ * Máximo de archivos y de bytes por envío: las bases de Sticky Notes pesan ~500 KB y cada una
+ * puede venir con su `-wal` (hasta ~4 MB).
+ */
+export const MAX_ARCHIVOS_STICKY = 20;
+export const MAX_BYTES_STICKY = 10 * 1024 * 1024; // en base64 (+33 %) cabe en el límite de 15 MB del JSON
 
 const sha256 = (texto: string): string => createHash('sha256').update(texto).digest('hex');
 
@@ -85,7 +88,7 @@ export class ConectorStickyService {
     let sticky;
     try {
       if (soloActual) {
-        const porArchivo = archivos.map((a) => leerNotasSticky([a]));
+        const porArchivo = juntarWalSticky(archivos).map((a) => leerNotasSticky([a]));
         const ultimo = (ns: NotaSticky[]) => Math.max(0, ...ns.map((n) => n.modificadaEn.getTime()));
         sticky = porArchivo.reduce((a, b) => (ultimo(b) > ultimo(a) ? b : a));
       } else sticky = leerNotasSticky(archivos);

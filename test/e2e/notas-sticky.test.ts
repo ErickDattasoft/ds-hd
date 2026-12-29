@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { makeTestApp, cookieValor } from '../helpers/app.js';
-import { stickyDb } from '../helpers/stickyDb.js';
+import { stickyDb, stickyDbConWal } from '../helpers/stickyDb.js';
+import { leerNotasSticky } from '../../src/application/notas/stickyNotes.js';
 
 const ERICK = { uid: 'u-erick', email: 'erick@dattasoft.mx', password: 'erick12345', nombre: 'Erick', rol: 'supervisor' as const };
 const AG = { uid: 'u-ag', email: 'ag@dattasoft.mx', password: 'agente12345', nombre: 'Agente', rol: 'agente' as const };
@@ -140,4 +141,65 @@ describe('🟨 Sticky Notes → Mis notas', () => {
     expect(notas.find((n) => n.sticky?.id === 'a1')!.eliminadaEn).toBeNull();
     expect(notas.find((n) => n.sticky?.id === 'v1')!.eliminadaEn).toBeInstanceOf(Date);
   });
+
+  it('🔌 las notas recientes que siguen en el -wal se leen (antes parecían borradas y se iban a la papelera)', async () => {
+    const { db, wal } = stickyDbConWal(
+      [{ id: 'h1', parrafos: ['Hoffen 29/12/2026'], lastModified: Date.UTC(2026, 11, 29) }],
+      [
+        { id: 't1', parrafos: ['TERE CAZOLA QROO 23/12/2026'], lastModified: Date.UTC(2026, 11, 29, 18) },
+        { id: 'h1', parrafos: ['Hoffen 29/12/2026', 'SERVIDOR'], lastModified: Date.UTC(2026, 11, 29, 19) },
+      ],
+    );
+    expect(leerNotasSticky([db]).map((n) => n.id)).toEqual(['h1']);
+    const conWal = leerNotasSticky([db, wal]);
+    expect(conWal.map((n) => n.id).sort()).toEqual(['h1', 't1']);
+    expect(conWal.find((n) => n.id === 'h1')!.texto).toContain('SERVIDOR');
+    // Un -wal suelto, de otra base o dañado no rompe nada.
+    expect(leerNotasSticky([db, wal.slice(0, 40)]).map((n) => n.id)).toEqual(['h1']);
+
+    const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+    const desc = await agent.post('/app/notas/sticky/conector').type('form').send({ _csrf: csrf });
+    const clave = /\$Clave = '([^']+)'/.exec(Buffer.from(desc.body as Buffer).toString('utf8'))![1]!;
+    expect(Buffer.from(desc.body as Buffer).toString('utf8')).toContain("-wal");
+    const api = (archivos: Uint8Array[]) =>
+      request(t.app).post('/webhooks/sticky-notes').set('authorization', `Bearer ${clave}`).send({ archivos: archivos.map((d) => ({ nombre: 'n.db', base64: b64(d) })) });
+
+    // El conector viejo solo mandaba el .db: la nota t1 (ya traída antes) se fue a la papelera…
+    await api([db, wal]);
+    await api([db]);
+    const notas = () => t.notaPersonalRepo.porUid.get(ERICK.uid)!;
+    expect(notas().find((n) => n.sticky?.id === 't1')!.eliminadaEn).toBeInstanceOf(Date);
+    // …con el -wal regresa sola.
+    const r = await api([db, wal]);
+    expect(r.body).toMatchObject({ ok: true, detalle: { recuperadas: 1 } });
+    expect(notas().find((n) => n.sticky?.id === 't1')!.eliminadaEn).toBeNull();
+
+    // Si la borras tú en el CRM, no regresa aunque siga en Sticky Notes.
+    const t1 = notas().find((n) => n.sticky?.id === 't1')!;
+    await agent.post(`/app/notas/${t1.id}/eliminar`).set('x-csrf-token', csrf).set('hx-request', 'true').send({ _csrf: csrf });
+    expect(notas().find((n) => n.sticky?.id === 't1')!.eliminadaEn).toBeInstanceOf(Date);
+    await api([db, wal]);
+    expect(notas().find((n) => n.sticky?.id === 't1')!.eliminadaEn).toBeInstanceOf(Date);
+  });
+
+  it('🗑️ la misma nota repetida en la papelera se ve una vez, y sobra si ya hay una viva igual', async () => {
+    const t = makeTestApp({ usuarios: [{ ...ERICK, usarNotas: true }] });
+    const { agent, csrf } = await login(t.app, ERICK.email, ERICK.password);
+    const base = { color: 'verde' as const, fijada: false, recordarEn: null, tickets: [], imagenes: [], descartada: false, oculta: false };
+    const fecha = new Date(Date.UTC(2026, 11, 28));
+    t.notaPersonalRepo.porUid.set(ERICK.uid, [
+      { ...base, id: 'a', texto: 'TERE CAZOLA MID', creadaEn: fecha, actualizadaEn: fecha, eliminadaEn: fecha, sticky: { id: 's1', modificadaEn: fecha } },
+      { ...base, id: 'b', texto: 'TERE CAZOLA MID ', creadaEn: fecha, actualizadaEn: fecha, eliminadaEn: new Date(Date.UTC(2026, 11, 28, 5)), sticky: { id: 's2', modificadaEn: fecha } },
+      { ...base, id: 'c', texto: 'Hoffen', creadaEn: fecha, actualizadaEn: fecha, eliminadaEn: fecha, sticky: null },
+      { ...base, id: 'd', texto: 'Hoffen', creadaEn: fecha, actualizadaEn: fecha, eliminadaEn: null, sticky: null },
+    ]);
+    const html = (await agent.get('/app/notas')).text;
+    expect(html.match(/TERE CAZOLA MID/g)).toHaveLength(1);
+    expect(html.match(/Hoffen/g)).toHaveLength(1); // la de la papelera sobra: ya está viva
+    // Al guardar cualquier cosa, esa copia se quita de verdad.
+    await agent.post('/app/notas').set('x-csrf-token', csrf).send({ _csrf: csrf, texto: 'otra nota' });
+    expect(t.notaPersonalRepo.porUid.get(ERICK.uid)!.map((n) => n.id)).not.toContain('c');
+  });
 });
+

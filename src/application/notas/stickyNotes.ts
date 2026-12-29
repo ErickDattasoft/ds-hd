@@ -1,5 +1,5 @@
 import type { ColorNota } from '../../core/entities/NotaPersonal.js';
-import { leerTablaSqlite, SqliteInvalidoError } from './lectorSqlite.js';
+import { aplicarWalSqlite, esWalSqlite, leerTablaSqlite, SqliteInvalidoError } from './lectorSqlite.js';
 
 /** Una nota tal como viene de 🗒️ Sticky Notes de Windows. */
 export interface NotaSticky {
@@ -80,13 +80,27 @@ export function notaStickyDeJson(d: Record<string, unknown>): NotaSticky | null 
 }
 
 /**
+ * Junta cada `-wal` con la base que va justo antes (así los manda el conector): los cambios
+ * recientes de Sticky Notes viven en el `-wal`; sin él, las notas nuevas «no existen» y el CRM
+ * las mandaba a la papelera. Un `-wal` suelto (sin base antes) se ignora.
+ */
+export function juntarWalSticky(archivos: readonly Uint8Array[]): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  for (const a of archivos) {
+    if (!esWalSqlite(a)) out.push(a);
+    else if (out.length) out[out.length - 1] = aplicarWalSqlite(out[out.length - 1]!, a);
+  }
+  return out;
+}
+
+/**
  * Lee las notas de uno o varios archivos `notes.sdk_*.db` de Sticky Notes. La misma nota puede
  * venir en dos archivos (una por cuenta/copia): se queda la versión más reciente.
  * Lanza {@link SqliteInvalidoError} si un archivo no es de Sticky Notes.
  */
 export function leerNotasSticky(archivos: readonly Uint8Array[]): NotaSticky[] {
   const porId = new Map<string, NotaSticky>();
-  for (const bytes of archivos) {
+  for (const bytes of juntarWalSticky(archivos)) {
     let filas;
     try {
       filas = leerTablaSqlite(bytes, 'notes');

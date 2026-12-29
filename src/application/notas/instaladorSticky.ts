@@ -5,8 +5,8 @@
  *   `%LOCALAPPDATA%\DattasoftNotas`, crea una tarea programada (sin permisos de administrador) y
  *   hace la primera sincronización; la tarea lo vuelve a correr con `-Sincronizar` cada 5 minutos,
  *   sin ventanas (por medio de un .vbs).
- * - Solo manda los archivos `notes.sdk_*.db` que cambiaron desde la última vez (si nada cambió no
- *   gasta nada) y no instala nada más: PowerShell ya viene en Windows.
+ * - Solo manda los archivos `notes.sdk_*.db` (cada uno con su `-wal`, donde Sticky Notes guarda lo
+ *   más reciente) que cambiaron desde la última vez (si nada cambió no gasta nada) y no instala nada más: PowerShell ya viene en Windows.
  * - Registra el enlace `dattasoft-notas://` (en HKCU, sin administrador): el botón «🔄 Traer
  *   ahora» de Mis notas lo abre y el conector manda las notas en ese momento (`-Sincronizar -Forzar`).
  * - `-Desinstalar` quita la tarea, el enlace y la carpeta.
@@ -59,8 +59,20 @@ function Enviar([switch]$Forzar) {
   if (-not (Test-Path $Notas)) { throw "No encontre la carpeta de Sticky Notes: $Notas" }
   # Solo las bases que se usaron en los ultimos 45 dias (las viejas traen notas de hace meses).
   $limite = (Get-Date).AddDays(-45)
-  $archivos = @(Get-ChildItem -Path $Notas -Filter 'notes.sdk_*.db' | Where-Object { $_.LastWriteTime -gt $limite })
+  # Con el -wal: Windows a veces no cambia la fecha del .db hasta pasarle lo del -wal.
+  $archivos = @(Get-ChildItem -Path $Notas -Filter 'notes.sdk_*.db' | Where-Object {
+    $w = Get-Item -Path ($_.FullName + '-wal') -ErrorAction SilentlyContinue
+    ($_.Name -like '*.db') -and (($_.LastWriteTime -gt $limite) -or ($w -and $w.LastWriteTime -gt $limite))
+  })
   if ($archivos.Count -eq 0) { return 'No hay notas recientes de Sticky Notes' }
+  # Cada base va con su -wal (ahi guarda Sticky Notes lo mas reciente antes de pasarlo al .db).
+  $conWal = @()
+  foreach ($a in $archivos) {
+    $conWal += $a
+    $w = Get-Item -Path ($a.FullName + '-wal') -ErrorAction SilentlyContinue
+    if ($w -and $w.Length -gt 0) { $conWal += $w }
+  }
+  $archivos = $conWal
   $firma = ($archivos | ForEach-Object { $_.Name + '|' + $_.Length + '|' + $_.LastWriteTimeUtc.Ticks }) -join ';'
   if (-not $Forzar -and (Test-Path $Estado) -and ((Get-Content -Path $Estado -Raw).Trim() -eq $firma)) { return $null }
   $lista = @()
