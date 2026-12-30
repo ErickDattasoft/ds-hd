@@ -561,6 +561,13 @@ fieldset.field {
 /* Que se note dónde arrastrar: al pasar por un encabezado se marca su orilla. */
 .data-table th:hover .col-ajuste { border-right: 2px solid color-mix(in srgb, var(--brand) 55%, transparent); }
 
+/* Más ancha que la pantalla (la marca app.js): se recorre dentro de su recuadro, que mide a lo más
+   el alto de la ventana para tener siempre a la vista la barra de abajo y los títulos. */
+@media (min-width: 641px) {
+  .table-wrap--ancha { overflow: auto; max-height: calc(100vh - var(--topbar-h, 3.5rem) - 1.5rem); overscroll-behavior-x: contain; border-radius: var(--radius); }
+  .table-wrap--ancha > .data-table thead th { top: 0; }
+}
+
 @media (max-width: 640px) {
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   /* Con el scroll horizontal la tabla queda dentro de su propio contenedor: el encabezado

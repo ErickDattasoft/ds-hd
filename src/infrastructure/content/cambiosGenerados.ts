@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "arreglo",
+    "area": "ui",
+    "texto": "al ensanchar columnas, la tabla se recorre dentro de su recuadro con los títulos fijos; ya no se mueve la página completa ni el menú de la izquierda (en todas las listas)"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "arreglo",
     "area": "tickets",
     "texto": "la casilla «mostrar SLA» de la lista vuelve a esconder y mostrar la columna, y el SLA de un ticket programado sale corto («📅 Programado 4 ene») sin cortarse"
   },

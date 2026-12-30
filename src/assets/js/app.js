@@ -3441,16 +3441,24 @@
     var ths = tabla.tHead.rows[0].cells;
     if (tabla.style.tableLayout !== 'fixed') {
       var anchos = Array.prototype.map.call(ths, function (th) { return th.offsetWidth; });
-      Array.prototype.forEach.call(ths, function (th, i) { if (!th.style.width) th.style.width = anchos[i] + 'px'; });
+      Array.prototype.forEach.call(ths, function (th, i) { if (!th.style.width && !th.hidden) th.style.width = anchos[i] + 'px'; });
       tabla.style.tableLayout = 'fixed';
     }
     anchoTablaFijo(tabla);
   }
   function anchoTablaFijo(tabla) {
     var total = 0;
-    Array.prototype.forEach.call(tabla.tHead.rows[0].cells, function (th) { total += parseInt(th.style.width, 10) || th.offsetWidth; });
+    Array.prototype.forEach.call(tabla.tHead.rows[0].cells, function (th) {
+      if (!th.hidden) total += parseInt(th.style.width, 10) || th.offsetWidth;
+    });
     tabla.style.width = total + 'px';
     tabla.style.minWidth = '100%';
+  }
+  // Tabla más ancha que la pantalla (p. ej. al ensanchar columnas): se recorre dentro de su
+  // recuadro, no la página completa (se iba hasta el menú de la izquierda).
+  function marcarTablaAncha(tabla) {
+    var wrap = tabla.parentElement;
+    if (wrap && wrap.classList.contains('table-wrap')) wrap.classList.toggle('table-wrap--ancha', tabla.offsetWidth > wrap.offsetWidth + 1);
   }
   // Ancho para que quepa lo más largo de la columna: en los cuadros de texto cuenta lo escrito
   // (o el texto de ayuda), que scrollWidth no ve porque el cuadro lo recorta.
@@ -3499,6 +3507,12 @@
         wrap.className = 'table-wrap';
         tabla.parentNode.insertBefore(wrap, tabla);
         wrap.appendChild(tabla);
+      }
+      marcarTablaAncha(tabla);
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function () { marcarTablaAncha(tabla); });
+        ro.observe(tabla);
+        ro.observe(tabla.parentElement);
       }
       var thead = tabla.tHead;
       if (!thead || !thead.rows.length) return;
@@ -3570,9 +3584,11 @@
         h.addEventListener('click', function (e) { e.stopPropagation(); });
       });
       function guardarAnchos() {
+        var antes = estado.anchos || {};
         estado.anchos = {};
         Array.prototype.forEach.call(thead.rows[0].cells, function (c, i) {
-          estado.anchos[i] = c.offsetWidth;
+          // Una columna escondida («mostrar SLA») conserva el ancho que tenía.
+          estado.anchos[i] = c.hidden ? antes[i] : c.offsetWidth;
         });
         guarda(clave, estado);
       }
@@ -4446,6 +4462,12 @@
     Array.prototype.forEach.call(tabla.rows, function (r) {
       if (r.cells[idx]) r.cells[idx].hidden = !visible;
     });
+    // Con anchos ajustados a mano la tabla mide la suma de las columnas que se ven.
+    if (tabla.style.tableLayout === 'fixed') {
+      var th = tabla.tHead.rows[0].cells[idx];
+      if (visible && !parseInt(th.style.width, 10)) th.style.width = '150px';
+      anchoTablaFijo(tabla);
+    }
   }
   function initColumnasOpcionales() {
     document.querySelectorAll('[data-toggle-columna]').forEach(function (chk) {
