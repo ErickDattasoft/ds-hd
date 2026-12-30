@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "en la lista, prioridad y SLA van juntos en la última columna y solo se ven al marcar «mostrar prioridad y SLA»; al ensanchar columnas, la barra horizontal queda siempre a la vista"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "tickets",
     "texto": "la columna SLA ya no sale cortada en la lista; con columnas ajustadas a mano, la tabla aprovecha el espacio que sobra para que quepa completa"

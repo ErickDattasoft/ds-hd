@@ -151,6 +151,10 @@ de escribir, sin mover la página ni quitarte el cursor, así que puedes seguir 
 demás filtros (estado, prioridad, tipo, agente, facturación) se aplican al instante. Marca
 **incluir cerrados** para ver también los cerrados.
 
+Marca **mostrar prioridad y SLA** para ver esos dos datos juntos en la última columna; sin
+marcarla, la lista queda más corta. Se recuerda en tu navegador. Si ensanchas una columna y la
+tabla ya no cabe, se recorre con la **barra de abajo**, sin mover el resto de la página.
+
 ## 📊 Exportar a Excel
 
 **Exportar Excel** descarga los tickets que estás viendo, con los filtros que tengas puestos:

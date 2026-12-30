@@ -26,13 +26,12 @@
     <td>{% if vm.preTicket %}<a class="badge badge--pre badge--una-linea" href="/app/tickets/{{ vm.id }}" title="EN REVISIÓN: ábrelo, revisa la descripción y acéptalo (con o sin correo al cliente)">📝 En revisión</a> {% endif %}{{ vm.asunto }}{% if vm.respuestaSinLeer %}<br>{{ respondioBadge(vm) }}{% endif %}{% if vm.agenda %}<br>{{ agendaBadge(vm) }}{% endif %}</td>
     <td><span class="nombre-sensible">{{ vm.empresaNombre or '—' }}</span>{% if vm.empresaPorCrear %}<br><span class="badge badge--info badge--bloque" title="La empresa aún no está dada de alta: al cliente no le llega ningún correo">🆕 Sin empresa creada</span>{% endif %}{% if vm.contactoNombre %}<br><span class="muted nombre-sensible">{{ vm.contactoNombre }}</span>{% endif %}</td>
     <td>{{ vm.tipo }}{% if vm.sistema %}<br><span class="muted">{{ vm.sistema }}</span>{% endif %}</td>
-    <td><span class="{{ vm.prioridad | prioridadClase }}">{{ vm.prioridad }}</span>{% if vm.slaCorto %}<br><span class="badge badge--sm {{ 'badge--danger' if vm.slaEstado == 'vencido' else ('badge--warning' if vm.slaEstado == 'por-vencer' else 'badge--ok') }}" title="{{ vm.slaTexto }}">{{ vm.slaCorto }}</span>{% endif %}</td>
     <td><span class="{{ vm.estado | estadoClase }}">{{ vm.estado }}</span></td>
     <td>{{ facturacionBadge(vm) }}</td>
     <td>{{ vm.agenteAsignadoNombre or 'Sin asignar' }}</td>
     <td data-sort-value="{{ vm.abiertoEnIso }}">{{ vm.abiertoEnIso | fecha }}</td>
     <td><span class="distribuidor-tag distribuidor-tag--{{ 'propio' if vm.distribuidor == 'DATTASOFT' else 'otro' }}">{{ vm.distribuidor }}</span></td>
-    <td>{% if vm.slaPorEmpezar %}<span class="badge badge--ok badge--una-linea" title="{{ vm.slaTexto }}">{{ vm.slaCorto }}</span>{% else %}{{ slaBadge(vm) }}{% endif %}</td>
+    <td><span class="{{ vm.prioridad | prioridadClase }}">{{ vm.prioridad }}</span>{% if vm.slaCorto %}<br><span class="badge badge--sm {{ 'badge--danger' if vm.slaEstado == 'vencido' else ('badge--warning' if vm.slaEstado == 'por-vencer' else 'badge--ok') }}" title="{{ vm.slaTexto }}">{{ vm.slaCorto }}</span>{% endif %}</td>
     <td class="col-acciones" data-no-ordenar>
       {# Un solo botón ⋯ que despliega Ver / Editar / Papelera (antes eran 3 botones y no cabían). #}
       <details class="acciones-menu" data-acciones-menu>
@@ -167,15 +166,15 @@
   <table class="data-table tabla-tickets">
     <thead>
       <tr>
-        <th>#</th><th>Asunto</th><th>Empresa</th><th>Tipo</th><th>Prioridad</th><th>Estado</th>
-        <th>Facturación</th><th>Agente</th><th>Creado</th><th title="Distribuidor">Distrib.</th><th>SLA</th><th data-no-ordenar class="col-acciones"></th>
+        <th>#</th><th>Asunto</th><th>Empresa</th><th>Tipo</th><th>Estado</th>
+        <th>Facturación</th><th>Agente</th><th>Creado</th><th title="Distribuidor">Distrib.</th><th>Prioridad / SLA</th><th data-no-ordenar class="col-acciones"></th>
       </tr>
     </thead>
     {# `preload` al presionar el clic sobre una fila se va cargando su detalle (no al pasar el mouse: cuota de Firestore), para que
        el click abra al instante. Requiere el `Cache-Control` corto de `detalleView`. #}
     <tbody preload="mousedown">
       {% for vm in tickets %}{{ filaTicket(vm, csrfToken, puedeEliminar, puedeEditar, ultimoFolio) }}{% else %}
-        <tr><td colspan="12" class="muted">📭 No hay tickets que mostrar.</td></tr>
+        <tr><td colspan="11" class="muted">📭 No hay tickets que mostrar.</td></tr>
       {% endfor %}
     </tbody>
   </table>

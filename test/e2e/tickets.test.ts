@@ -49,6 +49,22 @@ describe('flujo de tickets', () => {
     expect(t.emailSender.enviados.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('lista: prioridad y SLA van juntos en la última columna, con su casilla para mostrarlos', async () => {
+    const t = makeTestApp({ usuarios: [SUP] });
+    const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
+    await agent.post('/app/tickets').type('form').send({
+      _csrf: csrf, asunto: 'No imprime facturas', descripcion: 'La impresora fiscal no responde', tipo: 'Soporte Técnico', prioridad: 'Alta',
+    });
+    const html = (await agent.get('/app/tickets')).text;
+    const tabla = html.slice(html.indexOf('tabla-tickets'));
+    const titulos = [...tabla.slice(0, tabla.indexOf('</thead>')).matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+    expect(titulos.slice(-2)).toEqual(['Prioridad / SLA', '']);
+    // La casilla busca la columna por su título: deben decir lo mismo.
+    expect(html).toContain('data-toggle-columna="Prioridad / SLA"');
+    const fila = tabla.slice(tabla.indexOf('<tbody'), tabla.indexOf('</tbody>'));
+    expect(fila.match(/<td/g)).toHaveLength(titulos.length);
+  });
+
   it('⋮ de un mensaje: el autor lo edita y lo elimina; otro agente no puede', async () => {
     const t = makeTestApp({ usuarios: [SUP, AG] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);

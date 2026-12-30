@@ -3458,8 +3458,18 @@
   // recuadro, no la página completa (se iba hasta el menú de la izquierda).
   function marcarTablaAncha(tabla) {
     var wrap = tabla.parentElement;
-    if (wrap && wrap.classList.contains('table-wrap')) wrap.classList.toggle('table-wrap--ancha', tabla.offsetWidth > wrap.offsetWidth + 1);
+    if (!wrap || !wrap.classList.contains('table-wrap')) return;
+    var ancha = tabla.offsetWidth > wrap.offsetWidth + 1;
+    wrap.classList.toggle('table-wrap--ancha', ancha);
+    // El recuadro termina donde termina la ventana: así la barra horizontal queda a la vista sin
+    // bajar la página. Si la tabla empieza muy abajo, se usa el alto normal (el del CSS).
+    var libre = window.innerHeight - (wrap.getBoundingClientRect().top + window.scrollY) - 12;
+    if (ancha && libre >= 240) wrap.style.setProperty('--alto-tabla', Math.floor(libre) + 'px');
+    else wrap.style.removeProperty('--alto-tabla');
   }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.table-wrap > table.data-table').forEach(marcarTablaAncha);
+  });
   // Ancho para que quepa lo más largo de la columna: en los cuadros de texto cuenta lo escrito
   // (o el texto de ayuda), que scrollWidth no ve porque el cuadro lo recorta.
   var lienzoMedir;
@@ -3514,7 +3524,7 @@
     if (exceso <= 0) return;
     var sobra = [], cede = [];
     ths.forEach(function (th, i) {
-      if (th.hidden || th.classList.contains('col-acciones')) return;
+      if (th.hidden) return;
       var w = ancho(th), justo = anchoAlContenido(tabla, i);
       if (w > justo) sobra.push({ th: th, w: w, extra: w - justo });
       else if (w > 160) cede.push({ th: th, w: w, extra: w - 160 });

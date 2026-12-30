@@ -67,7 +67,7 @@
       {% for f in estadosFacturacion %}<option value="{{ f.valor }}" {{ 'selected' if filtro.facturacion == f.valor }}>{{ f.etiqueta }}</option>{% endfor %}
     </select>
     <label class="field--check"><input type="checkbox" name="abiertos" value="0" {{ 'checked' if filtro.abiertos == '0' or filtro.f != '1' }} /> incluir cerrados</label>
-    <label class="field--check"><input type="checkbox" data-toggle-columna="SLA" /> mostrar SLA</label>
+    <label class="field--check"><input type="checkbox" data-toggle-columna="Prioridad / SLA" /> mostrar prioridad y SLA</label>
     <button class="btn btn--sm" type="submit">Filtrar</button>
     <button class="btn btn--sm btn--ghost" type="button" data-descargar="/app/tickets/exportar">Exportar Excel</button>
   </form>
