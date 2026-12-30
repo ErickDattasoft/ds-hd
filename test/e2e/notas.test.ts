@@ -149,7 +149,7 @@ describe('🗒️ Mis notas', () => {
     expect((await agent.get('/app')).text).toContain('COSA PERSONAL');
   });
 
-  it('👤 personal: no cuenta como pendiente de ticket ni pasa aunque venga entre las elegidas', async () => {
+  it('👤 personal: sale en el Dashboard sin 🎫 y sin contar como pendiente, y no pasa a ticket aunque venga entre las elegidas', async () => {
     const t = makeTestApp({ usuarios: [SUP] });
     const { agent, csrf } = await login(t.app, SUP.email, SUP.password);
     const post = (body: object) => agent.post('/app/notas').set('x-csrf-token', csrf).send(body);
@@ -166,8 +166,14 @@ describe('🗒️ Mis notas', () => {
 
     expect((await agent.get('/app/notas')).text).toMatch(/nota--personal"/);
     const dash = await agent.get('/app');
-    expect(dash.text).toContain('2 por pasar a ticket');
-    expect(dash.text).not.toContain('COMPRAR LECHE');
+    expect(dash.text).toContain('2 por pasar a ticket · 👤 1 personal<');
+    expect(dash.text).toContain('COMPRAR LECHE');
+    expect(dash.text).toContain('class="notas-dash__personal"');
+    expect(dash.text).not.toContain(`data-notas-dash-ticket data-id="${a}"`);
+    expect(dash.text).toContain(`data-notas-dash-ticket data-id="${b}"`);
+    await post({ id: a, oculta: true }); // 🙈 oculta: esa sí se queda fuera
+    expect((await agent.get('/app')).text).not.toContain('COMPRAR LECHE');
+    await post({ id: a, oculta: false });
 
     const rev = await agent.post('/app/tickets/captura').type('form').send({ _csrf: csrf, texto: '', notaId: `${a},${b},${c}` });
     expect(rev.text).toContain('Revisar timbrado');
@@ -175,7 +181,7 @@ describe('🗒️ Mis notas', () => {
     expect(rev.text).not.toContain('COMPRAR LECHE');
 
     await post({ id: a, personal: false });
-    expect((await agent.get('/app')).text).toContain('COMPRAR LECHE');
+    expect((await agent.get('/app')).text).toContain('3 por pasar a ticket');
   });
 
   it('🎫 la nota que pasa por Captura rápida queda marcada con su ticket y se aparta', async () => {

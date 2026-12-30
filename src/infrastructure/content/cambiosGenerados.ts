@@ -6,6 +6,18 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "nuevo",
+    "area": "notas",
+    "texto": "las notas «👤 Personal» también se ven en el recuadro del Dashboard, al final, sin botón 🎫 Ticket y sin contar como «por pasar a ticket» (las 🙈 ocultas siguen sin salir)"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "nuevo",
+    "area": "tickets",
+    "texto": "el SLA de un ticket con fecha programada empieza a contar desde esa fecha y hora (mientras llega dice «📅 Programado 4 ene» y no sale vencido); sin fecha, cuenta desde que se creó"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "nuevo",
     "area": "tickets",
     "texto": "botón «📌 Mandar aviso al agente» en el ticket (le manda solo a él el correo con los botones de calendario, aunque seas tú mismo); el calendario usa siempre la fecha y hora del ticket, aunque ya hayan pasado"
   },

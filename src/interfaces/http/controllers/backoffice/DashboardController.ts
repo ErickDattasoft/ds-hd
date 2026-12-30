@@ -51,6 +51,7 @@ export class DashboardController {
     const recordatorios = vivas
       .filter((n) => n.recordarEn && n.recordarEn <= hoy)
       .sort((a, b) => a.recordarEn!.localeCompare(b.recordarEn!));
+    const visibles = misNotas ? misNotas.activas.filter((n) => !n.oculta) : [];
     res.render('pages/backoffice/dashboard', {
       titulo: 'Dashboard',
       m,
@@ -68,11 +69,16 @@ export class DashboardController {
         dia: diaCorto(n.recordarEn!),
       })),
       // Pendientes de pasar a ticket (sin ticket todavía): 📌 fijadas primero, luego las más nuevas.
-      // Las 🙈 ocultas y las 👤 personales no salen aquí (no son pendientes de ticket).
+      // Las 👤 personales salen después, sin 🎫 y sin contar como pendientes; las 🙈 ocultas no salen.
       notasDash: misNotas
         ? {
-            total: misNotas.activas.filter((n) => !n.oculta && !n.personal).length,
-            lista: misNotas.activas.filter((n) => !n.oculta && !n.personal).slice(0, 12).map((n) => ({
+            total: visibles.filter((n) => !n.personal).length,
+            personales: visibles.filter((n) => n.personal).length,
+            lista: [
+              ...visibles.filter((n) => !n.personal).slice(0, 12),
+              ...visibles.filter((n) => n.personal).slice(0, 12),
+            ].map((n) => ({
+              personal: n.personal === true,
               id: n.id,
               color: n.color,
               fijada: n.fijada,

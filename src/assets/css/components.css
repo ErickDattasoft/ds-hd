@@ -2457,6 +2457,7 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .notas-dash__cuando { font-size: .72rem; opacity: .7; margin-top: auto; }
 .notas-dash__ticket { margin: 0 .5rem .45rem auto; background: color-mix(in srgb, var(--n-band) 35%, transparent); color: inherit; border: 1px solid color-mix(in srgb, var(--n-text) 20%, transparent); }
 .notas-dash__ticket:hover { background: var(--n-band); color: #111; }
+.notas-dash__personal { margin: 0 .6rem .55rem auto; font-size: .78rem; font-weight: 600; opacity: .85; }
 .notas-dash__mas { margin: .4rem 0 0; }
 /* Al abrir una nota desde el Dashboard (#nota-…) se resalta. */
 .nota:target { outline: 3px solid var(--n-band); box-shadow: var(--shadow-lg, var(--shadow)); }

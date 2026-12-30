@@ -88,7 +88,7 @@
   {% if notasDash %}
   <section class="card notas-dash" data-notas-dash aria-labelledby="notas-dash-titulo">
     <div class="notas-dash__cab">
-      <h2 id="notas-dash-titulo">🗒️ Mis notas <span class="muted">— {{ notasDash.total }} por pasar a ticket</span></h2>
+      <h2 id="notas-dash-titulo">🗒️ Mis notas <span class="muted">— {{ notasDash.total }} por pasar a ticket{% if notasDash.personales %} · 👤 {{ notasDash.personales }} personal{{ 'es' if notasDash.personales != 1 }}{% endif %}</span></h2>
       <div class="page-head__actions">
         <button type="button" class="btn btn--sm btn--ghost" data-nota-rapida-abrir title="Nota rápida (Alt+N)">＋ Nota</button>
         <a class="btn btn--sm btn--secondary" href="/app/notas">Ver todas</a>
@@ -105,12 +105,13 @@
             {% if n.resto %}<span class="notas-dash__resto sensible">{{ n.resto }}</span>{% endif %}
             <small class="notas-dash__cuando">{{ n.cuando }}{% if n.sticky %} · 🟨 Sticky Notes{% endif %}</small>
           </a>
+          {% if n.personal %}<span class="notas-dash__personal" title="Nota personal: no se pasa a ticket">👤 Personal</span>{% else %}
           <button type="button" class="btn btn--sm notas-dash__ticket" data-notas-dash-ticket data-id="{{ n.id }}" data-texto="{{ n.texto }}"
-                  title="Pasar esta nota a ⚡ Captura rápida para volverla ticket">🎫 Ticket</button>
+                  title="Pasar esta nota a ⚡ Captura rápida para volverla ticket">🎫 Ticket</button>{% endif %}
         </div>
       {% endfor %}
     </div>
-    {% if notasDash.total > notasDash.lista.length %}<p class="muted notas-dash__mas"><a href="/app/notas">y {{ notasDash.total - notasDash.lista.length }} más…</a></p>{% endif %}
+    {% if notasDash.total + notasDash.personales > notasDash.lista.length %}<p class="muted notas-dash__mas"><a href="/app/notas">y {{ notasDash.total + notasDash.personales - notasDash.lista.length }} más…</a></p>{% endif %}
     {% else %}
       <p class="muted">No tienes notas pendientes 🎉. Lo que escribas en Sticky Notes (con el conector) o con <kbd>Alt</kbd>+<kbd>N</kbd> sale aquí.</p>
     {% endif %}

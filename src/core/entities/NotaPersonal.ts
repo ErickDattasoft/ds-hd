@@ -83,7 +83,7 @@ export interface NotaPersonal {
   oculta: boolean;
   /**
    * 👤 Personal: nunca se vuelve ticket. No la marca «Seleccionar todas» ni cuenta como «por pasar
-   * a ticket» en el Dashboard.
+   * a ticket» en el Dashboard (ahí sale al final, sin botón 🎫).
    */
   personal?: boolean;
   /**

@@ -24,7 +24,7 @@
       {% if n.tickets and n.tickets.length %}
         <p class="nota__tickets">{% for t in n.tickets %}<a href="/app/tickets/{{ t.id }}" title="Ticket creado con esta nota">🎫 #{{ t.numero }}</a>{% endfor %}</p>
       {% else %}
-        <label class="nota__personal" title="Márcala si no es para ticket: «Seleccionar todas» no la toma y no sale en el Dashboard"><input type="checkbox" data-nota-personal autocomplete="off" {{ 'checked' if n.personal }} /> <span>👤 Personal</span></label>
+        <label class="nota__personal" title="Márcala si no es para ticket: «Seleccionar todas» no la toma y en el Dashboard sale sin 🎫 Ticket"><input type="checkbox" data-nota-personal autocomplete="off" {{ 'checked' if n.personal }} /> <span>👤 Personal</span></label>
       {% endif %}
       <footer class="nota__pie">
         <span class="nota__colores">
@@ -53,7 +53,7 @@
         <details class="notas__ayuda">
           <summary class="btn btn--ghost" title="Cómo funciona" aria-label="Cómo funciona">❔</summary>
           <div class="card notas__ayuda-caja"><p>Tu borrador personal, como Sticky Notes: solo tú ves tus notas y se guardan solas mientras escribes.
-      <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>👤 Personal</strong> es para las que no van a ser ticket (no se seleccionan ni salen en el Dashboard), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
+      <strong>📌</strong> la fija arriba, <strong>🙈</strong> la oculta (sale tapada y no aparece en el Dashboard; clic encima para verla), <strong>👤 Personal</strong> es para las que no van a ser ticket (no se seleccionan y en el Dashboard salen sin 🎫 Ticket), <strong>🖼</strong> (o Ctrl+V) le pega imágenes, <strong>⏰</strong> te la recuerda en el Dashboard ese día y <strong>🎫 Ticket</strong>
       la pasa a ⚡ Captura rápida; para varias, márcalas ☑ y dale <strong>🎫 Pasar a ticket</strong>. Desde cualquier pantalla, <kbd>Alt</kbd>+<kbd>N</kbd> abre una nota rápida.</p></div>
         </details>
       </div>
