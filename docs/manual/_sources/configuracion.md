@@ -8,6 +8,10 @@ orden: 130
 `/app/configuracion` reúne los catálogos y parámetros del sistema, repartidos en subpáginas
 con botones arriba para saltar entre ellas.
 
+En el menú de la izquierda, Configuración sale cerrada: se abre sola cuando entras a ella, o con
+la flechita **▸** para ver sus apartados sin entrar (se recuerda en tu navegador). Al cambiar de
+apartado, el menú se queda en la posición donde lo dejaste.
+
 ![Configuración de tickets](../screenshots/configuracion-tickets.png)
 
 ## 🎫 Tickets
