@@ -4436,7 +4436,8 @@
   function indiceColumna(tabla, nombre) {
     var ths = tabla.tHead ? tabla.tHead.rows[0].cells : [];
     for (var i = 0; i < ths.length; i++) {
-      if (ths[i].textContent.trim().toLowerCase() === nombre.toLowerCase()) return i;
+      // Sin la flechita de ordenar (⇅ ▲ ▼), que se agrega dentro del mismo encabezado.
+      if (ths[i].textContent.replace(/[⇅▲▼]/g, '').trim().toLowerCase() === nombre.toLowerCase()) return i;
     }
     return -1;
   }

@@ -32,7 +32,7 @@
     <td>{{ vm.agenteAsignadoNombre or 'Sin asignar' }}</td>
     <td data-sort-value="{{ vm.abiertoEnIso }}">{{ vm.abiertoEnIso | fecha }}</td>
     <td><span class="distribuidor-tag distribuidor-tag--{{ 'propio' if vm.distribuidor == 'DATTASOFT' else 'otro' }}">{{ vm.distribuidor }}</span></td>
-    <td>{{ slaBadge(vm) }}</td>
+    <td>{% if vm.slaPorEmpezar %}<span class="badge badge--ok badge--una-linea" title="{{ vm.slaTexto }}">{{ vm.slaCorto }}</span>{% else %}{{ slaBadge(vm) }}{% endif %}</td>
     <td class="col-acciones" data-no-ordenar>
       {# Un solo botón ⋯ que despliega Ver / Editar / Papelera (antes eran 3 botones y no cabían). #}
       <details class="acciones-menu" data-acciones-menu>

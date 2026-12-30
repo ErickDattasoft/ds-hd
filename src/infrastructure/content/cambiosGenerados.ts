@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "la casilla «mostrar SLA» de la lista vuelve a esconder y mostrar la columna, y el SLA de un ticket programado sale corto («📅 Programado 4 ene») sin cortarse"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "nuevo",
     "area": "notas",
     "texto": "las notas «👤 Personal» también se ven en el recuadro del Dashboard, al final, sin botón 🎫 Ticket y sin contar como «por pasar a ticket» (las 🙈 ocultas siguen sin salir)"
