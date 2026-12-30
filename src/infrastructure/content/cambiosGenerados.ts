@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "arreglo",
+    "area": "tickets",
+    "texto": "la columna SLA ya no sale cortada en la lista; con columnas ajustadas a mano, la tabla aprovecha el espacio que sobra para que quepa completa"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "nuevo",
     "area": "dashboard",
     "texto": "«👤 Mis tickets» sale hasta arriba, con los tickets que tienes asignados (los más nuevos primero), su empresa, su fecha programada 📅 y si ya están vencidos"

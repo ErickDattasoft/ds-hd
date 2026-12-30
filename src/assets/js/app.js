@@ -3467,6 +3467,7 @@
     lienzoMedir = lienzoMedir || document.createElement('canvas');
     var ctx = lienzoMedir.getContext('2d');
     var max = 0;
+    var copias = []; // se miden todas juntas al final (una sola vez, sin recalcular por renglón)
     Array.prototype.forEach.call(tabla.rows, function (tr) {
       if (tr.hidden || tr.style.display === 'none') return;
       var celda = tr.cells[i];
@@ -3487,13 +3488,52 @@
         copia.className = celda.className;
         copia.innerHTML = celda.innerHTML;
         Array.prototype.forEach.call(copia.querySelectorAll('.col-ajuste'), function (x) { x.remove(); });
-        celda.appendChild(copia);
-        ancho = copia.getBoundingClientRect().width + relleno;
-        copia.remove();
+        copias.push({ celda: celda, copia: copia, relleno: relleno });
+        return;
       }
       if (ancho > max) max = ancho;
     });
+    copias.forEach(function (c) { c.celda.appendChild(c.copia); });
+    copias.forEach(function (c) { max = Math.max(max, c.copia.getBoundingClientRect().width + c.relleno); });
+    copias.forEach(function (c) { c.copia.remove(); });
     return Math.max(48, Math.ceil(max));
+  }
+
+  // Con anchos ajustados a mano, si la tabla se pasa del recuadro se le quita a las columnas el
+  // espacio que les sobra (nunca lo que ocupa su texto) para que quepa completa. Si solo falta un
+  // poco, también ceden las de texto largo, que se parten en renglones. Si aun así no cabe, se
+  // respeta lo que ensanchó el usuario y la tabla se recorre dentro de su recuadro.
+  function acomodarTabla(tabla) {
+    var wrap = tabla.parentElement;
+    if (tabla.style.tableLayout !== 'fixed' || !wrap || !wrap.offsetWidth || !tabla.tHead) return;
+    var ths = Array.prototype.slice.call(tabla.tHead.rows[0].cells);
+    var ancho = function (th) { return parseInt(th.style.width, 10) || th.offsetWidth; };
+    var exceso = -wrap.clientWidth;
+    if (wrap.classList.contains('table-wrap--ancha')) exceso = -wrap.offsetWidth;
+    ths.forEach(function (th) { if (!th.hidden) exceso += ancho(th); });
+    if (exceso <= 0) return;
+    var sobra = [], cede = [];
+    ths.forEach(function (th, i) {
+      if (th.hidden || th.classList.contains('col-acciones')) return;
+      var w = ancho(th), justo = anchoAlContenido(tabla, i);
+      if (w > justo) sobra.push({ th: th, w: w, extra: w - justo });
+      else if (w > 160) cede.push({ th: th, w: w, extra: w - 160 });
+    });
+    function quitar(lista, cuanto) {
+      var total = lista.reduce(function (a, c) { return a + c.extra; }, 0);
+      if (!total) return 0;
+      var parte = Math.min(1, cuanto / total), quitado = 0;
+      lista.forEach(function (c) {
+        var q = Math.min(c.extra, Math.ceil(c.extra * parte));
+        c.th.style.width = (c.w - q) + 'px';
+        quitado += q;
+      });
+      return quitado;
+    }
+    var falta = exceso - quitar(sobra, exceso);
+    if (falta > 0 && falta <= 150) quitar(cede, falta);
+    anchoTablaFijo(tabla);
+    marcarTablaAncha(tabla);
   }
 
   function initTablas(scope) {
@@ -4465,8 +4505,10 @@
     // Con anchos ajustados a mano la tabla mide la suma de las columnas que se ven.
     if (tabla.style.tableLayout === 'fixed') {
       var th = tabla.tHead.rows[0].cells[idx];
-      if (visible && !parseInt(th.style.width, 10)) th.style.width = '150px';
+      // Que siempre quepa lo que dice (el SLA salía cortado: «Pr…», «Resue…»).
+      if (visible) th.style.width = Math.max(parseInt(th.style.width, 10) || 0, anchoAlContenido(tabla, idx)) + 'px';
       anchoTablaFijo(tabla);
+      acomodarTabla(tabla);
     }
   }
   function initColumnasOpcionales() {
