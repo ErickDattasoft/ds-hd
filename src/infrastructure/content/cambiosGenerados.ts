@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "nuevo",
+    "area": "dashboard",
+    "texto": "«👤 Mis tickets» sale hasta arriba, con los tickets que tienes asignados (los más nuevos primero), su empresa, su fecha programada 📅 y si ya están vencidos"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "ui",
     "texto": "al ensanchar columnas, la tabla se recorre dentro de su recuadro con los títulos fijos; ya no se mueve la página completa ni el menú de la izquierda (en todas las listas)"

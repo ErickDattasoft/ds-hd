@@ -106,7 +106,7 @@ export interface Metricas {
     mios: {
       total: number;
       vencidos: number;
-      lista: { id: string; numero: number; asunto: string; empresa: string | null; estado: string; vencido: boolean; dias: number }[];
+      lista: { id: string; numero: number; asunto: string; empresa: string | null; estado: string; vencido: boolean; dias: number; programado: Date | null }[];
     };
   };
   /** Total de contactos activos; `null` si no hay repositorio o permiso. */
@@ -413,13 +413,24 @@ export class ObtenerMetricasService {
   }
 }
 
-/** «👤 Mis tickets»: los abiertos asignados a `uid`; primero los vencidos, luego los más viejos (máx. 6). */
+/** Cuántos tickets asignados caben en el recuadro de arriba del Dashboard. */
+const MAX_MIS_TICKETS = 12;
+
+/** «👤 Mis tickets»: los abiertos asignados a `uid`, los más nuevos primero (así el recién asignado siempre sale). */
 function misTickets(abiertos: Ticket[], uid: string, ahora: Date): Metricas['tickets']['mios'] {
   const mios = abiertos.filter((t) => t.agenteAsignadoUid === uid && !esEstadoFinal(t.estado));
-  const lista = mios
-    .map((t) => ({ t, vencido: t.estaVencido(ahora), dias: Math.floor((ahora.getTime() - t.abiertoEn.getTime()) / 86_400_000) }))
-    .sort((a, b) => Number(b.vencido) - Number(a.vencido) || b.dias - a.dias)
-    .slice(0, 6)
-    .map(({ t, vencido, dias }) => ({ id: t.id, numero: t.numero, asunto: t.asunto, empresa: t.empresaNombre ?? null, estado: t.estado, vencido, dias }));
+  const lista = [...mios]
+    .sort((a, b) => b.numero - a.numero)
+    .slice(0, MAX_MIS_TICKETS)
+    .map((t) => ({
+      id: t.id,
+      numero: t.numero,
+      asunto: t.asunto,
+      empresa: t.empresaNombre ?? null,
+      estado: t.estado,
+      vencido: t.estaVencido(ahora),
+      dias: Math.max(0, Math.floor((ahora.getTime() - t.abiertoEn.getTime()) / 86_400_000)),
+      programado: t.fechaHoraProgramada,
+    }));
   return { total: mios.length, vencidos: mios.filter((t) => t.estaVencido(ahora)).length, lista };
 }

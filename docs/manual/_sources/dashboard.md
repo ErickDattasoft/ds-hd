@@ -12,6 +12,9 @@ tu rol puede ver (un agente solo ve lo suyo; admin/supervisor/lectura ven el glo
 
 ## Qué muestra
 
+- **👤 Mis tickets**: hasta arriba, los tickets abiertos que tienes asignados, los más nuevos
+  primero (hasta 12; en el celular, 5), con su empresa, su fecha programada 📅 y si ya están vencidos. Un clic abre
+  el ticket; «Ver todos» lleva a *Mis asignados*.
 - **Tickets**: abiertos, pendientes, resueltos en el periodo, y los que están por vencer o
   vencidos de SLA.
 - **Cotizaciones**: cuántas están en borrador, enviadas y aprobadas.

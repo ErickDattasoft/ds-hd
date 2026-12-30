@@ -162,12 +162,34 @@ describe('dashboard — tarjetas de soporte', () => {
     });
     const { agent } = await login(t.app, ADMIN.email, ADMIN.password);
     const dash = (await agent.get('/app')).text;
-    const resp = dash.slice(dash.indexOf('💬 Respuestas sin leer'), dash.indexOf('👤 Mis tickets'));
+    const resp = dash.slice(dash.indexOf('💬 Respuestas sin leer'));
     expect(resp).toContain('#101');
     expect(resp).toContain('Ya lo revisé y sigue igual');
-    const mios = dash.slice(dash.indexOf('👤 Mis tickets'), dash.indexOf('Próximos eventos'));
+    const mios = dash.slice(dash.indexOf('👤 Mis tickets'), dash.indexOf('Ver todos') + 2500);
     expect(mios).toContain('Kardex no cuadra');
     expect(mios).not.toContain('Timbrado de nómina');
+  });
+
+  it('«👤 Mis tickets»: el recién asignado sale primero aunque haya muchos viejos, y con su fecha programada', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN] });
+    for (let i = 1; i <= 14; i++) {
+      const tk = Ticket.crear({
+        id: `t${i}`, numero: 200 + i, asunto: `Asunto ${i}.`, descripcion: 'descripción del problema', tipo: 'General', prioridad: 'Media',
+        estadoInicial: 'Abierto', canal: 'interno', ahora: new Date(Date.now() - (20 - i) * 86_400_000),
+      });
+      if (i === 14) tk.programarAtencion({ fecha: '2027-01-04', hora: '10:00', recordatorioWhatsapp: false } as never, new Date());
+      tk.asignar(ADMIN.uid, 'Admin', new Date());
+      t.ticketStore.tickets.set(tk.id, tk);
+    }
+    const { agent } = await login(t.app, ADMIN.email, ADMIN.password);
+    const dash = (await agent.get('/app')).text;
+    const mios = dash.slice(dash.indexOf('mis-tickets-titulo'), dash.indexOf('</section>', dash.indexOf('mis-tickets-titulo')));
+    expect(mios).toContain('14 asignados a mí');
+    expect(mios.indexOf('#214')).toBeGreaterThan(0);
+    expect(mios.indexOf('#214')).toBeLessThan(mios.indexOf('#213'));
+    expect(mios).toContain('mis-tickets__fecha');
+    expect(mios).not.toContain('#202');
+    expect(mios).toContain('y 2 más…');
   });
 });
 

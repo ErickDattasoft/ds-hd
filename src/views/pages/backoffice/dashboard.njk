@@ -84,6 +84,31 @@
     </div>
   </div>
 
+  {# 👤 Mis tickets: los abiertos asignados a quien entra, hasta arriba para que no se le pasen. #}
+  {% if m %}
+  {% set mios = m.tickets.mios %}
+  <section class="card mis-tickets" aria-labelledby="mis-tickets-titulo">
+    <div class="notas-dash__cab">
+      <h2 id="mis-tickets-titulo">👤 Mis tickets <span class="muted">— {{ mios.total }} asignado{{ 's' if mios.total != 1 }} a mí</span>{% if mios.vencidos %} <span class="badge badge--danger">⚠ {{ mios.vencidos }} vencido{{ 's' if mios.vencidos > 1 }}</span>{% endif %}</h2>
+      <a class="btn btn--sm btn--secondary" href="/app/tickets/mis-asignados">Ver todos</a>
+    </div>
+    {% if mios.lista.length %}
+    <div class="mis-tickets__lista">
+      {% for t in mios.lista %}
+        <a class="mis-tickets__uno{{ ' mis-tickets__uno--vencido' if t.vencido }}" href="/app/tickets/{{ t.id }}">
+          <strong>#{{ t.numero }} <span class="mis-tickets__asunto">{{ t.asunto }}</span></strong>
+          <span class="muted">🏢 <span class="nombre-sensible">{{ t.empresa or '—' }}</span></span>
+          <span class="mis-tickets__pie">{% if t.programado %}<span class="mis-tickets__fecha">📅 {{ t.programado | fechahora }}</span>{% endif %}{% if t.vencido %}<span class="badge badge--danger">⚠ vencido</span>{% endif %}<small class="muted">{{ t.estado }} · {{ 'hoy' if t.dias == 0 else t.dias + ' d' }}</small></span>
+        </a>
+      {% endfor %}
+    </div>
+    {% if mios.total > mios.lista.length %}<p class="muted notas-dash__mas"><a href="/app/tickets/mis-asignados">y {{ mios.total - mios.lista.length }} más…</a></p>{% endif %}
+    {% else %}
+      <p class="muted">No tienes tickets abiertos asignados 🎉</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
   {# 🗒️ Mis notas: solo para quien las prendió en Mi perfil. Pendientes de pasar a ticket. #}
   {% if notasDash %}
   <section class="card notas-dash" data-notas-dash aria-labelledby="notas-dash-titulo">
@@ -361,19 +386,6 @@
       </ul>
     </div>
     {% endif %}
-    <div class="card">
-      <h2>👤 Mis tickets <span class="badge">{{ m.tickets.mios.total }}</span>{% if m.tickets.mios.vencidos %} <span class="badge badge--danger">{{ m.tickets.mios.vencidos }} vencido{{ 's' if m.tickets.mios.vencidos > 1 }}</span>{% endif %}</h2>
-      <ul class="timeline">
-        {% for t in m.tickets.mios.lista %}
-          <li>
-            <a href="/app/tickets/{{ t.id }}">#{{ t.numero }}</a> {{ t.asunto }}
-            {% if t.vencido %}<span class="badge badge--danger">⚠ vencido</span>{% endif %}
-            <br><span class="muted">🏢 <span class="nombre-sensible">{{ t.empresa or '—' }}</span> · {{ t.estado }} · {{ t.dias }} d</span>
-          </li>
-        {% else %}<li class="muted">No tienes tickets abiertos asignados 🎉</li>{% endfor %}
-        {% if m.tickets.mios.total > 6 %}<li><a href="/app/tickets/mis-asignados">Ver mis {{ m.tickets.mios.total }} →</a></li>{% endif %}
-      </ul>
-    </div>
     <div class="card">
       <h2>📅 Próximos eventos <a class="btn btn--ghost btn--sm" href="/app/eventos">Ver todos</a></h2>
       <ul class="timeline dash-eventos">
