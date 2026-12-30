@@ -4601,12 +4601,18 @@
   }
   /** Mueve el menú lateral (que se desplaza por su cuenta) para que se vea el submenú abierto:
    *  Configuración está hasta abajo y sus apartados quedaban fuera de la pantalla. */
-  function mostrarSubmenu(btn) {
+  function mostrarSubmenu(btn, alCargar) {
     var sub = document.getElementById(btn.getAttribute('aria-controls'));
     if (!sub || sub.hidden) return;
     var destino = sub.querySelector('[aria-current="page"]') || sub.lastElementChild || sub;
-    try { destino.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { destino.scrollIntoView(false); }
+    try { destino.scrollIntoView({ block: 'nearest', behavior: alCargar ? 'auto' : 'smooth' }); } catch { destino.scrollIntoView(false); }
   }
+  // Al cambiar de apartado se repinta todo el <body>: el menú se queda recorrido donde estaba.
+  var menuRecorrido = 0;
+  document.addEventListener('htmx:beforeSwap', function () {
+    var menu = document.getElementById('menu-lateral');
+    menuRecorrido = menu ? menu.scrollTop : 0;
+  });
   function initNavCascada() {
     var abiertas = navCascadaAbiertas();
     document.querySelectorAll('[data-nav-cascada]').forEach(function (btn) {
@@ -4615,7 +4621,14 @@
       var dentro = !!(sub && sub.querySelector('[aria-current="page"]'));
       var padreActivo = !!(btn.parentElement && btn.parentElement.querySelector(':scope > [aria-current="page"]'));
       pintarNavCascada(btn, dentro || padreActivo || abiertas.indexOf(btn.getAttribute('data-nav-cascada')) !== -1);
-      if (dentro) mostrarSubmenu(btn);
+    });
+    var menu = document.getElementById('menu-lateral');
+    if (menu && menuRecorrido) menu.scrollTop = menuRecorrido;
+    menuRecorrido = 0;
+    // Solo si estás en un subapartado se mueve lo necesario para que se vea.
+    document.querySelectorAll('[data-nav-cascada]').forEach(function (btn) {
+      var sub = document.getElementById(btn.getAttribute('aria-controls'));
+      if (sub && sub.querySelector('[aria-current="page"]')) mostrarSubmenu(btn, true);
     });
   }
   document.addEventListener('click', function (e) {

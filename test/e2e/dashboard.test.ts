@@ -193,6 +193,21 @@ describe('dashboard — tarjetas de soporte', () => {
   });
 });
 
+describe('menú lateral', () => {
+  it('solo el apartado abierto se marca como página actual (si no, el menú se recorre solo)', async () => {
+    const t = makeTestApp({ usuarios: [ADMIN] });
+    const { agent } = await login(t.app, ADMIN.email, ADMIN.password);
+    const actuales = async (ruta: string) => {
+      const html = (await agent.get(ruta)).text;
+      const menu = html.slice(html.indexOf('id="menu-lateral"'), html.indexOf('</nav>'));
+      return [...menu.matchAll(/href="([^"]*)"[^>]*aria-current="page"/g)].map((m) => m[1]);
+    };
+    expect(await actuales('/app')).toEqual(['/app']);
+    expect(await actuales('/app/tickets')).toEqual(['/app/tickets']);
+    expect(await actuales('/app/configuracion/tickets')).toEqual(['/app/configuracion', '/app/configuracion/tickets']);
+  });
+});
+
 describe('🔥 consumo de Firebase', () => {
   it('el Dashboard muestra la tarjeta; arriba sale el aviso solo a partir del 80 %', async () => {
     const { diaDeCuota } = await import('../../src/core/entities/value-objects/cuotaFirestore.js');
