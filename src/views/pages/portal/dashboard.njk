@@ -17,7 +17,7 @@
             <td><a href="/portal/tickets/{{ vm.id }}">#{{ vm.numero }}</a></td>
             <td>{{ vm.asunto }}</td>
             <td><span class="{{ vm.estado | estadoClase }}">{{ vm.estado }}</span></td>
-            <td class="muted">{{ vm.slaTexto }}</td>
+            <td class="muted">{{ 'Programado' if vm.slaPorEmpezar else vm.slaTexto }}</td>
           </tr>
         {% endfor %}
       </tbody>

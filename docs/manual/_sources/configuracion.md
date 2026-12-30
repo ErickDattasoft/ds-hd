@@ -13,7 +13,8 @@ con botones arriba para saltar entre ellas.
 ## 🎫 Tickets
 
 - **Catálogos**: tipos, sistemas, grupos, estados (y cuál es el inicial) y prioridades.
-- **SLA**: horas máximas por prioridad; lo que las pase se marca en rojo.
+- **SLA**: horas máximas por prioridad; lo que las pase se marca en rojo. En un ticket con
+  fecha programada se cuentan desde esa fecha.
 - **Facturación y avisos**: tipos facturables y en qué estados se le avisa al cliente del avance.
 - **📨 Correos de notificación**: el primero es la dirección a la que contesta el cliente.
 - **🔔 ¿Quién recibe qué avisos?**: cada persona del equipo marca qué copias quiere —

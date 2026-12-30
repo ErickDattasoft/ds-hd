@@ -614,9 +614,30 @@ export class Ticket {
   }
 
   // ── SLA ────────────────────────────────────────────────────────────────────
+  /** Desde cuándo cuenta el SLA: la fecha programada para atenderlo o, si no hay, cuando se abrió. */
+  get slaDesde(): Date {
+    const programada = this.fechaHoraProgramada;
+    return programada && programada > this.abiertoEn ? programada : this.abiertoEn;
+  }
+
+  /** `true` si está programado para más adelante y su SLA todavía no empieza a contar. */
+  slaPorEmpezar(ahora: Date): boolean {
+    return this.estaAbierto && this.slaDesde > ahora;
+  }
+
   /** Milisegundos "de reloj SLA" consumidos hasta `ahora` (descontando pausas). */
   slaConsumidoMs(ahora: Date): number {
     const fin = this.resueltoEn ?? ahora;
+    const desde = this.slaDesde;
+    if (desde > this.abiertoEn) {
+      // Programado: de las pausas solo se descuenta lo que cayó después de la fecha programada.
+      const enVentana = (a: Date, b: Date): number =>
+        Math.max(0, Math.min(b.getTime(), fin.getTime()) - Math.max(a.getTime(), desde.getTime()));
+      const pausado = this.lineaDeTiempo(ahora)
+        .filter((t) => esEstadoPausaSla(t.estado))
+        .reduce((acc, t) => acc + enVentana(t.desde, t.hasta), 0);
+      return Math.max(0, enVentana(desde, fin) - pausado);
+    }
     const bruto = Math.max(0, fin.getTime() - this.abiertoEn.getTime());
     const pausaEnCurso =
       this.sla.pausadoDesde && !this.resueltoEn

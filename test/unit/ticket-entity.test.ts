@@ -103,6 +103,41 @@ describe('SLA con pausa', () => {
     expect(t.slaRestanteMs(ahora)).toBeLessThan(0);
   });
 
+  it('programado: el SLA cuenta desde la fecha programada, no desde que se creó', () => {
+    const t0 = new Date('2026-09-01T15:00:00Z'); // 9:00 en México; SLA Alta = 8h
+    const mas = (h: number) => new Date(t0.getTime() + h * H);
+    const t = base(t0);
+    t.programarAtencion({ fecha: '2026-09-04', hora: '09:00', recordatorioWhatsapp: false }, t0); // +72h
+    expect(t.slaPorEmpezar(mas(50))).toBe(true);
+    expect(t.estaVencido(mas(50))).toBe(false);
+    expect(t.slaRestanteMs(mas(50))).toBe(8 * H);
+    expect(t.slaPorEmpezar(mas(73))).toBe(false);
+    expect(t.slaRestanteMs(mas(75))).toBe(5 * H);
+    expect(t.estaVencido(mas(81))).toBe(true);
+    t.cancelarAgenda(mas(50));
+    expect(t.estaVencido(mas(50))).toBe(true); // sin programar vuelve a contar desde que se creó
+  });
+
+  it('programado: una pausa solo descuenta lo que cayó después de la fecha programada', () => {
+    const t0 = new Date('2026-09-01T15:00:00Z');
+    const mas = (h: number) => new Date(t0.getTime() + h * H);
+    const t = base(t0);
+    t.programarAtencion({ fecha: '2026-09-04', hora: '09:00', recordatorioWhatsapp: false }, t0); // +72h
+    t.cambiarEstado('Pendiente', ESTADOS, mas(60));
+    expect(t.slaConsumidoMs(mas(74))).toBe(0); // sigue en pausa
+    t.cambiarEstado('En proceso', ESTADOS, mas(74));
+    expect(t.slaConsumidoMs(mas(77))).toBe(3 * H);
+    t.cambiarEstado('Resuelto', ESTADOS, mas(78));
+    expect(t.slaConsumidoMs(mas(100))).toBe(4 * H);
+  });
+
+  it('una fecha programada anterior a la creación no alarga el SLA hacia atrás', () => {
+    const t0 = new Date('2026-09-01T15:00:00Z');
+    const t = base(t0);
+    t.programarAtencion({ fecha: '2026-08-01', hora: '09:00', recordatorioWhatsapp: false }, t0);
+    expect(t.slaConsumidoMs(new Date(t0.getTime() + 2 * H))).toBe(2 * H);
+  });
+
   it('un ticket resuelto nunca está vencido', () => {
     const t0 = new Date('2026-09-01T09:00:00Z');
     const t = base(t0);

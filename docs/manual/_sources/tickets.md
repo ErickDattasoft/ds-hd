@@ -52,7 +52,9 @@ Desde *Editar*, Volver regresa al ticket.
 
 Estados, en orden: **Abierto → En proceso → Pendiente → Resuelto → Cerrado**. El tiempo
 trabajado solo corre mientras el ticket está en un estado que no sea "Pendiente"; el SLA se
-pausa exactamente en ese mismo estado. Cambiar el estado se hace desde el detalle del
+pausa exactamente en ese mismo estado. Si el ticket tiene **📅 fecha para atenderlo**, el SLA
+empieza a contar **desde esa fecha y hora** (mientras llega dice «📅 Programado 4 ene» y no sale
+vencido); sin fecha, cuenta desde que se creó. Cambiar el estado se hace desde el detalle del
 ticket o arrastrando su tarjeta en el tablero.
 
 ## Crear un ticket (interno)

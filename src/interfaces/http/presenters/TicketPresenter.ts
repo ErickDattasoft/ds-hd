@@ -1,6 +1,10 @@
 import type { Ticket } from '../../../core/entities/Ticket.js';
 import { esEstadoCerrado, esEstadoFinal, esEstadoResuelto } from '../../../core/entities/value-objects/EstadoTicket.js';
+import { ZONA_MEXICO } from '../../../core/entities/value-objects/horaMexico.js';
 import { etiquetaFacturacion, esFacturacionCompletada } from '../../../core/entities/value-objects/EstadoFacturacion.js';
+
+const FMT_SLA = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: ZONA_MEXICO });
+const FMT_SLA_CORTO = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: ZONA_MEXICO });
 
 function duracion(ms: number): string {
   const seg = Math.max(0, Math.round(ms / 1000));
@@ -48,6 +52,8 @@ export interface TicketVM {
   abierto: boolean;
   slaEstado: 'ok' | 'por-vencer' | 'vencido' | 'na';
   slaTexto: string;
+  /** Programado para más adelante: el SLA empieza a contar en esa fecha. */
+  slaPorEmpezar: boolean;
   /** Badge corto bajo la prioridad, como el viejo: «⏰ +3h SLA», «⚠️ 2h», «✅ 1d 4h» ('' si ya terminó). */
   slaCorto: string;
   /** Tiempo trabajado efectivo (ajuste manual si existe, si no el calculado). */
@@ -85,11 +91,14 @@ export interface TicketVM {
 export function ticketVM(t: Ticket, ahora: Date): TicketVM {
   const final = esEstadoFinal(t.estado);
   const restante = t.slaRestanteMs(ahora);
+  const porEmpezar = !final && t.slaPorEmpezar(ahora);
   let slaEstado: TicketVM['slaEstado'] = 'ok';
   let slaTexto = '';
   if (final) {
     slaEstado = 'na';
     slaTexto = t.resueltoEn ? 'Resuelto' : '—';
+  } else if (porEmpezar) {
+    slaTexto = `📅 Programado: cuenta desde el ${FMT_SLA.format(t.slaDesde)}`;
   } else if (restante < 0) {
     slaEstado = 'vencido';
     slaTexto = `Vencido hace ${duracion(-restante)}`;
@@ -102,7 +111,7 @@ export function ticketVM(t: Ticket, ahora: Date): TicketVM {
   }
 
   const slaCorto =
-    slaEstado === 'na' ? '' : slaEstado === 'vencido' ? `⏰ +${duracionCorta(-restante)} SLA` : `${slaEstado === 'por-vencer' ? '⚠️' : '✅'} ${duracionCorta(restante)}`;
+    slaEstado === 'na' ? '' : porEmpezar ? `📅 Programado ${FMT_SLA_CORTO.format(t.slaDesde)}` : slaEstado === 'vencido' ? `⏰ +${duracionCorta(-restante)} SLA` : `${slaEstado === 'por-vencer' ? '⚠️' : '✅'} ${duracionCorta(restante)}`;
 
   return {
     slaCorto,
@@ -127,6 +136,7 @@ export function ticketVM(t: Ticket, ahora: Date): TicketVM {
     abierto: !final,
     slaEstado,
     slaTexto,
+    slaPorEmpezar: porEmpezar,
     tiempoTrabajado: duracion(t.tiempoTrabajadoEfectivoMs(ahora)),
     tiempoTrabajadoAuto: duracion(t.tiempoTrabajadoCalculadoMs(ahora)),
     tiempoEsManual: t.tiempoTrabajadoManualMs !== null,

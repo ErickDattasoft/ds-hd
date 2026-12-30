@@ -167,7 +167,9 @@ Desde *Editar*, Volver regresa al ticket.
 
 Estados, en orden: **Abierto → En proceso → Pendiente → Resuelto → Cerrado**. El tiempo
 trabajado solo corre mientras el ticket está en un estado que no sea "Pendiente"; el SLA se
-pausa exactamente en ese mismo estado. Cambiar el estado se hace desde el detalle del
+pausa exactamente en ese mismo estado. Si el ticket tiene **📅 fecha para atenderlo**, el SLA
+empieza a contar **desde esa fecha y hora** (mientras llega dice «📅 Programado 4 ene» y no sale
+vencido); sin fecha, cuenta desde que se creó. Cambiar el estado se hace desde el detalle del
 ticket o arrastrando su tarjeta en el tablero.
 
 ## Crear un ticket (interno)
@@ -923,7 +925,8 @@ con botones arriba para saltar entre ellas.
 ## 🎫 Tickets
 
 - **Catálogos**: tipos, sistemas, grupos, estados (y cuál es el inicial) y prioridades.
-- **SLA**: horas máximas por prioridad; lo que las pase se marca en rojo.
+- **SLA**: horas máximas por prioridad; lo que las pase se marca en rojo. En un ticket con
+  fecha programada se cuentan desde esa fecha.
 - **Facturación y avisos**: tipos facturables y en qué estados se le avisa al cliente del avance.
 - **📨 Correos de notificación**: el primero es la dirección a la que contesta el cliente.
 - **🔔 ¿Quién recibe qué avisos?**: cada persona del equipo marca qué copias quiere —
