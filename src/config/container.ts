@@ -627,26 +627,26 @@ export function buildContainer(config: AppConfig, overrides: ContainerOverrides 
         conSelloDeCambios(new FirestoreEmpresaRepository(requireFirestore(firestoreDb), cacheColecciones), cacheColecciones, ['empresas'], [
           'save',
           'guardarVarias',
-          'eliminar',
-          'eliminarVarias',
-        ]),
+        ], ['eliminar', 'eliminarVarias']),
     ).singleton(),
     contactoRepo: asFunction(
       ({ firestoreDb, cacheColecciones }: Cradle): IContactoRepository =>
         conSelloDeCambios(new FirestoreContactoRepository(requireFirestore(firestoreDb), cacheColecciones), cacheColecciones, ['contactos'], [
           'save',
           'guardarVarios',
-          'eliminar',
-          'eliminarVarios',
-        ]),
+        ], ['eliminar', 'eliminarVarios']),
     ).singleton(),
     bitacoraRepo: asFunction(
       ({ firestoreDb }: Cradle): IBitacoraRepository =>
         new FirestoreBitacoraRepository(requireFirestore(firestoreDb)),
     ).singleton(),
     versionRepo: asFunction(
-      ({ firestoreDb }: Cradle): IVersionRepository =>
-        new FirestoreVersionRepository(requireFirestore(firestoreDb)),
+      ({ firestoreDb, cacheColecciones }: Cradle): IVersionRepository =>
+        conSelloDeCambios(new FirestoreVersionRepository(requireFirestore(firestoreDb), cacheColecciones), cacheColecciones, ['versiones_sistemas'], [
+          'save',
+          'eliminar',
+          'eliminarVarios',
+        ]),
     ).singleton(),
     avisoRepo: asFunction(
       ({ firestoreDb }: Cradle): IAvisoRepository =>

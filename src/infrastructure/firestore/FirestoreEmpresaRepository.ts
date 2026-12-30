@@ -108,6 +108,8 @@ export class FirestoreEmpresaRepository implements IEmpresaRepository {
       creadoPorUid: empresa.creadoPorUid,
       createdAt: Timestamp.fromDate(empresa.createdAt),
       updatedAt: Timestamp.fromDate(empresa.updatedAt),
+      // Marca de cambio: las demás instancias releen solo lo que cambió (ver CacheColecciones).
+      cacheMod: Timestamp.now(),
       ultimoAvisoVersionesEn: ts(empresa.ultimoAvisoVersionesEn),
       ultimoAvisoLicenciasEn: ts(empresa.ultimoAvisoLicenciasEn),
     };

@@ -5,6 +5,12 @@ import type { CambioCRM } from './cambiosTipos.js';
 export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
+    "tipo": "mejora",
+    "area": "firestore",
+    "texto": "el CRM gasta muchas menos lecturas de la cuota diaria gratuita de Firebase, para que no se vuelva a quedar sin acceso — cada vez que el servidor arranca (p. ej. tras publicar un cambio) usa una copia comprimida en vez de releer todos los tickets, empresas y contactos; estos ya no se releen completos cada 10 minutos, y el Dashboard ya no relee todas las versiones en cada visita"
+  },
+  {
+    "fecha": "2026-12-29",
     "tipo": "arreglo",
     "area": "papelera",
     "texto": "las tres tablas quedan alineadas (mismas columnas de fecha y botones, en la orilla derecha) y los botones de abajo ya no salen pegados a la tabla"

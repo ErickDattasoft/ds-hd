@@ -102,6 +102,8 @@ export class FirestoreContactoRepository implements IContactoRepository {
       activo: c.activo,
       createdAt: Timestamp.fromDate(c.createdAt),
       updatedAt: Timestamp.fromDate(c.updatedAt),
+      // Marca de cambio: las demás instancias releen solo lo que cambió (ver CacheColecciones).
+      cacheMod: Timestamp.now(),
     };
   }
 

@@ -64,7 +64,7 @@ describe('CacheColecciones (copia en memoria con sello de cambios)', () => {
 
     expect(await instanciaA.todos('tickets')).toHaveLength(50);
     const trasPrimera = f.lecturas.total;
-    expect(trasPrimera).toBe(51); // 50 tickets + el sello
+    expect(trasPrimera).toBe(52); // 50 tickets + el sello + preguntar si hay copia guardada
 
     await instanciaA.todos('tickets');
     await instanciaA.todos('tickets');
@@ -183,5 +183,64 @@ describe('CacheColecciones (copia en memoria con sello de cambios)', () => {
     f.col('tickets').delete('t1');
     await b.marcarCambio(['tickets'], { completo: true });
     expect(await a.todos('tickets')).toHaveLength(49);
+  });
+
+  it('una instancia nueva usa la copia guardada: unas pocas lecturas, no la colección entera', async () => {
+    const { Timestamp } = await import('../../src/core/entities/value-objects/Timestamp.js');
+    const f = firestoreFalso();
+    let reloj = Date.parse('2026-12-29T18:00:00Z');
+    const viejo = Timestamp.fromDate(new Date(reloj - 86_400_000));
+    for (let i = 1; i <= 1000; i++) f.col('tickets').set(`t${i}`, { numero: i, asunto: 'Añadir «ñ» 🎫', lista: [{ en: viejo }], nulo: null, cacheMod: viejo });
+    await new CacheColecciones(f.db, () => reloj).todos('tickets');
+
+    let antes = f.lecturas.total;
+    const docs = await new CacheColecciones(f.db, () => reloj).todos('tickets');
+    expect(f.lecturas.total - antes).toBe(3); // sello + cabecera + 1 trozo
+    expect(docs).toHaveLength(1000);
+    expect(docs[0]!.data).toEqual({ numero: 1, asunto: 'Añadir «ñ» 🎫', lista: [{ en: viejo }], nulo: null, cacheMod: viejo });
+    expect(docs[0]!.data.cacheMod).toBeInstanceOf(Timestamp);
+
+    // Con un cambio posterior a la copia: además, solo lo que cambió.
+    reloj += 3_600_000;
+    f.col('tickets').set('t7', { numero: 7, asunto: 'cambiado', cacheMod: Timestamp.fromDate(new Date(reloj)) });
+    await new CacheColecciones(f.db, () => reloj).marcarCambio(['tickets']);
+    antes = f.lecturas.total;
+    const otra = await new CacheColecciones(f.db, () => reloj).todos('tickets');
+    expect(f.lecturas.total - antes).toBe(4);
+    expect(otra.find((d) => d.id === 't7')!.data.asunto).toBe('cambiado');
+
+    // Un borrado invalida la copia guardada: el borrado no puede reaparecer.
+    f.col('tickets').delete('t1');
+    await new CacheColecciones(f.db, () => reloj).marcarCambio(['tickets'], { completo: true });
+    expect(await new CacheColecciones(f.db, () => reloj).todos('tickets')).toHaveLength(999);
+    expect(await new CacheColecciones(f.db, () => reloj).todos('tickets')).toHaveLength(999);
+  });
+
+  it('versiones: sin cambios no se relee cada 10 min; con un cambio se ve en todas las instancias', async () => {
+    const f = firestoreFalso();
+    let reloj = Date.parse('2026-12-29T18:00:00Z');
+    for (let i = 1; i <= 150; i++) f.col('versiones_sistemas').set(`v${i}`, { sistema: `S${i}` });
+    const a = new CacheColecciones(f.db, () => reloj);
+    await a.todos('versiones_sistemas');
+    reloj += 3_600_000;
+    const antes = f.lecturas.total;
+    await a.todos('versiones_sistemas');
+    expect(f.lecturas.total - antes).toBe(1); // solo el sello
+
+    f.col('versiones_sistemas').set('v1', { sistema: 'cambiado' });
+    await new CacheColecciones(f.db, () => reloj).marcarCambio(['versiones_sistemas']);
+    for (const c of [a, new CacheColecciones(f.db, () => reloj)]) {
+      expect((await c.todos('versiones_sistemas')).find((d) => d.id === 'v1')!.data.sistema).toBe('cambiado');
+    }
+  });
+
+  it('si la copia guardada está incompleta o dañada, lee la colección', async () => {
+    const f = firestoreFalso();
+    for (let i = 1; i <= 5; i++) f.col('tickets').set(`t${i}`, { numero: i });
+    await new CacheColecciones(f.db).todos('tickets');
+    f.col('copias_colecciones').set('tickets_0', { version: 'otra', data: 'x' });
+    expect(await new CacheColecciones(f.db).todos('tickets')).toHaveLength(5);
+    f.col('copias_colecciones').delete('tickets_0');
+    expect(await new CacheColecciones(f.db).todos('tickets')).toHaveLength(5);
   });
 });

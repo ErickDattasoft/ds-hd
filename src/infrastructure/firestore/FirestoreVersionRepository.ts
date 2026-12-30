@@ -1,6 +1,7 @@
 import { type DocumentData, type Firestore } from 'firebase-admin/firestore';
 import { Timestamp } from '../../core/entities/value-objects/Timestamp.js';
 import type { IVersionRepository } from '../../core/ports/repositories/IVersionRepository.js';
+import type { CacheColecciones } from './CacheColecciones.js';
 import { VersionSistema } from '../../core/entities/VersionSistema.js';
 
 const COL = 'versiones_sistemas';
@@ -20,7 +21,11 @@ const toDomain = (id: string, d: DocumentData): VersionSistema =>
   });
 
 export class FirestoreVersionRepository implements IVersionRepository {
-  constructor(private readonly db: Firestore) {}
+  /** `cache`: copia en memoria con sello de cambios (el Dashboard y Empresas la leen en cada visita). */
+  constructor(
+    private readonly db: Firestore,
+    private readonly cache?: CacheColecciones,
+  ) {}
 
   async findById(id: string): Promise<VersionSistema | null> {
     const s = await this.db.collection(COL).doc(id).get();
@@ -28,9 +33,11 @@ export class FirestoreVersionRepository implements IVersionRepository {
   }
 
   async list(): Promise<VersionSistema[]> {
-    const snap = await this.db.collection(COL).get();
-    return snap.docs
-      .map((d) => toDomain(d.id, d.data()))
+    const docs = this.cache
+      ? await this.cache.todos(COL)
+      : (await this.db.collection(COL).get()).docs.map((d) => ({ id: d.id, data: d.data() }));
+    return docs
+      .map((d) => toDomain(d.id, d.data))
       .sort((a, b) => a.sistema.localeCompare(b.sistema, 'es'));
   }
 

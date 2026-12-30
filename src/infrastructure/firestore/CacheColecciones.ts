@@ -1,8 +1,9 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { Timestamp } from '../../core/entities/value-objects/Timestamp.js';
+import { CopiaGuardada, type CabeceraCopia } from './CopiaGuardada.js';
 
 /** Colecciones que se guardan completas en memoria (las que más se releen en cada página). */
-export type ColeccionEnCache = 'tickets' | 'empresas' | 'contactos' | 'respuestas_sin_leer';
+export type ColeccionEnCache = 'tickets' | 'empresas' | 'contactos' | 'respuestas_sin_leer' | 'versiones_sistemas';
 
 /** Un documento crudo de Firestore: id + datos. */
 export interface DocCrudo {
@@ -12,7 +13,10 @@ export interface DocCrudo {
 
 /** Dónde vive el sello de cada colección (un solo documento chiquito). */
 const DOC_SELLOS = { col: 'sistema', doc: 'sellos_colecciones' };
-/** Tope por si algún día un cambio no dejara su sello: nada se queda en memoria más de esto. */
+/**
+ * Tope por si algún día un cambio no dejara su sello. Solo aplica a las colecciones por partes
+ * (revisar cuesta 1 lectura); las demás se releerían completas cada 10 min sin que nada cambiara.
+ */
 const VIDA_MAXIMA_MS = 10 * 60_000;
 /**
  * Colecciones grandes que se actualizan POR PARTES: cada escritura deja `cacheMod` (fecha) y, al
@@ -20,9 +24,15 @@ const VIDA_MAXIMA_MS = 10 * 60_000;
  * (en vez de los ~1,100 tickets completos). Leer la colección entera por cada cambio, en cada
  * instancia del Worker, era lo que agotaba la cuota diaria en minutos.
  */
-const CAMPO_CAMBIO: Partial<Record<ColeccionEnCache, string>> = { tickets: 'cacheMod' };
+const CAMPO_CAMBIO: Partial<Record<ColeccionEnCache, string>> = {
+  tickets: 'cacheMod',
+  empresas: 'cacheMod',
+  contactos: 'cacheMod',
+};
 /** Cada cuánto, aun así, se relee completa (por si algo escribió sin `cacheMod`). */
-const RECARGA_COMPLETA_MS = 6 * 3_600_000;
+const RECARGA_COMPLETA_MS = 24 * 3_600_000;
+/** Con tantos cambios desde la copia guardada, se vuelve a guardar (para que la siguiente lea menos). */
+const CAMBIOS_PARA_GUARDAR = 40;
 /** Margen hacia atrás al pedir «lo que cambió desde…», por relojes y escrituras simultáneas. */
 const MARGEN_MS = 2 * 60_000;
 
@@ -54,11 +64,15 @@ export class CacheColecciones {
   private sellosEnCurso: Promise<Record<string, unknown>> | null = null;
   /** Cargas en curso (mismo motivo). */
   private readonly cargasEnCurso = new Map<string, Promise<void>>();
+  /** La copia comprimida que comparten todas las instancias. */
+  private readonly guardada: CopiaGuardada;
 
   constructor(
     private readonly db: Firestore,
     private readonly ahora: () => number = () => Date.now(),
-  ) {}
+  ) {
+    this.guardada = new CopiaGuardada(db);
+  }
 
   private refSellos() {
     return this.db.collection(DOC_SELLOS.col).doc(DOC_SELLOS.doc);
@@ -99,29 +113,71 @@ export class CacheColecciones {
 
   private async actualizar(col: ColeccionEnCache, sello: string, completo: string): Promise<void> {
     const inicio = this.ahora();
-    const copia = this.copias.get(col);
     const campo = CAMPO_CAMBIO[col];
+    const vigente = (c: { completo: string; cargadaEn: number }): boolean =>
+      c.completo === completo && inicio - c.cargadaEn < RECARGA_COMPLETA_MS;
+    const hasta = campo ? inicio + VIDA_MAXIMA_MS : inicio + RECARGA_COMPLETA_MS;
+
+    // Sin copia en memoria que sirva (instancia nueva): la guardada, en vez de la colección entera.
+    let copia = this.copias.get(col);
+    let deGuardada = false;
+    if (!copia || !campo || !vigente(copia)) {
+      copia = await this.traerGuardada(col, (c) => vigente(c) && (Boolean(campo) || c.sello === sello));
+      deGuardada = Boolean(copia);
+    }
+
+    if (copia && (!campo || (deGuardada && copia.sello === sello))) {
+      this.copias.set(col, { ...copia, hasta });
+      return;
+    }
     // Por partes: solo lo que cambió desde la última vez.
-    if (campo && copia && copia.completo === completo && inicio - copia.cargadaEn < RECARGA_COMPLETA_MS) {
+    if (campo && copia) {
       const snap = await this.db
         .collection(col)
         .where(campo, '>=', Timestamp.fromDate(new Date(copia.desde)))
         .get();
-      for (const d of snap.docs) copia.docs.set(d.id, { id: d.id, data: d.data() });
-      copia.sello = sello;
-      copia.hasta = inicio + VIDA_MAXIMA_MS;
-      copia.desde = inicio - MARGEN_MS;
+      const docs = new Map(copia.docs);
+      for (const d of snap.docs) docs.set(d.id, { id: d.id, data: d.data() });
+      const nueva = { ...copia, docs, sello, hasta, desde: inicio - MARGEN_MS };
+      this.copias.set(col, nueva);
+      if (deGuardada && snap.docs.length >= CAMBIOS_PARA_GUARDAR) await this.guardarCopia(col, nueva);
       return;
     }
     const snap = await this.db.collection(col).get();
-    this.copias.set(col, {
+    const nueva: Copia = {
       sello,
       completo,
-      hasta: inicio + VIDA_MAXIMA_MS,
+      hasta,
       cargadaEn: inicio,
       desde: inicio - MARGEN_MS,
       docs: new Map(snap.docs.map((d) => [d.id, { id: d.id, data: d.data() }])),
-    });
+    };
+    this.copias.set(col, nueva);
+    await this.guardarCopia(col, nueva);
+  }
+
+  /** La copia guardada si `sirve`; si falla o está incompleta, undefined (se lee la colección). */
+  private async traerGuardada(col: ColeccionEnCache, sirve: (c: CabeceraCopia) => boolean): Promise<Copia | undefined> {
+    try {
+      const c = await this.guardada.cabecera(col);
+      if (!c || !sirve(c)) return undefined;
+      const docs = await this.guardada.documentos(col, c);
+      if (!docs) return undefined;
+      return { sello: c.sello, completo: c.completo, cargadaEn: c.cargadaEn, desde: c.desde, hasta: 0, docs: new Map(docs.map((d) => [d.id, d])) };
+    } catch (err) {
+      console.error('No se pudo leer la copia guardada', col, err);
+      return undefined;
+    }
+  }
+
+  /** Nunca lanza: sin copia guardada todo funciona igual, solo gasta más lecturas. */
+  private async guardarCopia(col: ColeccionEnCache, c: Copia): Promise<void> {
+    try {
+      const { sello, completo, cargadaEn, desde } = c;
+      await this.guardada.guardar(col, { sello, completo, cargadaEn, desde }, c.docs.values());
+    } catch (err) {
+      console.error('No se pudo guardar la copia', col, err);
+    }
   }
 
   /**
@@ -129,7 +185,7 @@ export class CacheColecciones {
    * `completo` (borrados o escrituras sin `cacheMod`) todas releen la colección entera; si no, las
    * colecciones por partes solo leen lo que cambió. Llamarlo DESPUÉS de escribir el documento. Si
    * el sello no se pudo escribir, las otras instancias ven el cambio a más tardar en
-   * {@link VIDA_MAXIMA_MS}.
+   * {@link VIDA_MAXIMA_MS} (colecciones por partes) o {@link RECARGA_COMPLETA_MS} (las demás).
    */
   async marcarCambio(cols: ColeccionEnCache[], opciones: { completo?: boolean } = {}): Promise<void> {
     const valor = `${this.ahora()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -142,8 +198,10 @@ export class CacheColecciones {
         this.copias.delete(c);
       }
     }
+    // Se reintenta una vez: sin sello, las demás instancias tardarían en ver el cambio.
+    const escribir = async (): Promise<void> => void (await this.refSellos().set(datos, { merge: true }));
     try {
-      await this.refSellos().set(datos, { merge: true });
+      await escribir().catch(escribir);
     } catch (err) {
       console.error('No se pudo escribir el sello de cambios', cols, err);
     }
