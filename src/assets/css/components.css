@@ -2502,3 +2502,15 @@ dialog.facturar-cerrar h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; }
 .notas__ayuda-caja { position: absolute; right: 0; top: calc(100% + .4rem); width: min(26rem, 90vw); z-index: 20; font-size: .92rem; box-shadow: var(--shadow-lg, var(--shadow)); }
 .notas__ayuda-caja p { margin: 0; }
 @media (max-width: 640px) { .notas__ayuda-caja { left: 0; right: auto; } }
+
+/* 🗑️ Papelera: las tres tablas usan los mismos anchos para que fechas y botones queden en línea. */
+.papelera-tabla { table-layout: fixed; width: 100%; }
+.papelera-tabla td { max-width: none; overflow-wrap: anywhere; }
+.papelera-tabla .papelera-tabla__casilla { width: 3rem; }
+.papelera-tabla .papelera-tabla__fecha { width: 14rem; }
+.papelera-tabla .papelera-tabla__botones { width: 7.5rem; }
+.papelera-tabla--empresas th:nth-child(2) { width: 38%; }
+.papelera-tabla--contactos th:nth-child(2), .papelera-tabla--contactos th:nth-child(3) { width: 19%; }
+.papelera-tabla--tickets th:nth-child(2) { width: 6rem; }
+.papelera-acciones { margin-top: var(--space-3); }
+@media (max-width: 860px) { .papelera-tabla { min-width: 62rem; } }

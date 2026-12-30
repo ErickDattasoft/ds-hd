@@ -24,13 +24,13 @@
       <form method="post" data-confirm="¿Aplicar la acción a los elementos seleccionados?">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}" />
         <input type="hidden" name="tipo" value="{{ tipo }}" />
-        <table class="data-table">
+        <table class="data-table papelera-tabla papelera-tabla--{{ tipo }}" data-tabla="papelera-{{ tipo }}">
           <thead>
             <tr>
-              <th data-no-ordenar><input type="checkbox" data-seleccionar-todo title="Seleccionar todos" aria-label="Seleccionar todos" /></th>
+              <th data-no-ordenar class="papelera-tabla__casilla"><input type="checkbox" data-seleccionar-todo title="Seleccionar todos" aria-label="Seleccionar todos" /></th>
               {% for c in cols %}<th>{{ c }}</th>{% endfor %}
-              <th>En la papelera desde</th>
-              <th data-no-ordenar></th>
+              <th class="papelera-tabla__fecha">En la papelera desde</th>
+              <th data-no-ordenar class="papelera-tabla__botones"></th>
             </tr>
           </thead>
           <tbody>
@@ -39,7 +39,7 @@
                 <td><input type="checkbox" name="ids" value="{{ f.id }}" /></td>
                 {{ caller(f) }}
                 <td class="muted">{{ f.updatedAt | fecha }}</td>
-                <td>
+                <td class="col-acciones">
                   <button class="btn btn--ghost btn--sm" type="submit" form="uno-{{ tipo }}" formaction="/app/papelera/restaurar" name="ids" value="{{ f.id }}" title="Restaurar">↩️</button>
                   <button class="btn btn--ghost btn--sm" type="submit" form="uno-{{ tipo }}" formaction="/app/papelera/eliminar" name="ids" value="{{ f.id }}" title="Eliminar definitivamente"
                           data-confirm="¿Eliminar definitivamente? Esta acción no se puede deshacer.">🔥</button>
@@ -48,7 +48,7 @@
             {% endfor %}
           </tbody>
         </table>
-        <div class="page-head__actions">
+        <div class="page-head__actions papelera-acciones">
           <button class="btn btn--sm btn--secondary" type="submit" formaction="/app/papelera/restaurar">Restaurar seleccionados</button>
           <button class="btn btn--sm btn--danger" type="submit" formaction="/app/papelera/eliminar"
                   data-confirm="¿Borrar definitivamente los elementos seleccionados?{{ ' Los folios se conservan como «Ticket eliminado por administrador».' if tipo == 'tickets' }} No se puede deshacer.">Eliminar definitivo</button>

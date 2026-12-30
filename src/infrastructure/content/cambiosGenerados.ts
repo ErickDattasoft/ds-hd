@@ -6,6 +6,12 @@ export const CAMBIOS_CRM: CambioCRM[] = [
   {
     "fecha": "2026-12-29",
     "tipo": "arreglo",
+    "area": "papelera",
+    "texto": "las tres tablas quedan alineadas (mismas columnas de fecha y botones, en la orilla derecha) y los botones de abajo ya no salen pegados a la tabla"
+  },
+  {
+    "fecha": "2026-12-29",
+    "tipo": "arreglo",
     "area": "nav",
     "texto": "el menú de la izquierda ya no se baja solo al entrar a un apartado (Configuración se abría en todas las pantallas) y se queda donde lo dejaste al cambiar de página"
   },
